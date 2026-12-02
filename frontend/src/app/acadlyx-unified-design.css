@@ -1,0 +1,441 @@
+/*
+ * ACADLYX Unified Frontend Design System
+ *
+ * One shared visual language for every authenticated workspace and the
+ * public website: the same font family, brand green, neutral palette,
+ * type hierarchy, control sizing, border treatment and interaction states.
+ * Route-specific content and role-specific navigation remain unchanged.
+ */
+
+:root {
+  --acadlyx-font-sans: "Segoe UI", -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, "Nirmala UI", "Mangal", "Noto Sans Devanagari", ui-sans-serif, system-ui, sans-serif;
+  --acadlyx-font-display: var(--acadlyx-font-sans);
+
+  --acadlyx-primary: #315c4a;
+  --acadlyx-primary-dark: #244638;
+  --acadlyx-primary-soft: #edf3ee;
+  --acadlyx-background: #eee7dc;
+  --acadlyx-surface: #fbf8f2;
+  --acadlyx-surface-soft: #f4eee4;
+  --acadlyx-border: #ddd3c4;
+  --acadlyx-border-strong: #c9bca9;
+  --acadlyx-text: #25221e;
+  --acadlyx-muted: #5b534a;
+  --acadlyx-subtle: #746b61;
+  --acadlyx-on-primary: #ffffff;
+
+  --acadlyx-ui-radius-control: 10px;
+  --acadlyx-ui-radius-panel: 14px;
+  --acadlyx-ui-radius-large: 16px;
+  --acadlyx-ui-control-height: 42px;
+  --acadlyx-ui-content-gap: 22px;
+  --acadlyx-ui-panel-shadow: 0 1px 2px rgba(54, 45, 35, 0.045), 0 5px 16px rgba(54, 45, 35, 0.035);
+}
+
+/* -------------------------------------------------------------------------- */
+/* Authenticated workspace foundation                                        */
+/* -------------------------------------------------------------------------- */
+
+.acadlyx-dashboard-root,
+.acadlyx-app-shell {
+  color: var(--acadlyx-text);
+  background: var(--acadlyx-background);
+  font-family: var(--acadlyx-font-sans);
+  font-size: 14px;
+  line-height: 1.5;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+}
+
+.acadlyx-dashboard-root :where(button, input, select, textarea, option, label, p, a, th, td, li),
+.acadlyx-app-shell :where(button, input, select, textarea, option, label, p, a, th, td, li) {
+  font-family: var(--acadlyx-font-sans);
+  font-synthesis: none;
+}
+
+.acadlyx-dashboard-root :where(h1, h2, h3, h4, h5, h6):not(.text-white),
+.acadlyx-app-shell :where(h1, h2, h3, h4, h5, h6):not(.text-white) {
+  color: var(--acadlyx-text);
+  font-family: var(--acadlyx-font-sans);
+  font-style: normal;
+  text-wrap: pretty;
+}
+
+.acadlyx-dashboard-root :where(h1, h2, h3, h4, h5, h6),
+.acadlyx-app-shell :where(h1, h2, h3, h4, h5, h6) {
+  margin-block-start: 0;
+}
+
+.acadlyx-dashboard-root :where(h1, .acadlyx-page-title, .acadlyx-route-title),
+.acadlyx-app-shell :where(h1, .acadlyx-page-title, .acadlyx-route-title) {
+  font-size: clamp(27px, 2.2vw, 32px);
+  font-weight: 650;
+  letter-spacing: -0.035em;
+  line-height: 1.16;
+}
+
+.acadlyx-dashboard-root :where(h2),
+.acadlyx-app-shell :where(h2) {
+  font-size: 19px;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  line-height: 1.3;
+}
+
+.acadlyx-dashboard-root :where(h3),
+.acadlyx-app-shell :where(h3) {
+  font-size: 16px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  line-height: 1.35;
+}
+
+.acadlyx-dashboard-root :where(h4, h5, h6),
+.acadlyx-app-shell :where(h4, h5, h6) {
+  font-size: 14px;
+  font-weight: 650;
+  letter-spacing: 0;
+  line-height: 1.4;
+}
+
+.acadlyx-dashboard-root :where(p),
+.acadlyx-app-shell :where(p) {
+  line-height: 1.55;
+}
+
+.acadlyx-shell-title {
+  font-family: var(--acadlyx-font-sans) !important;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.acadlyx-page-header,
+.acadlyx-route-header {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0 0 var(--acadlyx-ui-content-gap);
+  border-bottom: 1px solid var(--acadlyx-border);
+  padding: 0 0 18px;
+}
+
+.acadlyx-page-title,
+.acadlyx-route-title {
+  margin: 0;
+  color: var(--acadlyx-text);
+  font-family: var(--acadlyx-font-sans);
+  font-size: clamp(27px, 2.2vw, 32px);
+  font-weight: 650;
+  letter-spacing: -0.035em;
+  line-height: 1.16;
+}
+
+.acadlyx-page-actions,
+.acadlyx-route-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.acadlyx-breadcrumb,
+.acadlyx-route-breadcrumbs {
+  color: var(--acadlyx-subtle);
+  font-family: var(--acadlyx-font-sans);
+  font-size: 12px;
+  font-weight: 550;
+  letter-spacing: 0;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Consistent panels, cards, tables and data surfaces                         */
+/* -------------------------------------------------------------------------- */
+
+.acadlyx-dashboard-root :where(.acadlyx-card, .acadlyx-section, .acadlyx-section-card, .acadlyx-table-wrap, [data-acadlyx-card]),
+.acadlyx-app-shell :where(.acadlyx-card, .acadlyx-section, .acadlyx-section-card, .acadlyx-table-wrap, [data-acadlyx-card]) {
+  border: 1px solid var(--acadlyx-border);
+  border-radius: var(--acadlyx-ui-radius-panel);
+  background-color: var(--acadlyx-surface);
+  box-shadow: var(--acadlyx-ui-panel-shadow);
+}
+
+.acadlyx-dashboard-root :where(div, section, article)[class*="rounded-"][class*="border-"][class*="bg-white"]:not([class*="rounded-full"]),
+.acadlyx-dashboard-root :where(div, section, article)[class*="rounded-"][class*="border-"][class*="bg-slate-50"]:not([class*="rounded-full"]),
+.acadlyx-app-shell :where(div, section, article)[class*="rounded-"][class*="border-"][class*="bg-white"]:not([class*="rounded-full"]),
+.acadlyx-app-shell :where(div, section, article)[class*="rounded-"][class*="border-"][class*="bg-slate-50"]:not([class*="rounded-full"]) {
+  border-color: var(--acadlyx-border);
+  border-radius: var(--acadlyx-ui-radius-panel);
+}
+
+.acadlyx-dashboard-root :where(.acadlyx-card-header),
+.acadlyx-app-shell :where(.acadlyx-card-header) {
+  border-bottom: 1px solid var(--acadlyx-border);
+  background: transparent;
+  padding: 15px 18px;
+}
+
+.acadlyx-dashboard-root :where(.acadlyx-card-content),
+.acadlyx-app-shell :where(.acadlyx-card-content) {
+  padding: 18px;
+}
+
+.acadlyx-dashboard-root :where(table),
+.acadlyx-app-shell :where(table) {
+  border-collapse: separate;
+  border-spacing: 0;
+  color: var(--acadlyx-text);
+  font-family: var(--acadlyx-font-sans);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.acadlyx-dashboard-root :where(thead th),
+.acadlyx-app-shell :where(thead th) {
+  border-bottom: 1px solid var(--acadlyx-border);
+  background: var(--acadlyx-surface-soft);
+  color: var(--acadlyx-muted);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.015em;
+  text-align: left;
+  vertical-align: middle;
+}
+
+.acadlyx-dashboard-root :where(tbody td),
+.acadlyx-app-shell :where(tbody td) {
+  border-bottom: 1px solid var(--acadlyx-border);
+  color: var(--acadlyx-text);
+  font-size: 13px;
+  font-weight: 400;
+  vertical-align: middle;
+}
+
+.acadlyx-dashboard-root :where(tbody tr:last-child td),
+.acadlyx-app-shell :where(tbody tr:last-child td) {
+  border-bottom: 0;
+}
+
+.acadlyx-dashboard-root :where(tbody tr:hover),
+.acadlyx-app-shell :where(tbody tr:hover) {
+  background-color: var(--acadlyx-surface-soft);
+}
+
+/* -------------------------------------------------------------------------- */
+/* Buttons, links and form controls                                            */
+/* -------------------------------------------------------------------------- */
+
+.acadlyx-dashboard-root :where(button, a[role="button"], input[type="button"], input[type="submit"], input[type="reset"]),
+.acadlyx-app-shell :where(button, a[role="button"], input[type="button"], input[type="submit"], input[type="reset"]) {
+  font-family: var(--acadlyx-font-sans);
+  font-size: 13px;
+  font-weight: 650;
+  letter-spacing: 0;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+.acadlyx-dashboard-root :where(button[class*="rounded-"], a[role="button"][class*="rounded-"]),
+.acadlyx-app-shell :where(button[class*="rounded-"], a[role="button"][class*="rounded-"]) {
+  border-radius: var(--acadlyx-ui-radius-control);
+}
+
+.acadlyx-dashboard-root :where(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), select, textarea),
+.acadlyx-app-shell :where(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), select, textarea) {
+  min-width: 0;
+  min-height: var(--acadlyx-ui-control-height);
+  border: 1px solid var(--acadlyx-border-strong);
+  border-radius: var(--acadlyx-ui-radius-control);
+  background-color: var(--acadlyx-surface);
+  color: var(--acadlyx-text);
+  font-family: var(--acadlyx-font-sans);
+  font-size: 13px;
+  font-weight: 450;
+  line-height: 1.4;
+  box-shadow: none;
+}
+
+.acadlyx-dashboard-root :where(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), select, textarea)::placeholder,
+.acadlyx-app-shell :where(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), select, textarea)::placeholder {
+  color: var(--acadlyx-subtle);
+  opacity: 1;
+}
+
+.acadlyx-dashboard-root :where(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), select, textarea):focus,
+.acadlyx-app-shell :where(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), select, textarea):focus {
+  border-color: var(--acadlyx-primary);
+  outline: 2px solid rgba(49, 92, 74, 0.15);
+  outline-offset: 1px;
+  box-shadow: none;
+}
+
+.acadlyx-dashboard-root :where(input[type="checkbox"], input[type="radio"]),
+.acadlyx-app-shell :where(input[type="checkbox"], input[type="radio"]) {
+  accent-color: var(--acadlyx-primary);
+}
+
+.acadlyx-dashboard-root :where(a:not([class*="bg-"]):not([role="button"])),
+.acadlyx-app-shell :where(a:not([class*="bg-"]):not([role="button"])) {
+  text-underline-offset: 3px;
+}
+
+.acadlyx-dashboard-root :where(.acadlyx-button, .acadlyx-button-primary),
+.acadlyx-app-shell :where(.acadlyx-button, .acadlyx-button-primary) {
+  min-height: var(--acadlyx-ui-control-height);
+  border-color: var(--acadlyx-primary);
+  border-radius: var(--acadlyx-ui-radius-control);
+  background: var(--acadlyx-primary);
+  color: var(--acadlyx-on-primary);
+  box-shadow: none;
+}
+
+.acadlyx-dashboard-root :where(.acadlyx-button, .acadlyx-button-primary):hover,
+.acadlyx-app-shell :where(.acadlyx-button, .acadlyx-button-primary):hover {
+  border-color: var(--acadlyx-primary-dark);
+  background: var(--acadlyx-primary-dark);
+  color: #ffffff;
+}
+
+.acadlyx-dashboard-root :where(.acadlyx-button-secondary),
+.acadlyx-app-shell :where(.acadlyx-button-secondary) {
+  border-color: var(--acadlyx-border-strong);
+  background: var(--acadlyx-surface);
+  color: var(--acadlyx-text);
+}
+
+.acadlyx-dashboard-root :where(.acadlyx-button-secondary):hover,
+.acadlyx-app-shell :where(.acadlyx-button-secondary):hover {
+  border-color: var(--acadlyx-border-strong);
+  background: var(--acadlyx-surface-soft);
+  color: var(--acadlyx-text);
+}
+
+.acadlyx-dashboard-root :where(button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible),
+.acadlyx-app-shell :where(button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible) {
+  outline: 2px solid var(--acadlyx-primary);
+  outline-offset: 2px;
+}
+
+.acadlyx-dashboard-root :where(button:disabled, input:disabled, select:disabled, textarea:disabled),
+.acadlyx-app-shell :where(button:disabled, input:disabled, select:disabled, textarea:disabled) {
+  cursor: not-allowed;
+  opacity: 0.58;
+  box-shadow: none;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Sidebar and application chrome                                              */
+/* -------------------------------------------------------------------------- */
+
+.acadlyx-dashboard-sidebar {
+  background: #1b3027;
+  border-color: #344b40;
+}
+
+.acadlyx-sidebar-item {
+  min-height: 42px;
+  border-radius: 10px;
+  font-family: var(--acadlyx-font-sans);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.acadlyx-sidebar-item[data-active="true"] {
+  background: #315c4a;
+  border-inline-start-color: #d8b486;
+  color: #ffffff;
+}
+
+.acadlyx-dashboard-header {
+  background: var(--acadlyx-surface);
+  border-color: var(--acadlyx-border);
+  box-shadow: 0 1px 0 rgba(54, 45, 35, 0.025);
+}
+
+/* -------------------------------------------------------------------------- */
+/* Public pages use the same type and brand system, with their lighter canvas. */
+/* -------------------------------------------------------------------------- */
+
+.public-site {
+  color: var(--acadlyx-text);
+  background: #fbfcfa;
+  font-family: var(--acadlyx-font-sans);
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+.public-site :where(h1, h2, h3, h4, h5, h6) {
+  color: var(--acadlyx-text);
+  font-family: var(--acadlyx-font-sans);
+  font-style: normal;
+  text-wrap: pretty;
+}
+
+.public-site :where(p, a, button, input, select, textarea, label, li) {
+  font-family: var(--acadlyx-font-sans);
+}
+
+.public-site :where(a:not([class*="bg-"])) {
+  text-underline-offset: 3px;
+}
+
+.public-site :where(button, .public-button) {
+  min-height: 44px;
+  border-radius: var(--acadlyx-ui-radius-control);
+  font-family: var(--acadlyx-font-sans);
+  font-size: 14px;
+  font-weight: 650;
+  letter-spacing: 0;
+}
+
+.public-site :where(input:not([type="checkbox"]):not([type="radio"]), select, textarea) {
+  border: 1px solid #cbd7ce;
+  border-radius: var(--acadlyx-ui-radius-control);
+  background: #ffffff;
+  color: var(--acadlyx-text);
+  font-family: var(--acadlyx-font-sans);
+  font-size: 14px;
+}
+
+.public-site :where(input:focus, select:focus, textarea:focus) {
+  border-color: var(--acadlyx-primary);
+  outline: 2px solid rgba(49, 92, 74, 0.15);
+  outline-offset: 1px;
+}
+
+.public-site :where(a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible) {
+  outline: 2px solid var(--acadlyx-primary);
+  outline-offset: 3px;
+}
+
+@media (max-width: 767px) {
+  .acadlyx-page-header,
+  .acadlyx-route-header {
+    gap: 10px;
+    padding-bottom: 15px;
+  }
+
+  .acadlyx-page-title,
+  .acadlyx-route-title {
+    font-size: 25px;
+  }
+
+  .acadlyx-page-actions,
+  .acadlyx-route-actions {
+    justify-content: flex-start;
+  }
+
+  .acadlyx-dashboard-root :where(.acadlyx-card-content, .acadlyx-card-header),
+  .acadlyx-app-shell :where(.acadlyx-card-content, .acadlyx-card-header) {
+    padding: 14px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .acadlyx-dashboard-root *,
+  .acadlyx-app-shell *,
+  .public-site * {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
+}
