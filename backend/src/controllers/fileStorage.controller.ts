@@ -2,6 +2,7 @@ import { Request, Response } from "express";
 import { AppError } from "../middleware/errorHandler";
 import { requireInstitution } from "../utils/requireInstitution";
 import { prisma } from "../lib/prisma";
+import { assertCanViewStudent } from "../services/accessScope.service";
 import {
   deleteFile,
   getFileDelivery,
@@ -30,6 +31,7 @@ const MODULE_PERMISSIONS: Record<string, string[]> = {
   lms: ["lms.manage", "lms.grade"],
   library: ["library.manage"],
   operations: ["operations.manage"],
+  placements: ["placements.apply", "placements.manage"],
 };
 
 const BLOCKED_MIME_TYPES = new Set([
@@ -82,7 +84,25 @@ export const upload = async (req: Request, res: Response): Promise<void> => {
   const allowed = allowedMimeTypesForModule(module);
   if (!allowed.length) throw new AppError("Unsupported storage module", 400);
 
-  const referenceId = typeof req.body?.referenceId === "string" ? req.body.referenceId : undefined;
+  let referenceId = typeof req.body?.referenceId === "string" ? req.body.referenceId : undefined;
+  if (module === "placements") {
+    if (req.user!.roles.includes("STUDENT")) {
+      if (referenceId && referenceId !== req.user!.id) {
+        throw new AppError("Students can upload placement documents only to their own profile.", 403);
+      }
+      referenceId = req.user!.id;
+      const enrollment = await prisma.studentEnrollment.findFirst({
+        where: { institutionId, userId: req.user!.id, status: "ACTIVE" },
+        select: { id: true },
+      });
+      if (!enrollment) throw new AppError("An active student enrollment is required to upload a placement resume.", 403);
+    } else {
+      if (!req.user!.permissions.includes("placements.manage") || !referenceId) {
+        throw new AppError("Placement managers must select an authorised student record for this file.", 403);
+      }
+      await assertCanViewStudent(institutionId, req.user!, referenceId);
+    }
+  }
   if (module === "hr") {
     if (!referenceId) throw new AppError("Employee reference is required for HR documents", 400);
     const employee = await prisma.employeeProfile.findFirst({ where: { id: referenceId, institutionId }, select: { id: true } });
@@ -131,12 +151,20 @@ export const get = async (req: Request, res: Response): Promise<void> => {
   const result = await getFileDelivery(req.params.id, institutionId, req.query.download === "true");
 
   if (!req.user?.roles.includes("SUPER_ADMIN")) {
-    const modulePermissions = MODULE_READ_PERMISSIONS[result.file.module] ?? MODULE_PERMISSIONS[result.file.module] ?? ["documents.read"];
-    const canRead = modulePermissions.some((permission) => req.user!.permissions.includes(permission));
     const isOwner = result.file.ownerId === req.user!.id;
     const publicSiteAsset = result.file.module === "site" && result.file.visibility === "public";
-    if (!publicSiteAsset && !canRead && !isOwner) {
-      throw new AppError("You are not allowed to access this file", 403);
+    if (result.file.module === "placements") {
+      if (!result.file.referenceId) throw new AppError("Placement file has no student ownership reference.", 403);
+      await assertCanViewStudent(institutionId, req.user!, result.file.referenceId);
+      if (!isOwner && !req.user!.permissions.includes("placements.read")) {
+        throw new AppError("You are not allowed to access this placement file.", 403);
+      }
+    } else {
+      const modulePermissions = MODULE_READ_PERMISSIONS[result.file.module] ?? MODULE_PERMISSIONS[result.file.module] ?? ["documents.read"];
+      const canRead = modulePermissions.some((permission) => req.user!.permissions.includes(permission));
+      if (!publicSiteAsset && !canRead && !isOwner) {
+        throw new AppError("You are not allowed to access this file", 403);
+      }
     }
   }
 
@@ -157,6 +185,9 @@ export const remove = async (req: Request, res: Response): Promise<void> => {
   const institutionId = requireInstitution(req);
   const result = await getFileDelivery(req.params.id, institutionId);
   assertModuleAccess(req, result.file.module);
+  if (result.file.module === "placements") {
+    throw new AppError("Placement documents are retained as recruitment evidence and cannot be deleted through the generic file endpoint.", 409);
+  }
   if (["hr", "accreditation", "compliance", "regulatory"].includes(result.file.module)) {
     throw new AppError("HR and institutional evidence files must be archived through their owning module, not deleted directly", 409);
   }
