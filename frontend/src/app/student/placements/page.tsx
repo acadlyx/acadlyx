@@ -173,7 +173,7 @@ export default function StudentPlacementsPage() {
             {opportunities.map((opportunity) => {
               const existing = applications.find((application) => application.opportunity.id === opportunity.id);
               return <article key={opportunity.id} className="rounded-2xl border p-5">
-                <div className="flex flex-wrap items-start justify-between gap-3"><div><h3 className="font-black text-slate-950">{opportunity.title}</h3><p className="text-sm font-semibold text-slate-600">{opportunity.organization}</p></div>{opportunity.targetRole && <span className="rounded-full bg-blue-50 px-2 py-1 text-xs font-bold text-blue-800">{opportunity.targetRole.name}</span>}</div>
+                <div className="flex flex-wrap items-start justify-between gap-3"><div><h3 className="font-black text-slate-950">{opportunity.title}</h3><p className="text-sm font-semibold text-slate-600">{opportunity.organization}</p></div>{opportunity.targetRole && <span className="rounded-full bg-slate-100 px-2 py-1 text-xs font-bold text-slate-700">{opportunity.targetRole.name}</span>}</div>
                 {opportunity.description && <p className="mt-3 text-sm leading-6 text-slate-600">{opportunity.description}</p>}
                 {opportunity.deadline && <p className="mt-3 text-xs text-slate-500">Apply by {new Date(opportunity.deadline).toLocaleString("en-IN")}</p>}
                 {existing && <p className="mt-3 text-xs font-bold text-emerald-700">Application status: {existing.status.replaceAll("_", " ")}</p>}
@@ -236,10 +236,10 @@ export default function StudentPlacementsPage() {
           <div className="flex items-center justify-between gap-3"><h2 className="text-xl font-black text-slate-950">My scheduled interviews</h2><span className="text-xs font-bold text-slate-500">{interviews.length} scheduled</span></div>
           <div className="mt-4 grid gap-3 md:grid-cols-2">
             {interviews.map((interview) => <article key={interview.id} className="rounded-2xl border p-4">
-              <div className="flex flex-wrap items-start justify-between gap-3"><div><p className="font-black text-slate-950">{interview.roundType} · Round {interview.roundNumber}</p><p className="text-sm text-slate-600">{interview.drive.company.name} · {interview.drive.title}</p></div><span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-black text-blue-800">{interview.status}</span></div>
+              <div className="flex flex-wrap items-start justify-between gap-3"><div><p className="font-black text-slate-950">{interview.roundType} · Round {interview.roundNumber}</p><p className="text-sm text-slate-600">{interview.drive.company.name} · {interview.drive.title}</p></div><span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-black text-slate-700">{interview.status}</span></div>
               <p className="mt-3 text-xs text-slate-500">{new Date(interview.startsAt).toLocaleString("en-IN")}{interview.endsAt ? " – " + new Date(interview.endsAt).toLocaleTimeString("en-IN") : ""}</p>
               {interview.venue && <p className="mt-1 text-sm text-slate-600">Venue: {interview.venue}</p>}
-              {interview.onlineLink && <a href={interview.onlineLink} target="_blank" rel="noreferrer" className="mt-3 inline-flex rounded-lg bg-blue-700 px-3 py-2 text-xs font-bold text-white">Join interview</a>}
+              {interview.onlineLink && <a href={interview.onlineLink} target="_blank" rel="noreferrer" className="mt-3 inline-flex acadlyx-button acadlyx-button-primary px-3 py-2 text-xs font-semibold">Join interview</a>}
             </article>)}
             {!loading && interviews.length === 0 && <p className="py-6 text-center text-sm text-slate-500 md:col-span-2">No interviews assigned to you yet.</p>}
           </div>
