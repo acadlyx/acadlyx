@@ -311,7 +311,7 @@ export async function buildSubmissionWorkbook(institutionId: string, id: string)
  const criteriaRows: unknown[][] = [["Criterion code","Criterion","Description","Weight percent","Evidence count","Verified evidence","Action report count"]];
  for (const criterion of report.criteria) criteriaRows.push([
   criterion.code, criterion.title, criterion.description ?? "", criterion.weightPercent?.toString?.() ?? criterion.weightPercent ?? "",
-  criterion.evidence.length, criterion.evidence.filter((item: any) => item.status === "VERIFIED").length, criterion.actionReports.length,
+  criterion.evidence.length, criterion.evidence.filter((item) => item.status === "VERIFIED").length, criterion.actionReports.length,
  ]);
  addSheet("Criteria", criteriaRows);
  const evidenceRows: unknown[][] = [["Criterion code","Criterion","Evidence title","Evidence type","Academic year","Version","Status","Description","File name","MIME type","File size bytes","External reference","Checksum","Valid from","Valid to","Created at"]];
@@ -330,14 +330,14 @@ export async function buildSubmissionWorkbook(institutionId: string, id: string)
  addSheet("Action Taken", actionRows);
  addSheet("Indicators", [
   ["Code","Indicator","Period start","Period end","Value","Unit","Verification status","Criterion ID","Department ID","Source reference"],
-  ...report.indicators.map((item: any) => [
+  ...report.indicators.map((item) => [
    item.code, item.label, item.periodStart, item.periodEnd, item.numericValue?.toString?.() ?? item.numericValue,
    item.unit, item.verificationStatus, item.criterionId ?? "", item.departmentId ?? "", item.sourceReference ?? "",
   ]),
  ]);
  addSheet("Deadlines", [
   ["Deadline","Description","Due date","Status","Completed at","Assignee user ID"],
-  ...report.deadlines.map((item: any) => [item.title, item.description ?? "", item.dueDate, item.status, item.completedAt ?? "", item.assignedToId ?? ""]),
+  ...report.deadlines.map((item) => [item.title, item.description ?? "", item.dueDate, item.status, item.completedAt ?? "", item.assignedToId ?? ""]),
  ]);
  const output = XLSX.write(workbook, { type: "buffer", bookType: "xlsx" }) as Buffer;
  return {
