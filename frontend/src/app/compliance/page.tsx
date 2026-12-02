@@ -40,7 +40,6 @@ export default function ComplianceRegisterPage() {
   });
   const has = (key:string) => permissions.includes(key);
   const canManage = has("compliance.manage");
-  const canRead = has("compliance.read");
   const canSubmit = has("compliance.submit");
   const canReview = has("compliance.review");
   const canApprove = has("compliance.approve");
