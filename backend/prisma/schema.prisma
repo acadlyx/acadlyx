@@ -142,6 +142,14 @@ model Institution {
   employeeAttendanceEvents EmployeeAttendanceEvent[]
   employeeAttendanceDays EmployeeAttendanceDay[]
   employeeOvertimeRequests EmployeeOvertimeRequest[]
+  payrollComponents PayrollComponent[]
+  payrollStructures PayrollSalaryStructure[]
+  payrollStructureItems PayrollStructureItem[]
+  employeeSalaryAssignments EmployeeSalaryAssignment[]
+  payrollStatutoryRules PayrollStatutoryRule[]
+  payrollRuns PayrollRun[]
+  payrollLines PayrollLine[]
+  payrollLineItems PayrollLineItem[]
   hrRequisitions HrRequisition[]
   hrApplicants HrApplicant[]
   hrApplicantEvents HrApplicantEvent[]
@@ -330,6 +338,10 @@ model User {
   employeeAttendanceRecorded EmployeeAttendanceEvent[] @relation("HrAttendanceRecordedBy")
   employeeAttendanceReviewed EmployeeAttendanceDay[] @relation("HrAttendanceReviewedBy")
   employeeOvertimeReviewed EmployeeOvertimeRequest[] @relation("HrOvertimeReviewedBy")
+  employeeSalaryAssigned EmployeeSalaryAssignment[] @relation("HrSalaryAssignedBy")
+  payrollStatutoryVerified PayrollStatutoryRule[] @relation("PayrollRuleVerifiedBy")
+  payrollRunsCreated PayrollRun[] @relation("PayrollRunCreatedBy")
+  payrollRunsApproved PayrollRun[] @relation("PayrollRunApprovedBy")
   hrRequisitionsCreated HrRequisition[] @relation("HrRequisitionCreatedBy")
   hrRequisitionsApproved HrRequisition[] @relation("HrRequisitionApprovedBy")
   hrApplicantEvents HrApplicantEvent[] @relation("HrApplicantEventChangedBy")
@@ -2274,6 +2286,8 @@ model EmployeeProfile {
   attendanceEvents      EmployeeAttendanceEvent[]
   attendanceDays        EmployeeAttendanceDay[]
   overtimeRequests      EmployeeOvertimeRequest[]
+  salaryAssignments     EmployeeSalaryAssignment[]
+  payrollLines          PayrollLine[]
   createdAt             DateTime    @default(now())
   updatedAt             DateTime    @updatedAt
 
@@ -2465,6 +2479,189 @@ model EmployeeOvertimeRequest {
   @@index([institutionId, status, requestedAt])
   @@index([institutionId, employeeProfileId, requestedAt])
   @@map("employee_overtime_requests")
+}
+
+model PayrollComponent {
+  id              String      @id @default(uuid())
+  institutionId   String
+  institution     Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  code            String
+  name            String
+  category        String      // EARNING | DEDUCTION
+  calculationType String      // FIXED | PERCENTAGE_OF_BASIC | PERCENTAGE_OF_GROSS
+  isTaxable       Boolean     @default(true)
+  isActive        Boolean     @default(true)
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+  structureItems  PayrollStructureItem[]
+
+  @@unique([institutionId, code])
+  @@unique([institutionId, id])
+  @@index([institutionId, category, isActive])
+  @@map("payroll_components")
+}
+
+model PayrollSalaryStructure {
+  id            String      @id @default(uuid())
+  institutionId String
+  institution   Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  name          String
+  code          String
+  currency      String      @default("INR")
+  effectiveFrom DateTime    @db.Date
+  effectiveTo   DateTime?   @db.Date
+  status        String      @default("DRAFT") // DRAFT | ACTIVE | ARCHIVED
+  items         PayrollStructureItem[]
+  assignments   EmployeeSalaryAssignment[]
+  payrollLines  PayrollLine[]
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+
+  @@unique([institutionId, code])
+  @@unique([institutionId, id])
+  @@index([institutionId, status, effectiveFrom, effectiveTo])
+  @@map("payroll_salary_structures")
+}
+
+model PayrollStructureItem {
+  id                String                @id @default(uuid())
+  institutionId     String
+  institution       Institution           @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  salaryStructureId String
+  salaryStructure   PayrollSalaryStructure @relation(fields: [institutionId, salaryStructureId], references: [institutionId, id], onDelete: Cascade)
+  componentId       String
+  component         PayrollComponent      @relation(fields: [institutionId, componentId], references: [institutionId, id], onDelete: Restrict)
+  amount            Decimal               @default(0) @db.Decimal(12, 2)
+  percentage        Decimal?              @db.Decimal(7, 4)
+  createdAt         DateTime              @default(now())
+
+  @@unique([institutionId, salaryStructureId, componentId])
+  @@unique([institutionId, id])
+  @@index([institutionId, salaryStructureId])
+  @@map("payroll_structure_items")
+}
+
+model EmployeeSalaryAssignment {
+  id                String                @id @default(uuid())
+  institutionId     String
+  institution       Institution           @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  employeeProfileId String
+  employeeProfile   EmployeeProfile       @relation(fields: [institutionId, employeeProfileId], references: [institutionId, id], onDelete: Cascade)
+  salaryStructureId String
+  salaryStructure   PayrollSalaryStructure @relation(fields: [institutionId, salaryStructureId], references: [institutionId, id], onDelete: Restrict)
+  effectiveFrom     DateTime              @db.Date
+  effectiveTo       DateTime?             @db.Date
+  isActive          Boolean               @default(true)
+  assignedById      String
+  assignedBy        User                  @relation("HrSalaryAssignedBy", fields: [institutionId, assignedById], references: [institutionId, id], onDelete: Restrict)
+  createdAt         DateTime              @default(now())
+
+  @@unique([institutionId, id])
+  @@index([institutionId, employeeProfileId, effectiveFrom, effectiveTo])
+  @@index([institutionId, salaryStructureId, effectiveFrom])
+  @@map("employee_salary_assignments")
+}
+
+model PayrollStatutoryRule {
+  id                  String      @id @default(uuid())
+  institutionId       String
+  institution         Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  code                String
+  name                String
+  ruleType            String      // PF | ESI | TDS | OTHER
+  contributionSide    String      // EMPLOYEE | EMPLOYER | BOTH
+  calculationBase     String      // BASIC | GROSS | TAXABLE_GROSS
+  ratePercent         Decimal     @default(0) @db.Decimal(7, 4)
+  fixedAmount         Decimal?    @db.Decimal(12, 2)
+  calculationCap      Decimal?    @db.Decimal(12, 2)
+  isApplicable        Boolean     @default(false)
+  verificationStatus  String      @default("DRAFT") // DRAFT | VERIFIED | SUSPENDED
+  jurisdiction        String?
+  referenceUrl        String?
+  effectiveFrom       DateTime    @db.Date
+  effectiveTo         DateTime?   @db.Date
+  verifiedById        String?
+  verifiedBy          User?       @relation("PayrollRuleVerifiedBy", fields: [institutionId, verifiedById], references: [institutionId, id], onDelete: Restrict)
+  verifiedAt          DateTime?
+  createdAt           DateTime    @default(now())
+  updatedAt           DateTime    @updatedAt
+
+  @@unique([institutionId, code])
+  @@unique([institutionId, id])
+  @@index([institutionId, ruleType, isApplicable, verificationStatus])
+  @@index([institutionId, effectiveFrom, effectiveTo])
+  @@map("payroll_statutory_rules")
+}
+
+model PayrollRun {
+  id                String      @id @default(uuid())
+  institutionId     String
+  institution       Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  periodStart       DateTime    @db.Date
+  periodEnd         DateTime    @db.Date
+  currency          String      @default("INR")
+  status            String      @default("DRAFT") // DRAFT | APPROVED | REJECTED | PAID | VOID
+  employeeCount     Int         @default(0)
+  grossTotal        Decimal     @default(0) @db.Decimal(16, 2)
+  employeeDeductions Decimal    @default(0) @db.Decimal(16, 2)
+  employerContributions Decimal @default(0) @db.Decimal(16, 2)
+  netTotal          Decimal     @default(0) @db.Decimal(16, 2)
+  createdById       String
+  createdBy         User        @relation("PayrollRunCreatedBy", fields: [institutionId, createdById], references: [institutionId, id], onDelete: Restrict)
+  approvedById      String?
+  approvedBy        User?       @relation("PayrollRunApprovedBy", fields: [institutionId, approvedById], references: [institutionId, id], onDelete: Restrict)
+  approvedAt        DateTime?
+  reviewNote        String?
+  lines             PayrollLine[]
+  createdAt         DateTime    @default(now())
+  updatedAt         DateTime    @updatedAt
+
+  @@unique([institutionId, id])
+  @@unique([institutionId, periodStart, periodEnd])
+  @@index([institutionId, status, periodStart])
+  @@map("payroll_runs")
+}
+
+model PayrollLine {
+  id                   String                @id @default(uuid())
+  institutionId        String
+  payrollRunId         String
+  payrollRun           PayrollRun            @relation(fields: [institutionId, payrollRunId], references: [institutionId, id], onDelete: Cascade)
+  employeeProfileId    String
+  employeeProfile      EmployeeProfile       @relation(fields: [institutionId, employeeProfileId], references: [institutionId, id], onDelete: Restrict)
+  salaryStructureId    String
+  salaryStructure      PayrollSalaryStructure @relation(fields: [institutionId, salaryStructureId], references: [institutionId, id], onDelete: Restrict)
+  basicAmount          Decimal               @db.Decimal(12, 2)
+  grossAmount          Decimal               @db.Decimal(12, 2)
+  employeeDeduction    Decimal               @db.Decimal(12, 2)
+  employerContribution Decimal               @db.Decimal(12, 2)
+  netAmount            Decimal               @db.Decimal(12, 2)
+  payslipNumber        String
+  status               String                @default("GENERATED")
+  generatedAt          DateTime              @default(now())
+  items                PayrollLineItem[]
+
+  @@unique([institutionId, id])
+  @@unique([institutionId, payrollRunId, employeeProfileId])
+  @@unique([institutionId, payslipNumber])
+  @@index([institutionId, employeeProfileId, generatedAt])
+  @@map("payroll_lines")
+}
+
+model PayrollLineItem {
+  id             String      @id @default(uuid())
+  institutionId  String
+  payrollLineId  String
+  payrollLine    PayrollLine @relation(fields: [institutionId, payrollLineId], references: [institutionId, id], onDelete: Cascade)
+  code           String
+  name           String
+  category       String      // EARNING | DEDUCTION | EMPLOYER_CONTRIBUTION
+  amount         Decimal     @db.Decimal(12, 2)
+  sourceType     String      // SALARY_COMPONENT | STATUTORY_RULE
+  createdAt      DateTime    @default(now())
+
+  @@index([institutionId, payrollLineId])
+  @@map("payroll_line_items")
 }
 
 model HrRequisition {

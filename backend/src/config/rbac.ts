@@ -267,6 +267,10 @@ export const PERMISSIONS = [
   { key: "hr.shifts.manage", module: "hr", description: "Create and manage employee work shifts" },
   { key: "hr.overtime.read", module: "hr", description: "View employee overtime requests" },
   { key: "hr.overtime.approve", module: "hr", description: "Approve or reject employee overtime" },
+  { key: "hr.payroll.read", module: "hr", description: "View salary structures, payroll runs and payslips" },
+  { key: "hr.payroll.manage", module: "hr", description: "Manage salary components, structures and payroll runs" },
+  { key: "hr.payroll.verify", module: "hr", description: "Verify configured statutory payroll rules" },
+  { key: "hr.payroll.approve", module: "hr", description: "Approve or reject payroll runs" },
 
   { key: "leave.apply", module: "leave", description: "Apply for leave" },
   { key: "leave.read", module: "leave", description: "View leave requests within scope" },
@@ -1031,6 +1035,10 @@ export const ROLE_PERMISSIONS: Record<
     "hr.shifts.manage",
     "hr.overtime.read",
     "hr.overtime.approve",
+    "hr.payroll.read",
+    "hr.payroll.manage",
+    "hr.payroll.verify",
+    "hr.payroll.approve",
 
     "leave.read",
     "leave.approve",

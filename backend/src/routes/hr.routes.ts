@@ -12,6 +12,7 @@ import { idParams } from "../validators/common";
 import hrRecruitmentRoutes from "./hrRecruitment.routes";
 import hrPeopleOpsRoutes from "./hrPeopleOps.routes";
 import hrTimekeepingRoutes from "./hrTimekeeping.routes";
+import hrPayrollRoutes from "./hrPayroll.routes";
 import {
   createEmployeeSchema,
   employeeListQuery,
@@ -24,6 +25,7 @@ router.use(authenticate, requireFeature("hr"));
 router.use("/recruitment", hrRecruitmentRoutes);
 router.use("/people", hrPeopleOpsRoutes);
 router.use("/timekeeping", hrTimekeepingRoutes);
+router.use("/payroll", hrPayrollRoutes);
 
 /** Own employee record — self scope only, no permission grant needed. */
 router.get(
