@@ -256,6 +256,8 @@ export const PERMISSIONS = [
 
   { key: "hr.read", module: "hr", description: "View employee records" },
   { key: "hr.manage", module: "hr", description: "Manage employee records" },
+  { key: "hr.recruitment.read", module: "hr", description: "View recruitment requisitions and applicants" },
+  { key: "hr.recruitment.manage", module: "hr", description: "Create requisitions and manage applicant stages" },
 
   { key: "leave.apply", module: "leave", description: "Apply for leave" },
   { key: "leave.read", module: "leave", description: "View leave requests within scope" },
@@ -1009,6 +1011,8 @@ export const ROLE_PERMISSIONS: Record<
 
     "hr.read",
     "hr.manage",
+    "hr.recruitment.read",
+    "hr.recruitment.manage",
 
     "leave.read",
     "leave.approve",

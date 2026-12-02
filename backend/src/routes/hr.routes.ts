@@ -9,6 +9,7 @@ import { auditMeta, searchTerm, sendOk } from "../utils/http";
 import { parsePagination } from "../utils/pagination";
 import { requireAuthenticatedUser, requireInstitution } from "../utils/requireInstitution";
 import { idParams } from "../validators/common";
+import hrRecruitmentRoutes from "./hrRecruitment.routes";
 import {
   createEmployeeSchema,
   employeeListQuery,
@@ -18,6 +19,7 @@ import {
 const router = Router();
 
 router.use(authenticate, requireFeature("hr"));
+router.use("/recruitment", hrRecruitmentRoutes);
 
 /** Own employee record — self scope only, no permission grant needed. */
 router.get(

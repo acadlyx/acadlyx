@@ -135,6 +135,9 @@ model Institution {
 
   admissionApplications AdmissionApplication[]
   employeeProfiles EmployeeProfile[]
+  hrRequisitions HrRequisition[]
+  hrApplicants HrApplicant[]
+  hrApplicantEvents HrApplicantEvent[]
   leaveTypes LeaveType[]
   leaveRequests LeaveRequest[]
   libraryBooks LibraryBook[]
@@ -311,6 +314,9 @@ model User {
   deletedUsers            User[] @relation("UserDeletedBy")
 
   employeeProfile EmployeeProfile?
+  hrRequisitionsCreated HrRequisition[] @relation("HrRequisitionCreatedBy")
+  hrRequisitionsApproved HrRequisition[] @relation("HrRequisitionApprovedBy")
+  hrApplicantEvents HrApplicantEvent[] @relation("HrApplicantEventChangedBy")
   leaveRequests LeaveRequest[] @relation("LeaveApplicant")
   libraryIssues LibraryIssue[] @relation("LibraryBorrower")
   libraryFines LibraryFine[] @relation("LibraryFineStudent")
@@ -537,6 +543,7 @@ model Department {
   events             InstitutionalEvent[]
 
   employeeProfiles EmployeeProfile[]
+  hrRequisitions HrRequisition[]
 
   @@unique([institutionId, code])
   @@index([institutionId])
@@ -2249,6 +2256,77 @@ model EmployeeProfile {
   @@index([institutionId, status])
   @@index([departmentId])
   @@map("employee_profiles")
+}
+
+model HrRequisition {
+  id             String      @id @default(uuid())
+  institutionId  String
+  institution    Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  departmentId   String?
+  department     Department? @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+  title          String
+  description    String
+  requirements   String?
+  employmentType String      @default("FULL_TIME")
+  openings       Int         @default(1)
+  location       String?
+  status         String      @default("DRAFT")
+  openDate       DateTime?
+  closingDate    DateTime?
+  createdById    String
+  createdBy      User        @relation("HrRequisitionCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  approvedById   String?
+  approvedBy     User?       @relation("HrRequisitionApprovedBy", fields: [approvedById], references: [id], onDelete: SetNull)
+  applicants     HrApplicant[] @relation("HrApplicantRequisition")
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+
+  @@unique([institutionId, id])
+  @@index([institutionId, status, createdAt])
+  @@index([institutionId, departmentId, status])
+  @@map("hr_requisitions")
+}
+
+model HrApplicant {
+  id            String      @id @default(uuid())
+  institutionId String
+  institution   Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  requisitionId String
+  requisition   HrRequisition @relation("HrApplicantRequisition", fields: [institutionId, requisitionId], references: [institutionId, id], onDelete: Cascade, onUpdate: Cascade)
+  firstName     String
+  lastName      String
+  email         String
+  phone         String?
+  source        String?
+  coverNote     String?
+  status        String      @default("APPLIED")
+  events        HrApplicantEvent[] @relation("HrApplicantStageHistory")
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+
+  @@unique([institutionId, id])
+  @@unique([institutionId, requisitionId, email])
+  @@index([institutionId, status, createdAt])
+  @@index([institutionId, requisitionId, status])
+  @@map("hr_applicants")
+}
+
+model HrApplicantEvent {
+  id            String      @id @default(uuid())
+  institutionId String
+  institution   Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  applicantId   String
+  applicant     HrApplicant @relation("HrApplicantStageHistory", fields: [institutionId, applicantId], references: [institutionId, id], onDelete: Cascade, onUpdate: Cascade)
+  fromStatus    String?
+  toStatus      String
+  note          String?
+  changedById   String
+  changedBy     User        @relation("HrApplicantEventChangedBy", fields: [changedById], references: [id], onDelete: Restrict)
+  createdAt     DateTime    @default(now())
+
+  @@index([institutionId, applicantId, createdAt])
+  @@index([institutionId, toStatus, createdAt])
+  @@map("hr_applicant_events")
 }
 
 model LeaveType {
