@@ -30,6 +30,8 @@ const MODULE_MIME_ALLOWLIST: Record<string, readonly string[]> = {
   students: ["application/pdf", "image/jpeg", "image/png", "image/webp", "text/plain"],
   faculty: ["application/pdf", "image/jpeg", "image/png", "image/webp", "text/plain"],
   hr: ["application/pdf", "image/jpeg", "image/png", "image/webp"],
+  accreditation: ["application/pdf", "image/jpeg", "image/png", "image/webp", "text/csv", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"],
+  compliance: ["application/pdf", "image/jpeg", "image/png", "image/webp", "text/csv", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"],
   admissions: ["application/pdf", "image/jpeg", "image/png", "image/webp"],
   assignments: ["application/pdf", "image/jpeg", "image/png", "image/webp", "text/plain", "application/zip"],
   notices: ["application/pdf", "image/jpeg", "image/png", "image/webp"],
