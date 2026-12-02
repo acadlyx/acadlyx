@@ -255,6 +255,7 @@ export async function createStatutoryRule(
   if (!input.name.trim() || input.name.length > 160) throw new AppError("Rule name must be 1 to 160 characters", 422);
   if (!Number.isFinite(input.ratePercent) || input.ratePercent < 0 || input.ratePercent > 100) throw new AppError("Rule percentage must be between 0 and 100", 422);
   if (input.fixedAmount !== undefined && input.fixedAmount < 0) throw new AppError("Fixed statutory amount cannot be negative", 422);
+  if (input.fixedAmount !== undefined && input.ratePercent > 0) throw new AppError("Configure either a fixed statutory amount or a percentage, not both", 422);
   if (input.calculationCap !== undefined && input.calculationCap < 0) throw new AppError("Statutory calculation cap cannot be negative", 422);
   if (input.isApplicable && !input.referenceUrl?.trim()) throw new AppError("Applicable statutory rules require an official or institution-approved reference URL", 422);
   if (input.ruleType === "TDS" && input.contributionSide === "EMPLOYER") throw new AppError("TDS cannot be configured as an employer-only contribution", 422);
