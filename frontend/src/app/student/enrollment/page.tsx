@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { DashboardShell } from "@/components/dashboard/DashboardShell";
+import { DashboardPageHeader } from "@/components/dashboard/DashboardPageHeader";
 import {
   getMyEnrollmentWorkflow,
   submitEnrollmentRequest,
@@ -48,16 +49,17 @@ export default function StudentEnrollmentPage() {
 
   return (
     <DashboardShell title="Academic Enrollment" subtitle="Your authoritative academic context and enrollment approval status" allowedRoles={["STUDENT"]}>
-      <div className="space-y-5">
+      <div className="acadlyx-content-standard space-y-5">
+        <DashboardPageHeader
+          title="Academic Enrollment"
+          breadcrumbs={[{ label: "Student dashboard", href: "/student" }, { label: "Academic Enrollment" }]}
+        />
         {error ? <div className="rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">{error}</div> : null}
         {!data ? <div className="rounded-3xl bg-white p-6">Loading your academic enrollment…</div> : (
           <>
             <section className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
               <div className="flex flex-wrap items-start justify-between gap-4">
-                <div>
-                  <p className="text-xs font-black uppercase tracking-[0.16em] text-slate-400">Academic Enrollment</p>
-                  <h1 className="mt-1 text-2xl font-black text-slate-950">{labels[data.state] ?? data.state}</h1>
-                </div>
+                <h2 className="text-lg font-semibold text-slate-950">Enrollment details</h2>
                 <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-bold text-slate-700">{labels[data.state] ?? data.state}</span>
               </div>
 
