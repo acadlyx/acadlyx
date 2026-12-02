@@ -45,7 +45,7 @@ export default function StudentDocumentsPage() {
       subtitle="Your institution documents and academic records"
       allowedRoles={["STUDENT"]}
     >
-      <main className="acadlyx-content-standard space-y-5">
+      <div className="acadlyx-content-standard space-y-5">
         <DashboardPageHeader
           title="Documents"
           breadcrumbs={[{ label: "Student dashboard", href: "/student" }, { label: "Documents" }]}
@@ -107,7 +107,7 @@ export default function StudentDocumentsPage() {
             </div>
           </section>
         )}
-      </main>
+      </div>
     </DashboardShell>
   );
 }
