@@ -58,7 +58,7 @@ for (const [name, source] of [
   assert.match(source, /acadlyx-auth-screen/, `${name} must use the shared authentication surface`);
 }
 
-assert.match(accountMenu, /bg-blue-600/, "account menu fixture should remain covered by the shared shell action mapping");
+assert.doesNotMatch(accountMenu, /bg-blue-600|bg-blue-700|focus:border-blue-/, "account menu actions and focus states must not retain the old blue theme");
 assert.match(unifiedCss, /\.acadlyx-dashboard-root :where\(button, a\[href\], \[role="button"\]\)/, "the unified design layer must normalize shell-menu actions, not only page-body controls");
 assert.match(unifiedCss, /button\[class~="bg-blue-600"\]/, "body-level modal portal primary actions must use the institutional action mapping");
 assert.match(unifiedCss, /\.acadlyx-ai-workspace/, "the intelligence workspace must have an explicit shared-surface contract");
