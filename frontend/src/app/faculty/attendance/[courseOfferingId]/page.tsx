@@ -4,6 +4,7 @@ import { useParams, useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { DashboardCard } from "@/components/dashboard/DashboardCard";
+import { DashboardPageHeader } from "@/components/dashboard/DashboardPageHeader";
 import { StatusBadge } from "@/components/dashboard/StatusBadge";
 import { AttendanceMarkingSheet } from "@/components/faculty/AttendanceMarkingSheet";
 import { AuthRequiredError, isAuthenticated } from "@/lib/auth";
@@ -209,35 +210,18 @@ export default function TakeAttendancePage() {
   }
 
   return (
-    <main className="min-h-screen bg-slate-50 pb-16">
-      <header className="border-b border-slate-200 bg-white">
-        <div className="mx-auto flex max-w-4xl items-center justify-between gap-4 px-4 py-4 sm:px-6">
-          <Link
-            href="/faculty"
-            className="text-xs font-medium text-slate-500 hover:text-slate-800"
-          >
-            ← Back to dashboard
-          </Link>
-
-          {session.isSubmitted ? (
-            <StatusBadge tone="success">Submitted</StatusBadge>
-          ) : (
-            <StatusBadge tone="neutral">Draft</StatusBadge>
-          )}
-        </div>
-      </header>
-
-      <div className="acadlyx-page-container">
-        <div className="mb-6">
-          <h1 className="text-2xl font-semibold text-slate-900">
-            {session.courseOffering.course.code} —{" "}
-            {session.courseOffering.course.name}
-          </h1>
-          <p className="mt-1 text-sm text-slate-500">
-            Section {session.courseOffering.section.name}
-          </p>
-        </div>
-
+    <main className="acadlyx-page-container">
+      <DashboardPageHeader
+        title={`${session.courseOffering.course.code} — ${session.courseOffering.course.name}`}
+        description={`Section ${session.courseOffering.section.name}`}
+        breadcrumbs={[{ label: "Faculty dashboard", href: "/faculty" }, { label: "Attendance" }]}
+        actions={
+          session.isSubmitted
+            ? <StatusBadge tone="success">Submitted</StatusBadge>
+            : <StatusBadge tone="neutral">Draft</StatusBadge>
+        }
+      />
+      <div className="acadlyx-workspace-content">
         <DashboardCard className="mb-5">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
             <div>
