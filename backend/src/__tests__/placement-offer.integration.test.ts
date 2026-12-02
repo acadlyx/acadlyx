@@ -9,6 +9,7 @@ import {
   createPlacementOffer,
   getMyPlacementCalendar,
   listPlacementOffers,
+  placementMetrics,
   transitionPlacementOffer,
   verifyPlacementJoining,
 } from "../services/placement.service";
@@ -167,6 +168,16 @@ test(
       });
       assert.equal(acceptedApplication?.status, "ACCEPTED");
 
+      await assert.rejects(
+        transitionPlacementOffer(institution.id, staffActor, offer.id, "JOINED"),
+        /only be marked JOINED after the joining verification workflow/i,
+        "staff must not bypass the joining evidence workflow",
+      );
+      const unverifiedMetrics = await placementMetrics(institution.id, staffActor);
+      assert.equal(unverifiedMetrics.joinedOffers, 0, "accepted offers are not counted as verified joining");
+      assert.equal(unverifiedMetrics.placedStudents, 0, "an accepted offer is not a placed student");
+      assert.equal(unverifiedMetrics.averagePackage, 0, "unverified offers are excluded from package statistics");
+
       await verifyPlacementJoining(institution.id, staffActor, offer.id, {
         status: "VERIFIED",
         actualJoiningDate: "2030-04-01T00:00:00.000Z",
@@ -180,6 +191,15 @@ test(
       assert.equal(joinedOffer?.status, "JOINED");
       assert.equal(joinedOffer?.joiningStatus, "VERIFIED");
       assert.equal(joinedApplication?.status, "JOINED");
+
+      const verifiedMetrics = await placementMetrics(institution.id, staffActor);
+      assert.equal(verifiedMetrics.joinedOffers, 1);
+      assert.equal(verifiedMetrics.placedStudents, 1);
+      assert.equal(verifiedMetrics.activeStudents, 2);
+      assert.equal(verifiedMetrics.placementDenominator, "ACTIVE_ENROLLED_STUDENTS");
+      assert.equal(verifiedMetrics.averagePackage, 1200000);
+      assert.equal(verifiedMetrics.medianPackage, 1200000);
+      assert.equal(verifiedMetrics.highestPackage, 1200000);
     } finally {
       await prisma.domainEventOutbox.deleteMany({ where: { institutionId: institution.id } });
       await prisma.institution.delete({ where: { id: institution.id } });
