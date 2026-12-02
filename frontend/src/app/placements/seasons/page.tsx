@@ -121,6 +121,8 @@ export default function PlacementSeasonsPage() {
     if (maxBacklogs) policy.maxBacklogs = Number(maxBacklogs);
     if (maxActiveApplications) policy.maxActiveApplications = Number(maxActiveApplications);
     policy.requireNoBacklogs = values.get("requireNoBacklogs") === "on";
+    policy.allowStudentWithdrawal = values.get("allowStudentWithdrawal") === "on";
+    policy.allowStudentWithdrawal = values.get("allowStudentWithdrawal") === "on";
     setBusy("create");
     setError("");
     setNotice("");
@@ -352,6 +354,9 @@ export default function PlacementSeasonsPage() {
               <label className="flex items-center gap-2 self-end pb-2 text-xs font-semibold">
                 <input name="requireNoBacklogs" type="checkbox"/> Require zero backlogs
               </label>
+              <label className="flex items-center gap-2 self-end pb-2 text-xs font-semibold">
+                <input name="allowStudentWithdrawal" type="checkbox" defaultChecked/> Allow student withdrawal
+              </label>
             </div>
           </div>
           <button type="submit" disabled={busy === "create"} className="acadlyx-button acadlyx-button-primary disabled:opacity-50">{busy === "create" ? "Creating season…" : "Create season"}</button>
@@ -449,6 +454,7 @@ export default function PlacementSeasonsPage() {
                           <input name="maxActiveApplications" type="number" min="0" step="1" placeholder="Blank removes rule" className="w-full rounded-lg border px-3 py-2 font-normal"/>
                         </label>
                         <label className="flex items-center gap-2 self-end pb-2 text-xs font-semibold"><input name="requireNoBacklogs" type="checkbox"/> Require zero backlogs</label>
+                        <label className="flex items-center gap-2 self-end pb-2 text-xs font-semibold"><input name="allowStudentWithdrawal" type="checkbox" defaultChecked/> Allow student withdrawal</label>
                       </div>
                       <label className="block space-y-1 text-xs font-semibold">Reason for change
                         <input name="changeReason" required minLength={8} maxLength={2000} placeholder="Why is the policy changing?" className="w-full rounded-lg border px-3 py-2 font-normal"/>
