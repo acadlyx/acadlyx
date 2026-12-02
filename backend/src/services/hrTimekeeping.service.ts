@@ -5,9 +5,8 @@ import { AuthenticatedUser } from "../types/auth";
 import { PaginationParams } from "../utils/pagination";
 import { recordAuditLog } from "./audit.service";
 import {
-  AttendanceEventType, AttendanceMetrics, ShiftRule, calculateAttendanceMetrics,
-  canAcceptPunch, isOvernightShift, localDateKey, parseDateKey, resolveWorkDate,
-  validateShiftRule,
+  AttendanceEventType, ShiftRule, calculateAttendanceMetrics,
+  canAcceptPunch, parseDateKey, resolveWorkDate, validateShiftRule,
 } from "./hrTimekeeping.domain";
 
 type Meta = { ipAddress?: string; userAgent?: string };

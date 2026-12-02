@@ -18,8 +18,8 @@ test("validates shifts and IANA timezones", () => {
 test("supports overnight work dates in institution local time", () => {
   const night = { ...dayShift, startTime: "22:00", endTime: "06:00" };
   assert.equal(isOvernightShift(night), true);
-  assert.equal(resolveWorkDate(stamp("2026-12-02T22:00:00.000Z"), night), "2026-12-03");
-  assert.equal(resolveWorkDate(stamp("2026-12-03T01:00:00.000Z"), night), "2026-12-03");
+  assert.equal(resolveWorkDate(stamp("2026-12-02T16:30:00.000Z"), night), "2026-12-03");
+  assert.equal(resolveWorkDate(stamp("2026-12-03T00:30:00.000Z"), night), "2026-12-03");
 });
 
 test("enforces one in, paired breaks and one out per work date", () => {
@@ -50,7 +50,7 @@ test("calculates overnight overtime against next local date", () => {
   const night = { ...dayShift, startTime: "22:00", endTime: "06:00", timeZone: "Asia/Kolkata" };
   const result = calculateAttendanceMetrics("2026-12-02", night, [
     { eventType: "IN", recordedAt: stamp("2026-12-02T16:35:00.000Z") },
-    { eventType: "OUT", recordedAt: stamp("2026-12-03T01:00:00.000Z") },
+    { eventType: "OUT", recordedAt: stamp("2026-12-03T00:30:00.000Z") },
   ]);
   assert.equal(result.overtimeMinutes, 0);
   assert.equal(result.earlyLeaveMinutes, 0);

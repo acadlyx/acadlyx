@@ -15,8 +15,7 @@ CREATE TABLE "work_shifts" (
   CONSTRAINT "work_shifts_pkey" PRIMARY KEY ("id"),
   CONSTRAINT "work_shifts_institutionId_fkey" FOREIGN KEY ("institutionId") REFERENCES "institutions"("id") ON DELETE CASCADE ON UPDATE CASCADE,
   CONSTRAINT "work_shifts_graceMinutes_check" CHECK ("graceMinutes" BETWEEN 0 AND 240),
-  CONSTRAINT "work_shifts_breakMinutes_check" CHECK ("breakMinutes" BETWEEN 0 AND 600),
-  CONSTRAINT "work_shifts_weeklyOffDays_check" CHECK (array_position("weeklyOffDays", 0) IS NULL OR array_position("weeklyOffDays", 0) >= 0)
+  CONSTRAINT "work_shifts_breakMinutes_check" CHECK ("breakMinutes" BETWEEN 0 AND 600)
 );
 CREATE UNIQUE INDEX "work_shifts_institutionId_code_key" ON "work_shifts"("institutionId", "code");
 CREATE UNIQUE INDEX "work_shifts_institutionId_id_key" ON "work_shifts"("institutionId", "id");

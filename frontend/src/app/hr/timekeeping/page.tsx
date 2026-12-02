@@ -11,7 +11,7 @@ import {
   EmployeeShift, getMyAttendance, listEmployeeAttendanceDays, listEmployeeShifts,
   listEmployeesForShift, listMyOvertimeRequests, listOvertimeRequests,
   MyAttendanceOverview, OvertimeRequest, PunchType, recordAttendancePunch,
-  reviewOvertimeRequest, updateEmployeeShift,
+  reviewOvertimeRequest,
 } from "@/lib/hrTimekeepingApi";
 
 const punchLabels: Record<PunchType, string> = {
@@ -167,7 +167,7 @@ export default function HrTimekeepingPage() {
                 {overview.availablePunches.map((type) => (
                   <Button key={type} loading={saving} disabled={saving} onClick={() => void punch(type)}>{punchLabels[type]}</Button>
                 ))}
-                {!overview.availablePunches.length ? <span className="text-sm text-slate-500">Today’s attendance punches are complete.</span> : null}
+                {!overview.activeAssignment ? <span className="text-sm text-slate-500">No shift is assigned for today. Contact HR to configure your schedule.</span> : !overview.availablePunches.length ? <span className="text-sm text-slate-500">Today’s attendance punches are complete.</span> : null}
               </div>
               <div className="flex flex-wrap gap-4 text-xs text-slate-500">
                 <span>{overview.employee.employeeCode} · {overview.employee.designation}</span>
@@ -188,7 +188,7 @@ export default function HrTimekeepingPage() {
               </select>
               <input className="input" type="number" min="1" max="1440" required placeholder="Minutes requested" value={overtimeMinutes} onChange={(event) => setOvertimeMinutes(event.target.value)} />
               <input className="input" required minLength={5} maxLength={1000} placeholder="Reason for overtime" value={overtimeReason} onChange={(event) => setOvertimeReason(event.target.value)} />
-              <div className="md:col-span-3"><Button submit loading={saving}>Submit overtime request</Button></div>
+              <div className="md:col-span-3"><Button type="submit" loading={saving}>Submit overtime request</Button></div>
             </form>
           </Card>
         ) : null}
@@ -204,7 +204,7 @@ export default function HrTimekeepingPage() {
               <label className="grid gap-1 text-sm">Grace minutes<input type="number" min="0" max="240" className="input" value={shiftForm.graceMinutes} onChange={(event) => setShiftForm({ ...shiftForm, graceMinutes: event.target.value })} /></label>
               <label className="grid gap-1 text-sm">Break minutes<input type="number" min="0" max="600" className="input" value={shiftForm.breakMinutes} onChange={(event) => setShiftForm({ ...shiftForm, breakMinutes: event.target.value })} /></label>
               <fieldset className="grid gap-2 text-sm md:col-span-2"><legend>Weekly off days</legend><div className="flex flex-wrap gap-3">{["Sun","Mon","Tue","Wed","Thu","Fri","Sat"].map((label,index) => <label key={label} className="flex items-center gap-1"><input type="checkbox" checked={shiftForm.weeklyOffDays.includes(String(index))} onChange={(event) => setShiftForm({ ...shiftForm, weeklyOffDays: event.target.checked ? [...shiftForm.weeklyOffDays,String(index)] : shiftForm.weeklyOffDays.filter((d) => d !== String(index)) })} />{label}</label>)}</div></fieldset>
-              <div className="flex items-center gap-2 md:col-span-3"><Button submit loading={saving}>Save shift</Button><Button color="secondary" variant="secondary" onClick={() => setShowShiftForm(false)}>Cancel</Button></div>
+              <div className="flex items-center gap-2 md:col-span-3"><Button type="submit" loading={saving}>Save shift</Button><Button type="button" variant="secondary" onClick={() => setShowShiftForm(false)}>Cancel</Button></div>
             </form> : null}
             {shifts.length ? <div className="overflow-x-auto"><table className="min-w-full text-left text-sm"><thead className="text-xs text-slate-500"><tr><th className="py-2 pr-4">Shift</th><th className="py-2 pr-4">Hours</th><th className="py-2 pr-4">Timezone</th><th className="py-2 pr-4">Grace</th><th className="py-2">Assignments</th></tr></thead><tbody className="divide-y divide-slate-100">{shifts.map((shift) => <tr key={shift.id}><td className="py-3 pr-4"><span className="font-semibold">{shift.name}</span><span className="block text-xs text-slate-500">{shift.code}</span></td><td className="py-3 pr-4">{shift.startTime}–{shift.endTime}</td><td className="py-3 pr-4">{shift.timeZone}</td><td className="py-3 pr-4">{shift.graceMinutes} min</td><td className="py-3">{shift._count?.assignments ?? "—"}</td></tr>)}</tbody></table></div> : <EmptyState title="No work shifts configured" description="Create a shift before assigning employees." />}
           </Card>
@@ -216,7 +216,7 @@ export default function HrTimekeepingPage() {
               <select required className="input" value={assignEmployeeId} onChange={(event) => setAssignEmployeeId(event.target.value)}><option value="">Select employee</option>{employees.map((employee) => <option key={employee.id} value={employee.id}>{employee.employeeCode} · {employee.user.firstName} {employee.user.lastName}</option>)}</select>
               <select required className="input" value={assignShiftId} onChange={(event) => setAssignShiftId(event.target.value)}><option value="">Select shift</option>{shifts.filter((shift) => shift.isActive).map((shift) => <option key={shift.id} value={shift.id}>{shift.name} ({shift.startTime}–{shift.endTime})</option>)}</select>
               <input required className="input" type="date" value={effectiveFrom} onChange={(event) => setEffectiveFrom(event.target.value)} />
-              <Button submit loading={saving}>Assign shift</Button>
+              <Button type="submit" loading={saving}>Assign shift</Button>
             </form>
             <p className="mt-2 text-xs text-slate-500">An employee cannot have overlapping active shift assignments. Close the current assignment before moving to a new shift.</p>
           </Card>
