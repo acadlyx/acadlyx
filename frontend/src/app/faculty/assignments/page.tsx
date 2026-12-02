@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FormEvent, useEffect, useState } from "react";
 import { DashboardCard } from "@/components/dashboard/DashboardCard";
+import { DashboardPageHeader } from "@/components/dashboard/DashboardPageHeader";
 import DataExportActions from "@/components/dashboard/DataExportActions";
 import { StatusBadge } from "@/components/dashboard/StatusBadge";
 import { AuthRequiredError, isAuthenticated } from "@/lib/auth";
@@ -108,25 +109,23 @@ export default function FacultyAssignmentsPage() {
   return (
     <main className="acadlyx-page-container">
       <div className="acadlyx-workspace-content">
-        <Link href="/faculty" className="text-xs font-medium text-slate-500 hover:text-slate-800">
-          ← Back to dashboard
-        </Link>
-
-        <div className="mb-4 flex flex-wrap gap-3">
-          <DataExportActions type="assignments" compact />
-          <DataExportActions type="assignment-submissions" compact />
-        </div>
-
-        <div className="mt-3 mb-6 flex items-center justify-between">
-          <h1 className="text-2xl font-semibold text-slate-900">Assignments</h1>
-          <button
-            type="button"
-            onClick={() => setShowForm((v) => !v)}
-            className="rounded-lg bg-acadlyx-primary px-3 py-1.5 text-sm font-medium text-white hover:opacity-90"
-          >
-            {showForm ? "Cancel" : "New Assignment"}
-          </button>
-        </div>
+        <DashboardPageHeader
+          title="Assignments"
+          breadcrumbs={[{ label: "Faculty dashboard", href: "/faculty" }, { label: "Assignments" }]}
+          actions={
+            <div className="flex flex-wrap items-center gap-2">
+              <DataExportActions type="assignments" compact />
+              <DataExportActions type="assignment-submissions" compact />
+              <button
+                type="button"
+                onClick={() => setShowForm((v) => !v)}
+                className="acadlyx-button acadlyx-button-primary"
+              >
+                {showForm ? "Cancel" : "New Assignment"}
+              </button>
+            </div>
+          }
+        />
 
         {showForm && (
           <DashboardCard title="Create Assignment" className="mb-6">
