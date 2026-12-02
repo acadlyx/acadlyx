@@ -606,7 +606,7 @@ export function AccountMenu() {
       {open &&
         account && (
           <div className="absolute right-0 top-[calc(100%+10px)] z-[70] w-[min(94vw,460px)] overflow-hidden rounded-[26px] border border-slate-200 bg-white text-slate-900 shadow-2xl">
-            <div className="bg-slate-950 p-5 text-white">
+            <div className="bg-[#1b3027] p-5 text-white">
               <div className="flex items-center gap-3">
                 <Avatar
                   account={
@@ -684,7 +684,7 @@ export function AccountMenu() {
 
             <div className="p-5">
               {message && (
-                <div className="mb-4 rounded-2xl border border-blue-100 bg-blue-50 p-3 text-xs font-bold leading-5 text-blue-800">
+                <div className="mb-4 rounded-xl border border-[#c8dfcf] bg-[#edf3ee] p-3 text-xs font-semibold leading-5 text-[#315c4a]">
                   {message}
                 </div>
               )}
@@ -707,7 +707,7 @@ export function AccountMenu() {
                   }}
                   className={`rounded-xl px-3 py-3 text-sm font-black transition ${
                     editing
-                      ? "bg-blue-600 text-white shadow-sm"
+                      ? "bg-[#315c4a] text-white shadow-sm"
                       : "text-slate-700 hover:bg-white"
                   }`}
                 >
@@ -731,7 +731,7 @@ export function AccountMenu() {
                   }}
                   className={`rounded-xl px-3 py-3 text-sm font-black transition ${
                     password
-                      ? "bg-blue-600 text-white shadow-sm"
+                      ? "bg-[#315c4a] text-white shadow-sm"
                       : "text-slate-700 hover:bg-white"
                   }`}
                 >
@@ -851,7 +851,7 @@ export function AccountMenu() {
                       disabled={
                         busy
                       }
-                      className="rounded-2xl bg-blue-600 px-5 py-3 text-sm font-black text-white hover:bg-blue-700 disabled:opacity-50"
+                      className="acadlyx-button acadlyx-button-primary rounded-xl px-5 py-3 disabled:opacity-50"
                     >
                       {busy
                         ? "Saving…"
@@ -944,7 +944,7 @@ export function AccountMenu() {
                       disabled={
                         busy
                       }
-                      className="rounded-2xl bg-slate-950 px-5 py-3 text-sm font-black text-white hover:bg-blue-600 disabled:opacity-50"
+                      className="acadlyx-button acadlyx-button-primary rounded-xl px-5 py-3 disabled:opacity-50"
                     >
                       {busy
                         ? "Changing…"
