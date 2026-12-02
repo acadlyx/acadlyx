@@ -9,6 +9,7 @@ import {
 import { useRouter } from "next/navigation";
 
 import { DashboardShell } from "@/components/dashboard/DashboardShell";
+import { DashboardPageHeader } from "@/components/dashboard/DashboardPageHeader";
 
 import {
   AuthRequiredError,
@@ -165,37 +166,17 @@ export default function StudentTimetablePage() {
         "STUDENT",
       ]}
     >
-      <div className="space-y-5 pb-10">
-        <section className="print-hidden rounded-[24px] border border-[#dfe7ee] bg-white p-5 shadow-[0_8px_28px_rgba(20,32,50,0.04)] sm:p-6">
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-            <div>
-              
-
-              <h1 className="mt-1 text-2xl font-black tracking-[-0.035em] text-[#172033]">
-                My weekly timetable
-              </h1>
-
-              
+      <div className="acadlyx-content-standard space-y-5 pb-10">
+        <DashboardPageHeader
+          title="Timetable"
+          breadcrumbs={[{ label: "Student dashboard", href: "/student" }, { label: "Timetable" }]}
+          actions={(
+            <div className="flex flex-wrap gap-2 print:hidden">
+              <button type="button" onClick={() => window.print()} className="acadlyx-button acadlyx-button-secondary">Print</button>
+              <button type="button" onClick={() => void load()} className="acadlyx-button acadlyx-button-secondary">Refresh</button>
             </div>
-
-            <div className="flex gap-2">
-              <button
-                type="button"
-                onClick={() => window.print()}
-                className="rounded-xl border border-[#d9e2ea] bg-white px-4 py-2.5 text-sm font-extrabold text-[#334155] hover:bg-[#f7f9fb] print:hidden"
-              >
-                Print
-              </button>
-              <button
-                type="button"
-                onClick={() => void load()}
-                className="rounded-xl border border-[#d9e2ea] bg-white px-4 py-2.5 text-sm font-extrabold text-[#334155] hover:bg-[#f7f9fb] print:hidden"
-              >
-                Refresh
-              </button>
-            </div>
-          </div>
-        </section>
+          )}
+        />
 
         {error ? (
           <div className="rounded-[16px] border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-700">
