@@ -5,6 +5,7 @@ import { useParams, useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 
 import { DashboardCard } from "@/components/dashboard/DashboardCard";
+import { DashboardPageHeader } from "@/components/dashboard/DashboardPageHeader";
 import {
   AuthRequiredError,
   isAuthenticated,
@@ -190,84 +191,27 @@ export default function ParentStudentPortalPage() {
 
   return (
     <main className="acadlyx-page-container">
-      <header className="border-b border-slate-200 bg-white">
-        <div className="mx-auto max-w-7xl px-4 py-4 sm:px-6 lg:px-8">
-          <Link
-            href="/parent"
-            className="text-xs font-semibold text-slate-500 hover:text-slate-900"
-          >
-            ← Back to Parent Portal
-          </Link>
-        </div>
-      </header>
-
       <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
-        <section className="rounded-3xl bg-slate-950 p-6 text-white sm:p-8">
-          <div className="flex flex-col justify-between gap-6 lg:flex-row">
-            <div>
-              <p className="text-xs font-bold uppercase tracking-[0.2em] text-slate-400">
-                Student Academic Profile
-              </p>
+        <DashboardPageHeader
+          title={`${student.firstName} ${student.lastName}`}
+          description={student.email}
+          breadcrumbs={[{ label: "Parent Portal", href: "/parent" }, { label: "Student profile" }]}
+        />
 
-              <h1 className="mt-2 text-3xl font-bold">
-                {student.firstName}{" "}
-                {student.lastName}
-              </h1>
-
-              <p className="mt-2 text-sm text-slate-400">
-                {student.email}
-              </p>
-
-              {student.profile
-                ?.admissionNumber && (
-                <p className="mt-2 text-xs font-medium text-slate-400">
-                  Admission No:{" "}
-                  {student.profile.admissionNumber}
-                </p>
-              )}
-            </div>
-
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-              <div className="rounded-xl bg-white/10 p-4">
-                <p className="text-[10px] uppercase tracking-wider text-slate-400">
-                  Attendance
-                </p>
-                <p className="mt-1 text-xl font-bold">
-                  {percentage(
-                    attendance.percentage
-                  )}
-                </p>
-              </div>
-
-              <div className="rounded-xl bg-white/10 p-4">
-                <p className="text-[10px] uppercase tracking-wider text-slate-400">
-                  Courses
-                </p>
-                <p className="mt-1 text-xl font-bold">
-                  {marks.length}
-                </p>
-              </div>
-
-              <div className="rounded-xl bg-white/10 p-4">
-                <p className="text-[10px] uppercase tracking-wider text-slate-400">
-                  Balance
-                </p>
-                <p className="mt-1 text-xl font-bold">
-                  {money(totals.balance)}
-                </p>
-              </div>
-
-              <div className="rounded-xl bg-white/10 p-4">
-                <p className="text-[10px] uppercase tracking-wider text-slate-400">
-                  Alerts
-                </p>
-                <p className="mt-1 text-xl font-bold">
-                  {notifications.unread}
-                </p>
-              </div>
-            </div>
-          </div>
-        </section>
+        <div className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <DashboardCard title="Attendance">
+            <p className="text-2xl font-semibold text-slate-900">{percentage(attendance.percentage)}</p>
+          </DashboardCard>
+          <DashboardCard title="Courses">
+            <p className="text-2xl font-semibold text-slate-900">{marks.length}</p>
+          </DashboardCard>
+          <DashboardCard title="Balance">
+            <p className="text-2xl font-semibold text-slate-900">{money(totals.balance)}</p>
+          </DashboardCard>
+          <DashboardCard title="Alerts">
+            <p className="text-2xl font-semibold text-slate-900">{notifications.unread}</p>
+          </DashboardCard>
+        </div>
 
         {enrollment && (
           <section className="mt-5 rounded-2xl border border-slate-200 bg-white p-5">
