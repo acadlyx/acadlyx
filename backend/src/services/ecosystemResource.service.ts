@@ -160,12 +160,12 @@ function selfServicePermission(resource:string):string|undefined {
  if(resource==="hostel-movement-requests") return "hostel.movement.request";
  return undefined;
 }
-function definitionFor(resource:string,actor:AuthenticatedUser,action:"read"|"write") {
+function definitionFor(resource:string,actor:AuthenticatedUser,action:"read"|"write",allowSelfService=false) {
  const definition=definitions[resource];
  if(!definition) throw new AppError("Unknown enterprise resource",404);
  const permission=action==="read"?definition.read:definition.write;
  const selfPermission=selfServicePermission(resource);
- if(!hasPermission(actor.roles,permission)&&!(selfPermission&&hasPermission(actor.roles,selfPermission))) {
+ if(!hasPermission(actor.roles,permission)&&!(allowSelfService&&selfPermission&&hasPermission(actor.roles,selfPermission))) {
   throw new AppError("Insufficient permission for this enterprise operation",403);
  }
  return definition;
@@ -176,7 +176,7 @@ async function ownStudentProfile(institutionId:string,actor:AuthenticatedUser) {
  return profile.id;
 }
 export async function listEnterpriseResource(institutionId:string,actor:AuthenticatedUser,resource:string,pagination:PaginationParams,filters:Record<string,unknown>={}) {
- const definition=definitionFor(resource,actor,"read");
+ const definition=definitionFor(resource,actor,"read",true);
  await assertFeature(institutionId,definition.feature);
  const delegate=await getDelegate(definition.delegate);
  const where:Record<string,unknown>={institutionId};
@@ -193,14 +193,14 @@ export async function listEnterpriseResource(institutionId:string,actor:Authenti
  return {items,total};
 }
 export async function createEnterpriseResource(institutionId:string,actor:AuthenticatedUser,resource:string,input:Record<string,unknown>,meta:Meta) {
- const definition=definitionFor(resource,actor,"write");
+ const definition=definitionFor(resource,actor,"write",true);
  await assertFeature(institutionId,definition.feature);
  const data=sanitize(input,definition.fields,definition.required);
  const selfPermission=selfServicePermission(resource);
  if(selfPermission&&hasPermission(actor.roles,selfPermission)&&!hasPermission(actor.roles,definition.write)) {
   data.studentId=await ownStudentProfile(institutionId,actor);
-  if(resource==="student-grievances") data.submittedById=input.isAnonymous===true?null:actor.id;
  }
+ if(resource==="student-grievances") data.submittedById=input.isAnonymous===true?null:actor.id;
  await verifyTenantReferences(institutionId,data);
  const actorFieldByDelegate:Record<string,string>={
   costCenter:"createdById",bankAccount:"createdById",bankReconciliation:"createdById",bankReconciliationMatch:"matchedById",
