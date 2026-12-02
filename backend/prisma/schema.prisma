@@ -180,6 +180,10 @@ model Institution {
   communicationConsentEvents CommunicationConsentEvent[]
   communicationDeliveries CommunicationDelivery[]
   communicationDeliveryEvents CommunicationDeliveryEvent[]
+  accountingAccounts AccountingAccount[]
+  accountingJournalEntries AccountingJournalEntry[]
+  accountingJournalLines AccountingJournalLine[]
+  accountingJournalEvents AccountingJournalEvent[]
   hrRequisitions HrRequisition[]
   hrApplicants HrApplicant[]
   hrApplicantEvents HrApplicantEvent[]
@@ -416,6 +420,13 @@ model User {
   communicationDeliveriesReceived CommunicationDelivery[] @relation("CommunicationDeliveryRecipient")
   communicationDeliveriesCreated CommunicationDelivery[] @relation("CommunicationDeliveryCreator")
   communicationDeliveryEventsChanged CommunicationDeliveryEvent[] @relation("CommunicationDeliveryEventChanger")
+  accountingAccountsCreated AccountingAccount[] @relation("AccountingAccountCreator")
+  accountingJournalsCreated AccountingJournalEntry[] @relation("AccountingJournalCreator")
+  accountingJournalsSubmitted AccountingJournalEntry[] @relation("AccountingJournalSubmitter")
+  accountingJournalsApproved AccountingJournalEntry[] @relation("AccountingJournalApprover")
+  accountingJournalsPosted AccountingJournalEntry[] @relation("AccountingJournalPoster")
+  accountingJournalsReversed AccountingJournalEntry[] @relation("AccountingJournalReverser")
+  accountingJournalEventsChanged AccountingJournalEvent[] @relation("AccountingJournalEventChanger")
   hrRequisitionsCreated HrRequisition[] @relation("HrRequisitionCreatedBy")
   hrRequisitionsApproved HrRequisition[] @relation("HrRequisitionApprovedBy")
   hrApplicantEvents HrApplicantEvent[] @relation("HrApplicantEventChangedBy")
@@ -3545,6 +3556,110 @@ model CommunicationDeliveryEvent {
   @@unique([providerEventId])
   @@index([institutionId, deliveryId, createdAt])
   @@map("communication_delivery_events")
+}
+
+model AccountingAccount {
+  id            String      @id @default(uuid())
+  institutionId String
+  institution   Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  code          String
+  name          String
+  accountType   String
+  normalBalance String
+  parentId      String?
+  parent        AccountingAccount?  @relation("AccountingAccountHierarchy", fields: [institutionId, parentId], references: [institutionId, id], onDelete: Restrict)
+  children      AccountingAccount[] @relation("AccountingAccountHierarchy")
+  isSystem      Boolean     @default(false)
+  isActive      Boolean     @default(true)
+  description   String?
+  createdById   String
+  createdBy     User        @relation("AccountingAccountCreator", fields: [institutionId, createdById], references: [institutionId, id], onDelete: Restrict)
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+  journalLines  AccountingJournalLine[]
+
+  @@unique([institutionId, id])
+  @@unique([institutionId, code])
+  @@index([institutionId, accountType, isActive])
+  @@index([institutionId, parentId])
+  @@map("accounting_accounts")
+}
+
+model AccountingJournalEntry {
+  id              String      @id @default(uuid())
+  institutionId   String
+  institution     Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  entryNumber     String
+  entryDate       DateTime    @db.Date
+  description     String
+  referenceType   String?
+  referenceNumber String?
+  status          String      @default("DRAFT")
+  createdById     String
+  createdBy       User        @relation("AccountingJournalCreator", fields: [institutionId, createdById], references: [institutionId, id], onDelete: Restrict)
+  submittedById   String?
+  submittedBy     User?       @relation("AccountingJournalSubmitter", fields: [institutionId, submittedById], references: [institutionId, id], onDelete: Restrict)
+  submittedAt     DateTime?
+  approvedById    String?
+  approvedBy      User?       @relation("AccountingJournalApprover", fields: [institutionId, approvedById], references: [institutionId, id], onDelete: Restrict)
+  approvedAt      DateTime?
+  postedById      String?
+  postedBy        User?       @relation("AccountingJournalPoster", fields: [institutionId, postedById], references: [institutionId, id], onDelete: Restrict)
+  postedAt        DateTime?
+  reversedById    String?
+  reversedBy      User?       @relation("AccountingJournalReverser", fields: [institutionId, reversedById], references: [institutionId, id], onDelete: Restrict)
+  reversedAt      DateTime?
+  reversalOfId    String?
+  reversalOf      AccountingJournalEntry?  @relation("AccountingJournalReversal", fields: [institutionId, reversalOfId], references: [institutionId, id], onDelete: Restrict)
+  reversalEntry   AccountingJournalEntry?  @relation("AccountingJournalReversal")
+  lines           AccountingJournalLine[]
+  events          AccountingJournalEvent[]
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+
+  @@unique([institutionId, id])
+  @@unique([institutionId, entryNumber])
+  @@unique([institutionId, reversalOfId])
+  @@index([institutionId, status, entryDate])
+  @@index([institutionId, entryDate, entryNumber])
+  @@map("accounting_journal_entries")
+}
+
+model AccountingJournalLine {
+  id            String                @id @default(uuid())
+  institutionId String
+  institution   Institution           @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  journalEntryId String
+  journalEntry  AccountingJournalEntry @relation(fields: [institutionId, journalEntryId], references: [institutionId, id], onDelete: Cascade)
+  accountId     String
+  account       AccountingAccount     @relation(fields: [institutionId, accountId], references: [institutionId, id], onDelete: Restrict)
+  lineNumber    Int
+  description   String?
+  debit         Decimal               @default(0) @db.Decimal(18, 2)
+  credit        Decimal               @default(0) @db.Decimal(18, 2)
+
+  @@unique([institutionId, id])
+  @@unique([institutionId, journalEntryId, lineNumber])
+  @@index([institutionId, accountId, journalEntryId])
+  @@map("accounting_journal_lines")
+}
+
+model AccountingJournalEvent {
+  id            String                 @id @default(uuid())
+  institutionId String
+  institution   Institution            @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  journalEntryId String
+  journalEntry  AccountingJournalEntry @relation(fields: [institutionId, journalEntryId], references: [institutionId, id], onDelete: Cascade)
+  fromStatus    String?
+  toStatus      String
+  changedById   String
+  changedBy     User                   @relation("AccountingJournalEventChanger", fields: [institutionId, changedById], references: [institutionId, id], onDelete: Restrict)
+  note          String?
+  createdAt     DateTime               @default(now())
+
+  @@unique([institutionId, id])
+  @@index([institutionId, journalEntryId, createdAt])
+  @@map("accounting_journal_events")
 }
 
 model HrRequisition {
