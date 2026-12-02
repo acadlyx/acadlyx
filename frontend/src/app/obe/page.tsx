@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import type { Dispatch, SetStateAction } from "react";
 import { useRouter } from "next/navigation";
 import { DashboardCard } from "@/components/dashboard/DashboardCard";
+import { DashboardPageHeader } from "@/components/dashboard/DashboardPageHeader";
 import { DashboardShell } from "@/components/dashboard/DashboardShell";
 import { AuthRequiredError, getCachedCurrentUser, getCurrentUser } from "@/lib/auth";
 import { hasPermission, normalizeRole } from "@/lib/authority";
@@ -310,22 +311,18 @@ export default function ObePage() {
       allowedRoles={["CHAIRMAN", "DIRECTOR", "DEAN", "REGISTRAR", "HOD", "FACULTY", "EXAMINATION", "STUDENT"]}
     >
       <div className="space-y-6">
-        <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-          <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-            <div>
-              <p className="text-xs font-extrabold uppercase tracking-[0.16em] text-acadlyx-primary">Academic outcomes</p>
-              <h1 className="mt-2 text-3xl font-black tracking-tight text-slate-950">OBE workspace</h1>
-              <p className="mt-2 max-w-3xl text-sm text-slate-500">Configure course outcomes, map them to programme outcomes, connect assessment questions to COs, enter evidence and calculate attainment. Authority remains role and scope controlled by the API.</p>
-            </div>
-            <div className="min-w-[320px]">
-              <label className="text-xs font-bold uppercase tracking-wide text-slate-500">Course offering</label>
-              <select value={selectedOfferingId} onChange={(e) => setSelectedOfferingId(e.target.value)} className="mt-2 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm font-semibold text-slate-800 outline-none focus:border-blue-500">
+        <DashboardPageHeader
+          title="Outcome Based Education"
+          actions={(
+            <div className="w-full min-w-0 sm:w-80">
+              <label htmlFor="obe-course-offering" className="mb-1.5 block text-sm font-medium text-slate-700">Course offering</label>
+              <select id="obe-course-offering" value={selectedOfferingId} onChange={(e) => setSelectedOfferingId(e.target.value)} className="acadlyx-form-control w-full">
                 <option value="">Select a course offering</option>
                 {offerings.map((offering) => <option key={offering.id} value={offering.id}>{offering.course.code} — {offering.course.name} · {offering.semester.name} · {offering.section.name}</option>)}
               </select>
             </div>
-          </div>
-        </section>
+          )}
+        />
 
         {message && <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-800">{message}</div>}
         {error && <div role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-800">{error}</div>}
