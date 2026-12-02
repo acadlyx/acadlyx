@@ -6,10 +6,12 @@ import { prisma } from "../lib/prisma";
 import { drainDomainEventOutbox } from "../services/domainEvent.service";
 import "../services/placementAutomation.service";
 import {
+  applyToDrive,
   createPlacementOffer,
   createPlacementResume,
   getMyPlacementCalendar,
   listPlacementOffers,
+  listApplications,
   listPlacementApplicationTimeline,
   placementMetrics,
   placementProfile,
@@ -155,6 +157,35 @@ test(
       ]);
       assert.equal(candidateProfile.resumes.length, 1);
       assert.equal(otherProfile.resumes.length, 0, "another student's private resume must not be returned");
+
+      const applicationOpportunity = await prisma.opportunity.create({
+        data: {
+          institutionId: institution.id,
+          title: "Application resume snapshot role",
+          organization: company.name,
+          description: "Application submission should bind the current private resume.",
+        },
+        select: { id: true },
+      });
+      const applicationDrive = await prisma.placementDrive.create({
+        data: {
+          institutionId: institution.id,
+          companyId: company.id,
+          opportunityId: applicationOpportunity.id,
+          title: "Application resume snapshot drive",
+          status: "APPLICATION_OPEN",
+        },
+        select: { id: true },
+      });
+      const submittedApplication = await applyToDrive(institution.id, candidateActor, applicationDrive.id);
+      assert.equal(submittedApplication.placementResumeId, resume.id,
+        "the application must snapshot the resume version current at submit time");
+      const [listedApplication, submissionTimeline] = await Promise.all([
+        listApplications(institution.id, candidateActor),
+        listPlacementApplicationTimeline(institution.id, candidateActor, submittedApplication.id),
+      ]);
+      assert.equal(listedApplication.find((item) => item.id === submittedApplication.id)?.placementResume?.id, resume.id);
+      assert.ok(submissionTimeline.some((event) => event.eventType === "APPLICATION_SUBMITTED"));
 
       const offer = await createPlacementOffer(institution.id, staffActor, {
         applicationId: application.id,
