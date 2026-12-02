@@ -12,6 +12,7 @@ import { ProgressCard } from "@/components/dashboard/ProgressCard";
 import { RecommendationCard } from "@/components/dashboard/RecommendationCard";
 import { SectionHeader } from "@/components/dashboard/SectionHeader";
 import { DashboardShell } from "@/components/dashboard/DashboardShell";
+import { ErrorState as SharedErrorState, LoadingState } from "@/components/ui/AcadlyxDesignSystem";
 import { riskTone, StatusBadge } from "@/components/dashboard/StatusBadge";
 import { AuthRequiredError, isAuthenticated } from "@/lib/auth";
 import { getMyDashboard } from "@/lib/studentApi";
@@ -24,20 +25,6 @@ function greeting() {
   if (hour < 12) return "Good morning";
   if (hour < 17) return "Good afternoon";
   return "Good evening";
-}
-
-function DashboardSkeleton() {
-  return (
-    <div className="space-y-6">
-      <div className="rounded-2xl border border-slate-200 bg-white p-6"><div className="acadlyx-skeleton h-3 w-28 rounded-full" /><div className="acadlyx-skeleton mt-4 h-8 w-72 rounded-lg" /><div className="acadlyx-skeleton mt-3 h-4 w-96 max-w-full rounded-full" /></div>
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">{Array.from({ length: 4 }).map((_, index) => <div key={index} className="rounded-2xl border border-slate-200 bg-white p-5"><div className="acadlyx-skeleton h-3 w-24 rounded-full" /><div className="acadlyx-skeleton mt-4 h-8 w-20 rounded-lg" /><div className="acadlyx-skeleton mt-3 h-3 w-32 rounded-full" /></div>)}</div>
-      <div className="grid gap-6 xl:grid-cols-2">{[1, 2].map((item) => <div key={item} className="rounded-2xl border border-slate-200 bg-white p-6"><div className="acadlyx-skeleton h-5 w-40 rounded" /><div className="acadlyx-skeleton mt-6 h-20 rounded-xl" /><div className="acadlyx-skeleton mt-3 h-20 rounded-xl" /></div>)}</div>
-    </div>
-  );
-}
-
-function ErrorState({ message, retry }: { message: string; retry: () => void }) {
-  return <div className="rounded-2xl border border-red-200 bg-white p-8 text-center shadow-sm"><div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-red-50 text-red-600">!</div><h2 className="mt-4 text-lg font-bold text-slate-900">Workspace could not load</h2><p className="mx-auto mt-2 max-w-xl text-sm leading-6 text-slate-500">{message || "The server did not respond in time. Your session is still safe."}</p><button type="button" onClick={retry} className="mt-5 rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-bold text-white shadow-sm hover:bg-blue-700">Try again</button></div>;
 }
 
 export default function StudentDashboardPage() {
@@ -78,7 +65,21 @@ export default function StudentDashboardPage() {
   useEffect(() => { void load(); }, []);
 
   return <DashboardShell title="Student workspace" subtitle="Your classes, progress and next actions" allowedRoles={["STUDENT"]}>
-    {loading && !data ? <DashboardSkeleton /> : error && !data ? <ErrorState message={error} retry={load} /> : data ? <StudentDashboardContent data={data} workflow={workflow} /> : null}
+    {loading && !data ? (
+      <LoadingState label="Loading student workspace" />
+    ) : error && !data ? (
+      <SharedErrorState
+        title="Workspace could not load"
+        description={error || "The server did not respond in time. Your session is still safe."}
+        action={
+          <button type="button" onClick={() => void load()} className="acadlyx-button acadlyx-button-primary">
+            Try again
+          </button>
+        }
+      />
+    ) : data ? (
+      <StudentDashboardContent data={data} workflow={workflow} />
+    ) : null}
   </DashboardShell>;
 }
 
