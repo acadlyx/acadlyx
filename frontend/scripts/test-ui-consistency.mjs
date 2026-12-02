@@ -166,13 +166,13 @@ for (const [name, source] of [
 ]) {
   assert.match(source, /DashboardPageHeader/, `${name} must use the shared route title component`);
 }
-assert.doesNotMatch(directorDashboard, /<h1\\b/, "Director dashboard must use the shared page H1");
-assert.doesNotMatch(chairmanDashboard, /<h1\\b/, "Chairman dashboard must use the shared page H1");
-assert.doesNotMatch(deanDashboard, /<h1\\b/, "Dean dashboard must use the shared page H1");
-assert.doesNotMatch(importsPage, /<h1\\b|Excel \\/ CSV Data Center/, "Data Import must not retain its custom title panel");
-assert.doesNotMatch(placementsPage, /<h1\\b|rounded-3xl border bg-white p-6 shadow-sm/, "Placement Command Center must not retain its bespoke title card");
-assert.doesNotMatch(superadminPage, /<h1\\b|Super Admin<\\/h1>/, "Super Admin must use the shared route title");
-assert.doesNotMatch(erpPage, /<h1\\b|Operations Center<\\/h1>/, "ERP Operations must use the shared route title");
-assert.doesNotMatch(siteContentPage, /<h1\\b|Public website content<\\/h1>/, "Website CMS must use the shared route title");
-assert.doesNotMatch(workspaceProfilePage, /<h1\\b/, "Faculty and Parent profiles must not repeat a page-level heading within the profile card");
+assert.doesNotMatch(directorDashboard, /<h1\b/, "Director dashboard must use the shared page H1");
+assert.doesNotMatch(chairmanDashboard, /<h1\b/, "Chairman dashboard must use the shared page H1");
+assert.doesNotMatch(deanDashboard, /<h1\b/, "Dean dashboard must use the shared page H1");
+assert.doesNotMatch(importsPage, /<h1\b|Excel \\/ CSV Data Center/, "Data Import must not retain its custom title panel");
+assert.doesNotMatch(placementsPage, /<h1\b|Placement Command Center/, "Placement Command Center must not retain its bespoke title card");
+assert.doesNotMatch(superadminPage, /<h1\b|Super Admin<\/h1>/, "Super Admin must use the shared route title");
+assert.doesNotMatch(erpPage, /<h1\b|Operations Center<\/h1>/, "ERP Operations must use the shared route title");
+assert.doesNotMatch(siteContentPage, /<h1\b|Public website content<\/h1>/, "Website CMS must use the shared route title");
+assert.doesNotMatch(workspaceProfilePage, /<h1\b/, "Faculty and Parent profiles must not repeat a page-level heading within the profile card");
 process.stdout.write("Frontend design consistency source checks passed.\n");
