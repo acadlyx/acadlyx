@@ -76,8 +76,8 @@ export default function PlacementTeamWorkspace() {
       setSeasons(seasonRows);
 
       const [interviewResult, testResult, visitResult, failureResult] = await Promise.allSettled([
-        listData<Record<string, unknown>>("/placements/interviews"),
-        listData<Record<string, unknown>>("/placements/tests"),
+        listData<Record<string, unknown>>("/placements/interviews" + seasonQuery),
+        listData<Record<string, unknown>>("/placements/tests" + seasonQuery),
         listData<Record<string, unknown>>("/placements/visits"),
         listData<AutomationFailure>("/placements/automation/failures"),
       ]);
