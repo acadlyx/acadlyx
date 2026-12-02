@@ -227,6 +227,7 @@ export async function updateBudget(
         allocatedAmount:new Prisma.Decimal(line.allocatedAmount),
         reserveAmount:new Prisma.Decimal(line.reserveAmount??"0"),
         notes:line.notes?.trim()||null,
+        updatedAt:new Date(),
       })),
     });
     return tx.institutionBudget.findFirstOrThrow({where:{id,institutionId}});
