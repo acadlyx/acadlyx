@@ -40,7 +40,6 @@ export default function BudgetsPage(){
   const [lines,setLines]=useState<AllocationDraft[]>([blankLine()]);
 
   const has=(key:string)=>permissions.includes(key);
-  const canRead=has("budgets.read");
   const canManage=has("budgets.manage");
   const canSubmit=has("budgets.submit");
   const canApprove=has("budgets.approve");
