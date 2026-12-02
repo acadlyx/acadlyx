@@ -7,9 +7,11 @@ import { drainDomainEventOutbox } from "../services/domainEvent.service";
 import "../services/placementAutomation.service";
 import {
   createPlacementOffer,
+  createPlacementResume,
   getMyPlacementCalendar,
   listPlacementOffers,
   placementMetrics,
+  placementProfile,
   transitionPlacementOffer,
   verifyPlacementJoining,
 } from "../services/placement.service";
@@ -122,6 +124,36 @@ test(
         id: other.id, institutionId: institution.id, email: other.email,
         roles: ["STUDENT"], permissions: ["placements.read", "placements.apply"],
       };
+
+      const resumeAsset = await prisma.fileAsset.create({
+        data: {
+          institutionId: institution.id,
+          ownerId: candidate.id,
+          provider: "cloudinary",
+          publicId: `resume-${suffix}`,
+          url: "https://storage.example.test/private/resume.pdf",
+          resourceType: "raw",
+          size: 2048,
+          mimeType: "application/pdf",
+          folder: `acadlyx/${institution.id}/placements/${candidate.id}`,
+          module: "placements",
+          referenceId: candidate.id,
+          originalName: "Candidate Resume.pdf",
+          visibility: "private",
+        },
+        select: { id: true },
+      });
+      const resume = await createPlacementResume(institution.id, candidateActor, {
+        fileAssetId: resumeAsset.id,
+      });
+      assert.equal(resume.fileAssetId, resumeAsset.id);
+      assert.equal(resume.fileName, "Candidate Resume.pdf");
+      const [candidateProfile, otherProfile] = await Promise.all([
+        placementProfile(institution.id, candidateActor),
+        placementProfile(institution.id, otherActor),
+      ]);
+      assert.equal(candidateProfile.resumes.length, 1);
+      assert.equal(otherProfile.resumes.length, 0, "another student's private resume must not be returned");
 
       const offer = await createPlacementOffer(institution.id, staffActor, {
         applicationId: application.id,
