@@ -217,7 +217,7 @@ export async function sendCommunication(
       const sent = await sendTwilio(input.channel, recipient, input.body);
       response = { provider: sent.provider, id: sent.id };
     }
-    const applied = await prisma.$transaction(async (tx) => {
+    await prisma.$transaction(async (tx) => {
       const changed = await tx.communicationDelivery.updateMany({
         where: { id: delivery.id, institutionId, status: "QUEUED" },
         data: { provider: response.provider, providerMessageId: response.id, status: "SENT", sentAt: new Date() },
@@ -314,8 +314,9 @@ export async function processProviderWebhook(
   if (["DELIVERED", "FAILED", "BOUNCED"].includes(delivery.status)) {
     return { accepted: true, ignored: true, reason: "Delivery already reached a terminal state" };
   }
+  let applied = false;
   try {
-    await prisma.$transaction(async (tx) => {
+    applied = await prisma.$transaction(async (tx) => {
       const changed = await tx.communicationDelivery.updateMany({
         where: { id: delivery.id, institutionId: delivery.institutionId, status: delivery.status },
         data: {
