@@ -966,3 +966,31 @@ a[href][class~="hover:bg-teal-700"]:hover {
   background: var(--acadlyx-primary-dark) !important;
   color: #ffffff !important;
 }
+
+
+/* Portal-mounted and legacy dark primary actions use the same green CTA. */
+button[class~="bg-slate-950"],
+a[href][class~="bg-slate-950"],
+[role="button"][class~="bg-slate-950"],
+button[class~="bg-slate-900"],
+a[href][class~="bg-slate-900"],
+[role="button"][class~="bg-slate-900"],
+button[class~="bg-black"],
+a[href][class~="bg-black"],
+[role="button"][class~="bg-black"] {
+  border-color: var(--acadlyx-primary) !important;
+  border-radius: var(--acadlyx-ui-radius-control) !important;
+  background: var(--acadlyx-primary) !important;
+  color: #ffffff !important;
+  box-shadow: none !important;
+}
+button[class~="hover:bg-slate-800"]:hover,
+a[href][class~="hover:bg-slate-800"]:hover,
+[role="button"][class~="hover:bg-slate-800"]:hover,
+button[class~="hover:bg-slate-900"]:hover,
+a[href][class~="hover:bg-slate-900"]:hover,
+[role="button"][class~="hover:bg-slate-900"]:hover {
+  border-color: var(--acadlyx-primary-dark) !important;
+  background: var(--acadlyx-primary-dark) !important;
+  color: #ffffff !important;
+}
