@@ -33,7 +33,7 @@ test("workload and benefit state changes are terminal once archived or terminate
   assert.equal(canTransitionBenefit("TERMINATED","ACTIVE"),false);
 });
 test("weighted appraisal score requires complete five-point KPI ratings totaling 100 percent",()=>{
-  assert.equal(calculateWeightedAppraisalScore([{weightPercent:60,reviewerRating:4},{weightPercent:40,reviewerRating:5}]),86);
+  assert.equal(calculateWeightedAppraisalScore([{weightPercent:60,reviewerRating:4},{weightPercent:40,reviewerRating:5}]),88);
   assert.throws(()=>calculateWeightedAppraisalScore([{weightPercent:50,reviewerRating:4}]),/must total 100/);
   assert.throws(()=>calculateWeightedAppraisalScore([{weightPercent:100,reviewerRating:null}]),/requires a reviewer rating/);
 });
