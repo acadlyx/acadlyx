@@ -2131,7 +2131,7 @@ export async function verifyPlacementJoining(
 export async function listPlacementInterviews(
   institutionId: string,
   actor: AuthenticatedUser,
-  options: { studentId?: string; driveId?: string } = {},
+  options: { studentId?: string; driveId?: string; seasonId?: string } = {},
 ) {
   assertInstitution(actor, institutionId);
   await assertPlacementEntitlement(institutionId);
@@ -2149,6 +2149,13 @@ export async function listPlacementInterviews(
     ...(requiresStudentScope ? { student: studentWhere } : {}),
   };
   const hasParticipantConstraint = Boolean(targetStudentId || requiresStudentScope);
+  let seasonDriveIds: string[] | null = null;
+  if (options.seasonId) {
+    const season = await prisma.placementSeason.findFirst({ where: { id: options.seasonId, institutionId }, select: { id: true } });
+    if (!season) throw new AppError("Placement season not found in this institution.", 404);
+    const drives = await prisma.placementDrive.findMany({ where: { institutionId, seasonId: season.id }, select: { id: true } });
+    seasonDriveIds = drives.map((drive) => drive.id);
+  }
   const directorScope = workspace === "DIRECTOR";
   const directorCampusIds = directorScope ? await getDirectorCampusIds(institutionId, actor.id) : [];
   if (directorScope && directorCampusIds.length === 0) throw new AppError("No campus scope is assigned to this director.", 403);
@@ -2156,7 +2163,10 @@ export async function listPlacementInterviews(
   return prisma.placementInterview.findMany({
     where: {
       institutionId,
-      ...(options.driveId ? { driveId: options.driveId } : {}),
+      AND: [
+        ...(options.driveId ? [{ driveId: options.driveId }] : []),
+        ...(seasonDriveIds ? [{ driveId: { in: seasonDriveIds } }] : []),
+      ],
       ...(directorScope ? { drive: { campusId: { in: directorCampusIds } } } : {}),
       ...(workspace === "STUDENT" ? {
         status: { notIn: ["CANCELLED", "DRAFT"] },
@@ -2901,7 +2911,7 @@ export async function createPlacementResume(institutionId: string, actor: Authen
   return row;
 }
 
-export async function listPlacementTests(institutionId: string, actor: AuthenticatedUser, options: { studentId?: string; driveId?: string } = {}) {
+export async function listPlacementTests(institutionId: string, actor: AuthenticatedUser, options: { studentId?: string; driveId?: string; seasonId?: string } = {}) {
   assertInstitution(actor, institutionId);
   await assertPlacementEntitlement(institutionId);
   if (!actor.permissions.includes("placements.read")) throw new AppError("Placement access is not permitted.", 403);
@@ -2918,6 +2928,13 @@ export async function listPlacementTests(institutionId: string, actor: Authentic
     ...(requiresStudentScope ? { student: studentWhere } : {}),
   };
   const hasParticipantConstraint = Boolean(targetStudentId || requiresStudentScope);
+  let seasonDriveIds: string[] | null = null;
+  if (options.seasonId) {
+    const season = await prisma.placementSeason.findFirst({ where: { id: options.seasonId, institutionId }, select: { id: true } });
+    if (!season) throw new AppError("Placement season not found in this institution.", 404);
+    const drives = await prisma.placementDrive.findMany({ where: { institutionId, seasonId: season.id }, select: { id: true } });
+    seasonDriveIds = drives.map((drive) => drive.id);
+  }
   const directorScope = workspace === "DIRECTOR";
   const directorCampusIds = directorScope ? await getDirectorCampusIds(institutionId, actor.id) : [];
   if (directorScope && directorCampusIds.length === 0) throw new AppError("No campus scope is assigned to this director.", 403);
@@ -2925,7 +2942,10 @@ export async function listPlacementTests(institutionId: string, actor: Authentic
   return prisma.placementTest.findMany({
     where: {
       institutionId,
-      ...(options.driveId ? { driveId: options.driveId } : {}),
+      AND: [
+        ...(options.driveId ? [{ driveId: options.driveId }] : []),
+        ...(seasonDriveIds ? [{ driveId: { in: seasonDriveIds } }] : []),
+      ],
       ...(directorScope ? { drive: { campusId: { in: directorCampusIds } } } : {}),
       ...(workspace === "STUDENT" ? {
         status: { notIn: ["CANCELLED", "DRAFT"] },
