@@ -1329,14 +1329,15 @@ export async function updatePlacementDrive(institutionId: string, actor: Authent
       include: { batchLinks: { select: { batchId: true } } },
     });
     if (!season) throw new AppError("Select an open placement season belonging to this institution.", 422);
-    seasonBatchIds = season.batchLinks.map((link) => link.batchId);
+    const allowedSeasonBatchIds = season.batchLinks.map((link) => link.batchId);
+    seasonBatchIds = allowedSeasonBatchIds;
     const existingEligibleBatches = Array.isArray(current.eligibleBatches)
       ? current.eligibleBatches.filter((value): value is string => typeof value === "string")
       : [];
     const requestedBatches = input.eligibleBatches?.length
       ? input.eligibleBatches
-      : input.seasonId !== undefined ? seasonBatchIds : existingEligibleBatches;
-    if (requestedBatches.some((batchId) => !seasonBatchIds.includes(batchId))) {
+      : input.seasonId !== undefined ? allowedSeasonBatchIds : existingEligibleBatches;
+    if (requestedBatches.some((batchId) => !allowedSeasonBatchIds.includes(batchId))) {
       throw new AppError("Drive eligibility batches must be part of the selected placement season cohort.", 422);
     }
   }
@@ -3016,7 +3017,7 @@ export async function updatePlacementInterviewParticipant(
   if (input.evaluationCriteria?.some((item) => item.score > item.maxScore)) {
     throw new AppError("A criterion score cannot exceed its configured maximum.", 422);
   }
-  validateParticipantScorecard(test.evaluationCriteria, input.evaluationCriteria);
+  validateParticipantScorecard(participant.interview.evaluationCriteria, input.evaluationCriteria);
   const hasEvaluation = input.score !== undefined ||
     input.rating !== undefined ||
     input.evaluationCriteria !== undefined ||
@@ -3847,7 +3848,7 @@ export async function updatePlacementTestParticipant(
   if (input.evaluationCriteria?.some((item) => item.score > item.maxScore)) {
     throw new AppError("A criterion score cannot exceed its configured maximum.", 422);
   }
-  validateParticipantScorecard(participant.interview.evaluationCriteria, input.evaluationCriteria);
+  validateParticipantScorecard(test.evaluationCriteria, input.evaluationCriteria);
   const hasEvaluation = input.score !== undefined ||
     input.evaluationCriteria !== undefined ||
     input.feedback !== undefined ||
@@ -5027,6 +5028,7 @@ export async function createPlacementSeason(
       const created = await tx.placementSeason.create({
         data: {
           institutionId, name, code,
+          createdById: actor.id,
           academicYearId: input.academicYearId ?? null,
           tpoUserId,
           ...dates,
