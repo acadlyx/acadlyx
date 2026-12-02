@@ -1,0 +1,27 @@
+{
+  "expo": {
+    "name": "ACADLYX Student",
+    "slug": "acadlyx-student-mobile",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "scheme": "acadlyx-student",
+    "ios": {
+      "bundleIdentifier": "com.acadlyx.student",
+      "supportsTablet": true,
+      "config": { "usesNonExemptEncryption": false }
+    },
+    "android": {
+      "package": "com.acadlyx.student",
+      "adaptiveIcon": { "backgroundColor": "#285B45" },
+      "softwareKeyboardLayoutMode": "pan"
+    },
+    "plugins": [
+      ["expo-secure-store", {
+        "configureAndroidBackup": true,
+        "faceIDPermission": "Allow ACADLYX Student to use Face ID to protect your account."
+      }]
+    ],
+    "experiments": { "typedRoutes": false }
+  }
+}
