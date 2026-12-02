@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { FormEvent, useEffect, useState } from "react";
 import { DashboardCard } from "@/components/dashboard/DashboardCard";
 import { DashboardPageHeader } from "@/components/dashboard/DashboardPageHeader";
+import { ErrorState as SharedErrorState, LoadingState } from "@/components/ui/AcadlyxDesignSystem";
 import DataExportActions from "@/components/dashboard/DataExportActions";
 import { StatusBadge } from "@/components/dashboard/StatusBadge";
 import { AuthRequiredError, isAuthenticated } from "@/lib/auth";
@@ -90,19 +91,24 @@ export default function FacultyAssignmentsPage() {
   }
 
   if (state === "loading") {
-    return (
-      <main className="flex min-h-screen items-center justify-center bg-slate-50">
-        <p className="text-sm text-slate-400">Loading assignments…</p>
-      </main>
-    );
+    return <LoadingState label="Loading faculty assignments" />;
   }
 
   if (state === "error") {
     return (
-      <main className="flex min-h-screen flex-col items-center justify-center gap-3 bg-slate-50 px-4 text-center">
-        <p className="text-sm font-medium text-red-600">Couldn&apos;t load assignments</p>
-        <p className="text-sm text-slate-500">{errorMessage}</p>
-      </main>
+      <SharedErrorState
+        title="Couldn’t load assignments"
+        description={errorMessage}
+        action={
+          <button
+            type="button"
+            onClick={() => window.location.reload()}
+            className="acadlyx-button acadlyx-button-primary"
+          >
+            Try again
+          </button>
+        }
+      />
     );
   }
 
