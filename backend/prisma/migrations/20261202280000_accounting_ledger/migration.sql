@@ -5,12 +5,15 @@ CREATE TABLE "accounting_accounts" (
   "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,"updatedAt" TIMESTAMP(3) NOT NULL,
   CONSTRAINT "accounting_accounts_pkey" PRIMARY KEY ("id"),
   CONSTRAINT "accounting_accounts_institution_fkey" FOREIGN KEY ("institutionId") REFERENCES "institutions"("id") ON DELETE CASCADE ON UPDATE CASCADE,
-  CONSTRAINT "accounting_accounts_parent_tenant_fkey" FOREIGN KEY ("institutionId","parentId") REFERENCES "accounting_accounts"("institutionId","id") ON DELETE RESTRICT ON UPDATE CASCADE,
   CONSTRAINT "accounting_accounts_creator_tenant_fkey" FOREIGN KEY ("institutionId","createdById") REFERENCES "users"("institutionId","id") ON DELETE RESTRICT ON UPDATE CASCADE,
   CONSTRAINT "accounting_accounts_type_check" CHECK ("accountType" IN ('ASSET','LIABILITY','EQUITY','INCOME','EXPENSE')),
   CONSTRAINT "accounting_accounts_balance_check" CHECK ("normalBalance" IN ('DEBIT','CREDIT'))
 );
 CREATE UNIQUE INDEX "accounting_accounts_institution_id_key" ON "accounting_accounts"("institutionId","id");
+ALTER TABLE "accounting_accounts"
+  ADD CONSTRAINT "accounting_accounts_parent_tenant_fkey"
+  FOREIGN KEY ("institutionId","parentId") REFERENCES "accounting_accounts"("institutionId","id")
+  ON DELETE RESTRICT ON UPDATE CASCADE;
 CREATE UNIQUE INDEX "accounting_accounts_code_key" ON "accounting_accounts"("institutionId","code");
 CREATE INDEX "accounting_accounts_type_active_idx" ON "accounting_accounts"("institutionId","accountType","isActive");
 CREATE INDEX "accounting_accounts_parent_idx" ON "accounting_accounts"("institutionId","parentId");
@@ -29,11 +32,14 @@ CREATE TABLE "accounting_journal_entries" (
   CONSTRAINT "accounting_journal_entries_approver_tenant_fkey" FOREIGN KEY ("institutionId","approvedById") REFERENCES "users"("institutionId","id") ON DELETE RESTRICT ON UPDATE CASCADE,
   CONSTRAINT "accounting_journal_entries_poster_tenant_fkey" FOREIGN KEY ("institutionId","postedById") REFERENCES "users"("institutionId","id") ON DELETE RESTRICT ON UPDATE CASCADE,
   CONSTRAINT "accounting_journal_entries_reverser_tenant_fkey" FOREIGN KEY ("institutionId","reversedById") REFERENCES "users"("institutionId","id") ON DELETE RESTRICT ON UPDATE CASCADE,
-  CONSTRAINT "accounting_journal_entries_reversal_tenant_fkey" FOREIGN KEY ("institutionId","reversalOfId") REFERENCES "accounting_journal_entries"("institutionId","id") ON DELETE RESTRICT ON UPDATE CASCADE,
   CONSTRAINT "accounting_journal_entries_status_check" CHECK ("status" IN ('DRAFT','PENDING_APPROVAL','APPROVED','POSTED','REVERSED')),
   CONSTRAINT "accounting_journal_entries_not_self_reversal" CHECK ("reversalOfId" IS NULL OR "reversalOfId" <> "id")
 );
 CREATE UNIQUE INDEX "accounting_journal_entries_institution_id_key" ON "accounting_journal_entries"("institutionId","id");
+ALTER TABLE "accounting_journal_entries"
+  ADD CONSTRAINT "accounting_journal_entries_reversal_tenant_fkey"
+  FOREIGN KEY ("institutionId","reversalOfId") REFERENCES "accounting_journal_entries"("institutionId","id")
+  ON DELETE RESTRICT ON UPDATE CASCADE;
 CREATE UNIQUE INDEX "accounting_journal_entries_number_key" ON "accounting_journal_entries"("institutionId","entryNumber");
 CREATE UNIQUE INDEX "accounting_journal_entries_reversal_key" ON "accounting_journal_entries"("institutionId","reversalOfId");
 CREATE INDEX "accounting_journal_entries_status_date_idx" ON "accounting_journal_entries"("institutionId","status","entryDate");
