@@ -144,6 +144,9 @@ assert.match(unifiedCss, /focus-visible\\:ring-blue-500/, "legacy keyboard focus
 
 assert.match(routeHeader, /<h1 className="acadlyx-route-title">\{title\}<\/h1>/, "every route header must render the canonical page-level H1");
 assert.match(routeHeader, /acadlyx-route-header-main/, "route title and actions must share one aligned header row");
+assert.match(routeHeader, /description,/, "shared route headers must accept consistent metadata");
+assert.match(routeHeader, /acadlyx-route-description/, "shared route metadata must use the canonical description class");
+assert.match(unifiedCss, /\\.acadlyx-route-description/, "shared route metadata must have one visual treatment");
 assert.match(unifiedCss, /\.acadlyx-route-header-main\s*\{[\s\S]*?justify-content:\s*space-between/, "route title actions must use consistent right-aligned layout");
 assert.match(designSystem, /acadlyx-route-title/, "design-system PageHeader must share the route title typography");
 assert.match(sectionHeader, /<h2 className="text-lg font-semibold/, "section headers must use H2 hierarchy rather than introducing another page H1");
