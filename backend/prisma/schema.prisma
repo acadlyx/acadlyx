@@ -5413,6 +5413,309 @@ model ObeRunProgrammeOutcome {
 
 /// Single-use password reset grant. Only the SHA-256 hash of the token
 /// is stored, so a database read never yields a usable reset link.
+
+model EmployeeAttendanceDevice {
+  id               String   @id @default(uuid())
+  institutionId    String
+  code             String
+  name             String
+  provider         String
+  deviceIdentifier String
+  location         String?
+  secretHash       String
+  configuration    Json?
+  status           String   @default("ACTIVE")
+  lastSyncAt       DateTime?
+  lastSyncCursor   String?
+  createdById      String
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  @@unique([institutionId, id])
+  @@unique([institutionId, code])
+  @@unique([institutionId, deviceIdentifier])
+  @@index([institutionId, status, lastSyncAt])
+  @@map("employee_attendance_devices")
+}
+
+model EmployeeDeviceSyncRun {
+  id              String   @id @default(uuid())
+  institutionId   String
+  deviceId        String
+  idempotencyKey  String
+  receivedCount   Int      @default(0)
+  acceptedCount   Int      @default(0)
+  duplicateCount  Int      @default(0)
+  rejectedCount   Int      @default(0)
+  status          String   @default("PROCESSING")
+  errorSummary    String?
+  startedAt       DateTime @default(now())
+  completedAt     DateTime?
+  createdAt       DateTime @default(now())
+
+  @@unique([institutionId, id])
+  @@unique([institutionId, idempotencyKey])
+  @@index([institutionId, deviceId, startedAt])
+  @@map("employee_device_sync_runs")
+}
+
+model EmployeeStatutoryProfile {
+  id                String   @id @default(uuid())
+  institutionId     String
+  employeeProfileId String
+  uanNumber         String?
+  esiNumber         String?
+  panNumber         String?
+  taxRegime         String?
+  verifiedAt        DateTime?
+  verifiedById      String?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  @@unique([institutionId, id])
+  @@unique([institutionId, employeeProfileId])
+  @@index([institutionId, panNumber])
+  @@index([institutionId, uanNumber])
+  @@index([institutionId, esiNumber])
+  @@map("employee_statutory_profiles")
+}
+
+model PayrollStatutoryFiling {
+  id                    String   @id @default(uuid())
+  institutionId         String
+  payrollRunId          String
+  ruleType              String
+  reportingPeriod       String
+  status                String   @default("NEEDS_DATA")
+  employeeCount         Int      @default(0)
+  employeeTotal         Decimal  @default(0) @db.Decimal(16, 2)
+  employerTotal         Decimal  @default(0) @db.Decimal(16, 2)
+  totalRemittance       Decimal  @default(0) @db.Decimal(16, 2)
+  dueDate               DateTime? @db.Date
+  filingPayload         Json
+  validationIssues      Json?
+  exportCsv             String?  @db.Text
+  externalPortalReference String?
+  challanReference      String?
+  remittanceDate        DateTime? @db.Date
+  remittanceAmount      Decimal? @db.Decimal(16, 2)
+  filedAt               DateTime?
+  filedById             String?
+  remittedAt            DateTime?
+  remittedById          String?
+  approvedAt            DateTime?
+  approvedById          String?
+  reviewNote            String?
+  createdById           String
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+
+  @@unique([institutionId, id])
+  @@unique([institutionId, payrollRunId, ruleType])
+  @@index([institutionId, ruleType, status, dueDate])
+  @@index([institutionId, reportingPeriod, ruleType])
+  @@map("payroll_statutory_filings")
+}
+
+model EmployeeCertificate {
+  id                String   @id @default(uuid())
+  institutionId     String
+  employeeProfileId String
+  certificateType   String
+  serialNumber      String
+  issuedAt          DateTime @default(now())
+  validUntil        DateTime? @db.Date
+  status            String   @default("ISSUED")
+  payload           Json
+  renderedHtml      String   @db.Text
+  issuedById        String
+  revokedAt         DateTime?
+  revokedById       String?
+  revocationReason  String?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  @@unique([institutionId, id])
+  @@unique([institutionId, serialNumber])
+  @@index([institutionId, employeeProfileId, issuedAt])
+  @@index([institutionId, status, validUntil])
+  @@map("employee_certificates")
+}
+
+model ComplianceInspection {
+  id                    String   @id @default(uuid())
+  institutionId         String
+  complianceItemId      String
+  inspectionDate        DateTime @db.Date
+  authority             String
+  inspectorName         String?
+  findings              String   @db.Text
+  correctiveActions     String?  @db.Text
+  evidenceReference     String?
+  evidenceFileAssetId   String?
+  status                String   @default("RECORDED")
+  nextInspectionDate    DateTime? @db.Date
+  createdById           String
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+
+  @@unique([institutionId, id])
+  @@index([institutionId, complianceItemId, inspectionDate])
+  @@index([institutionId, status, nextInspectionDate])
+  @@map("compliance_inspections")
+}
+
+model InstitutionalLegalDocument {
+  id                String   @id @default(uuid())
+  institutionId     String
+  documentType      String
+  title             String
+  contractNumber    String?
+  counterparty      String?
+  description       String?  @db.Text
+  effectiveFrom     DateTime? @db.Date
+  effectiveTo       DateTime? @db.Date
+  renewalDate       DateTime? @db.Date
+  noticePeriodDays  Int      @default(30)
+  ownerId           String
+  fileAssetId       String?
+  externalReference String?
+  status            String   @default("ACTIVE")
+  metadata          Json?
+  createdById       String
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  @@unique([institutionId, id])
+  @@index([institutionId, documentType, status])
+  @@index([institutionId, renewalDate, status])
+  @@index([institutionId, effectiveTo, status])
+  @@map("institutional_legal_documents")
+}
+
+model CommunicationTemplate {
+  id          String   @id @default(uuid())
+  institutionId String
+  code        String
+  name        String
+  channel     String
+  purpose     String
+  subject     String?
+  body        String   @db.Text
+  variables   Json?
+  isActive    Boolean  @default(true)
+  createdById String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@unique([institutionId, id])
+  @@unique([institutionId, code])
+  @@index([institutionId, channel, purpose, isActive])
+  @@map("communication_templates")
+}
+
+model CommunicationCampaign {
+  id                String   @id @default(uuid())
+  institutionId     String
+  title             String
+  channel            String
+  purpose            String
+  templateId        String
+  contentSnapshot   Json
+  targetSegment     Json
+  scheduleAt        DateTime @default(now())
+  status            String   @default("READY")
+  maxAttempts       Int      @default(3)
+  retryDelaySeconds Int      @default(120)
+  totalRecipients   Int      @default(0)
+  skippedRecipients Int      @default(0)
+  startedAt         DateTime?
+  completedAt       DateTime?
+  createdById       String
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  @@unique([institutionId, id])
+  @@index([institutionId, status, scheduleAt])
+  @@index([institutionId, createdAt])
+  @@map("communication_campaigns")
+}
+
+model CommunicationCampaignRecipient {
+  id                String   @id @default(uuid())
+  institutionId     String
+  campaignId        String
+  userId            String
+  idempotencyKey    String
+  status            String   @default("PENDING")
+  attempts           Int      @default(0)
+  nextAttemptAt     DateTime?
+  lastAttemptAt     DateTime?
+  providerMessageId String?
+  lastError         String?  @db.Text
+  sentAt            DateTime?
+  deliveredAt       DateTime?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  @@unique([institutionId, id])
+  @@unique([institutionId, idempotencyKey])
+  @@unique([institutionId, campaignId, userId])
+  @@index([institutionId, campaignId, status, nextAttemptAt])
+  @@index([institutionId, userId, createdAt])
+  @@map("communication_campaign_recipients")
+}
+
+model PushDevice {
+  id           String   @id @default(uuid())
+  institutionId String
+  userId       String
+  platform     String
+  token        String
+  isActive     Boolean  @default(true)
+  lastSeenAt   DateTime @default(now())
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@unique([institutionId, id])
+  @@unique([institutionId, token])
+  @@index([institutionId, userId, isActive])
+  @@map("push_devices")
+}
+
+model CommunicationAutomationRule {
+  id          String   @id @default(uuid())
+  institutionId String
+  code        String
+  eventName   String
+  templateId  String
+  isActive    Boolean  @default(true)
+  createdById String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@unique([institutionId, id])
+  @@unique([institutionId, code])
+  @@index([institutionId, eventName, isActive])
+  @@map("communication_automation_rules")
+}
+
+model CommunicationAutomationEvent {
+  id           String   @id @default(uuid())
+  institutionId String
+  ruleId       String
+  domainEventId String
+  userId       String?
+  status       String   @default("QUEUED")
+  campaignId   String?
+  createdAt    DateTime @default(now())
+
+  @@unique([institutionId, id])
+  @@unique([institutionId, ruleId, domainEventId])
+  @@index([institutionId, status, createdAt])
+  @@map("communication_automation_events")
+}
+
 model PasswordResetToken {
   id          String    @id @default(uuid())
   userId      String
