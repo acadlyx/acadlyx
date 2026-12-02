@@ -11,6 +11,7 @@ const phase2 = read("src/components/phase2/Phase2ModulePage.tsx");
 const student = read("src/app/student/page.tsx");
 const studentCalendar = read("src/app/student/calendar/page.tsx");
 const studentNotifications = read("src/components/student/StudentNotificationsPage.tsx");
+const studentManagement = read("src/components/dashboard/StudentManagement.tsx");
 const parent = read("src/app/parent/page.tsx");
 const faculty = read("src/app/faculty/page.tsx");
 const intelligence = read("src/app/intelligence/page.tsx");
@@ -41,6 +42,9 @@ assert.match(student, /SharedErrorState/, "student errors must use the shared er
 assert.doesNotMatch(student, /function DashboardSkeleton|bg-blue-600/, "student page must not retain custom blue loading or CTA styles");
 assert.doesNotMatch(studentCalendar, /indigo-/, "student calendar must use the shared brand selection and event colours");
 assert.doesNotMatch(studentNotifications, /indigo-/, "student notifications must use the shared brand action and unread-state colours");
+assert.match(studentManagement, /DashboardPageHeader/, "student management must use the shared page header");
+assert.match(studentManagement, /DashboardCard/, "student form sections must use the shared card pattern");
+assert.match(studentManagement, /acadlyx-form-control/, "student management fields must use shared form controls");
 
 assert.match(parent, /DashboardPageHeader/, "parent portal must use the shared page header");
 assert.match(parent, /LoadingState/, "parent portal must use the shared loading component");
