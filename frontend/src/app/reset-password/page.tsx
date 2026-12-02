@@ -85,5 +85,5 @@ function ResetPasswordForm() {
 }
 
 export default function ResetPasswordPage() {
-  return <Suspense fallback={<main className="grid min-h-screen place-items-center bg-slate-50 text-sm text-slate-500">Loading…</main>}><ResetPasswordForm /></Suspense>;
+  return <Suspense fallback={<main className="acadlyx-auth-screen text-sm text-slate-500">Loading…</main>}><ResetPasswordForm /></Suspense>;
 }
