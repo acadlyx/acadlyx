@@ -178,7 +178,7 @@ export default function FacultyAssignmentDetailPage() {
             </button>
           )}
         />
-        <p className="text-sm text-secondary">{submittedCount}/{rows.length} submitted · {assignment.maxMarks} marks</p>
+        <p className="text-sm text-slate-600">{submittedCount}/{rows.length} submitted · {assignment.maxMarks} marks</p>
 
         <DashboardCard title="Submissions">
           <ul className="divide-y divide-slate-100">
