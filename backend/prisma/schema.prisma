@@ -2237,7 +2237,7 @@ model FileAsset {
   institution   Institution? @relation(fields: [institutionId], references: [id], onDelete: SetNull)
   employeeDocument EmployeeDocument?
   accreditationEvidence AccreditationEvidence[]
-  regulatoryReportAttachments RegulatoryReportAttachment[]
+  regulatoryReportAttachment RegulatoryReportAttachment?
   ownerId       String?
   provider      String
   publicId      String
