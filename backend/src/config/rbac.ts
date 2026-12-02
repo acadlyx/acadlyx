@@ -272,6 +272,7 @@ export const PERMISSIONS = [
   { key: "hr.payroll.manage", module: "hr", description: "Manage salary components, structures and payroll runs" },
   { key: "hr.payroll.verify", module: "hr", description: "Verify configured statutory payroll rules" },
   { key: "hr.payroll.approve", module: "hr", description: "Approve or reject payroll runs" },
+  { key: "hr.payroll.pay", module: "hr", description: "Record payroll disbursement after independent approval" },
   { key: "hr.expenses.self", module: "hr", description: "Submit and view personal expense claims" },
   { key: "hr.expenses.read", module: "hr", description: "View institutional employee expense claims" },
   { key: "hr.expenses.approve", module: "hr", description: "Approve or reject employee expense claims" },
@@ -1356,6 +1357,7 @@ export const ROLE_PERMISSIONS: Record<
     "hr.payroll.manage",
     "hr.payroll.verify",
     "hr.payroll.approve",
+    "hr.payroll.pay",
 
     "leave.read",
     "leave.approve",
