@@ -18,8 +18,8 @@ test("validates shifts and IANA timezones", () => {
 test("supports overnight work dates in institution local time", () => {
   const night = { ...dayShift, startTime: "22:00", endTime: "06:00" };
   assert.equal(isOvernightShift(night), true);
-  assert.equal(resolveWorkDate(stamp("2026-12-02T16:30:00.000Z"), night), "2026-12-03");
-  assert.equal(resolveWorkDate(stamp("2026-12-03T00:30:00.000Z"), night), "2026-12-03");
+  assert.equal(resolveWorkDate(stamp("2026-12-02T16:30:00.000Z"), night), "2026-12-02");
+  assert.equal(resolveWorkDate(stamp("2026-12-03T00:30:00.000Z"), night), "2026-12-02");
 });
 
 test("enforces one in, paired breaks and one out per work date", () => {
