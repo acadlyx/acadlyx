@@ -12,6 +12,8 @@ import { AnnouncementList } from "@/components/dashboard/AnnouncementList";
 import { ClassSchedule } from "@/components/dashboard/ClassSchedule";
 import { DashboardCard } from "@/components/dashboard/DashboardCard";
 import { DashboardShell } from "@/components/dashboard/DashboardShell";
+import { DashboardPageHeader } from "@/components/dashboard/DashboardPageHeader";
+import { ErrorState, LoadingState } from "@/components/ui/AcadlyxDesignSystem";
 import { SectionHeader } from "@/components/dashboard/SectionHeader";
 
 import { AttendanceOverviewList } from "@/components/faculty/AttendanceOverviewList";
@@ -107,68 +109,25 @@ export default function FacultyDashboardPage() {
     void load();
   }, [load]);
 
-  async function handleLogout() {
-    try {
-      await logout();
-    } finally {
-      router.push("/login");
-    }
-  }
-
   if (state === "loading") {
-    return (
-      <main className="min-h-screen bg-slate-50 px-4 py-6">
-        <div
-          className="mx-auto w-full max-w-6xl space-y-4"
-          aria-label="Loading faculty dashboard"
-          aria-busy="true"
-        >
-          <div className="h-24 animate-pulse rounded-2xl bg-white" />
-
-          <div className="grid gap-4 md:grid-cols-3">
-            {[1, 2, 3].map((item) => (
-              <div
-                key={item}
-                className="h-48 animate-pulse rounded-2xl bg-white"
-              />
-            ))}
-          </div>
-
-          <div className="h-64 animate-pulse rounded-2xl bg-white" />
-        </div>
-      </main>
-    );
+    return <LoadingState label="Loading faculty workspace" />;
   }
 
   if (state === "error" || !data) {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-slate-50 px-4">
-        <section
-          role="alert"
-          className="w-full max-w-lg rounded-2xl border border-red-200 bg-white p-6 text-center shadow-sm"
-        >
-          <p className="text-xs font-bold uppercase tracking-[0.16em] text-red-500">
-            Dashboard unavailable
-          </p>
-
-          <h1 className="mt-2 text-xl font-bold text-slate-950">
-            Couldn&apos;t load your dashboard
-          </h1>
-
-          <p className="mt-2 text-sm leading-6 text-slate-500">
-            {errorMessage ||
-              "An unexpected error occurred while loading the faculty workspace."}
-          </p>
-
+      <ErrorState
+        title="Couldn’t load the faculty workspace"
+        description={errorMessage || "An unexpected error occurred while loading the faculty workspace."}
+        action={
           <button
             type="button"
             onClick={() => void load()}
-            className="mt-5 rounded-xl bg-slate-950 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-400 focus:ring-offset-2"
+            className="acadlyx-button acadlyx-button-primary"
           >
             Retry
           </button>
-        </section>
-      </main>
+        }
+      />
     );
   }
 
@@ -188,45 +147,15 @@ export default function FacultyDashboardPage() {
       allowedRoles={["FACULTY"]}
     >
       <div className="w-full pb-10">
-        <header className="border-b border-slate-200 bg-white">
-          <div className="acadlyx-content-standard flex items-center justify-between gap-4 py-4">
-            <div className="min-w-0">
-              <p className="truncate text-sm font-semibold text-slate-900">
-                {faculty.firstName}{" "}
-                {faculty.lastName}
-              </p>
-
-              <p className="text-xs text-slate-400">
-                ACADLYX Faculty Portal
-              </p>
-            </div>
-
-            <div className="flex shrink-0 items-center gap-2 sm:gap-3">
-              <Link
-                href="/faculty/assignments"
-                className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-600 transition hover:bg-slate-50"
-              >
-                Assignments
-              </Link>
-
-              <button
-                type="button"
-                onClick={() => void handleLogout()}
-                className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-600 transition hover:bg-slate-50"
-              >
-                Sign out
-              </button>
-            </div>
-          </div>
-        </header>
-
         <div className="acadlyx-content-dashboard space-y-6 py-6">
-          <section className="mb-2 flex flex-wrap items-center justify-between gap-3">
-            <h1 className="text-2xl font-bold tracking-tight text-slate-900">Faculty Dashboard</h1>
-            <span className="rounded-full bg-slate-100 px-3 py-1.5 text-sm font-semibold text-slate-600">
-              {todaysClassCount} class{todaysClassCount !== 1 ? "es" : ""} today
-            </span>
-          </section>
+          <DashboardPageHeader
+            title="Faculty Dashboard"
+            actions={
+              <span className="rounded-full border border-slate-200 bg-white px-3 py-1.5 text-sm font-semibold text-slate-600">
+                {todaysClassCount} class{todaysClassCount !== 1 ? "es" : ""} today
+              </span>
+            }
+          />
 
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
             <DashboardCard title="Today&apos;s Classes">
