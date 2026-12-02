@@ -21,6 +21,7 @@ const router=Router();
 router.use(authenticate,requireFeature("hr"));
 
 router.get("/training/programs",authorize("hr.training.read"),asyncHandler(async(req,res)=>sendOk(res,await service.listTrainingPrograms(requireInstitution(req)))));
+router.get("/training/available",authorize("hr.training.self"),asyncHandler(async(req,res)=>sendOk(res,await service.listAvailableTrainingPrograms(requireInstitution(req)))));
 router.post("/training/programs",authorize("hr.training.manage"),validateBody(trainingProgramCreateSchema),asyncHandler(async(req,res)=>sendOk(res,await service.createTrainingProgram(requireInstitution(req),requireAuthenticatedUser(req),req.body,auditMeta(req)),201)));
 router.patch("/training/programs/:id/status",authorize("hr.training.manage"),validateParams(idParams),validateBody(appraisalCycleStatusSchema.omit({status:true}).extend({status:z.enum(["PUBLISHED","CLOSED","CANCELLED"])})),asyncHandler(async(req,res)=>sendOk(res,await service.changeTrainingProgramStatus(requireInstitution(req),requireAuthenticatedUser(req),req.params.id,req.body.status,auditMeta(req)))));
 router.get("/training/me",authorize("hr.training.self"),validateQuery(trainingEnrollmentQuery),asyncHandler(async(req,res)=>{
