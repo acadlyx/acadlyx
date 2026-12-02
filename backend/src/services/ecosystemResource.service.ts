@@ -129,12 +129,12 @@ function sanitize(input:Record<string,unknown>,allowed:string[],required:string[
  for(const key of required) if(data[key]===undefined||data[key]===null||data[key]==="") throw new AppError(key+" is required",422);
  return data;
 }
-async function verifyTenantReferences(institutionId:string,data:Record<string,unknown>) {
+async function verifyTenantReferences(institutionId:string,data:Record<string,unknown>,resource:string) {
  const referenceMap:Record<string,string>={
   vendorId:"vendor",bankAccountId:"bankAccount",ledgerAccountId:"accountingAccount",costCenterId:"costCenter",departmentId:"department",studentId:"studentProfile",programId:"program",academicYearId:"academicYear",semesterId:"semester",courseOfferingId:"courseOffering",
   campusId:"campus",accountId:"accountingAccount",purchaseOrderId:"purchaseOrder",requisitionId:"purchaseRequisition",rfqId:"requestForQuotation",
   committeeId:"purchaseCommittee",fromStoreId:"inventoryStore",toStoreId:"inventoryStore",storeId:"inventoryStore",itemId:"inventoryItem",
-  transferId:"inventoryTransfer",stocktakeId:"inventoryStocktake",scholarshipAwardId:"scholarshipAward",assetId:"facilityAsset",reconciliationId:"bankReconciliation",statementLineId:"bankStatementLine",journalLineId:"accountingJournalLine",purchaseInvoiceId:"purchaseInvoice",vendorInvoiceId:"vendorInvoice",
+  transferId:"inventoryTransfer",stocktakeId:"inventoryStocktake",scholarshipAwardId:"scholarshipAward",reconciliationId:"bankReconciliation",statementLineId:"bankStatementLine",journalLineId:"accountingJournalLine",purchaseInvoiceId:"purchaseInvoice",vendorInvoiceId:"vendorInvoice",
   roomId:"hostelRoom",buildingId:"hostelBuilding",preferredBuildingId:"hostelBuilding",allocatedRoomId:"hostelRoom",hostelAllocationId:"hostelAllocation",planId:"messPlan",subscriptionId:"messSubscription",vehicleId:"transportVehicle",
   routeId:"transportRoute",driverId:"transportStaff",conductorId:"transportStaff",visitorPassId:"visitorPass",spaceId:"facilitySpace",
   workOrderId:"facilityWorkOrder",connectionId:"integrationConnection",endpointId:"apiWebhookEndpoint",workflowId:"workflowDefinition",
@@ -152,6 +152,13 @@ async function verifyTenantReferences(institutionId:string,data:Record<string,un
   const delegate=await getDelegate(delegateName);
   const row=await delegate.findFirst({where:{id:String(value),institutionId},select:{id:true}});
   if(!row) throw new AppError(field+" is not a record in this institution",422);
+ }
+ const assetId=data.assetId;
+ if(assetId!==undefined&&assetId!==null&&assetId!=="") {
+  const assetDelegate=resource==="depreciation-entries"?"fixedAsset":"facilityAsset";
+  const delegate=await getDelegate(assetDelegate);
+  const row=await delegate.findFirst({where:{id:String(assetId),institutionId},select:{id:true}});
+  if(!row) throw new AppError("assetId is not a record in this institution",422);
  }
 }
 function selfServicePermission(resource:string):string|undefined {
@@ -201,7 +208,7 @@ export async function createEnterpriseResource(institutionId:string,actor:Authen
   data.studentId=await ownStudentProfile(institutionId,actor);
  }
  if(resource==="student-grievances") data.submittedById=input.isAnonymous===true?null:actor.id;
- await verifyTenantReferences(institutionId,data);
+ await verifyTenantReferences(institutionId,data,resource);
  const actorFieldByDelegate:Record<string,string>={
   costCenter:"createdById",bankAccount:"createdById",bankReconciliation:"createdById",bankReconciliationMatch:"matchedById",
   accountsPayableItem:"createdById",accountsReceivableItem:"createdById",vendorInvoice:"createdById",vendorPayment:"createdById",
