@@ -25,7 +25,7 @@ export function PageHeader({
     <header className="acadlyx-route-header">
       <div className="acadlyx-route-header-main">
         <div className="min-w-0">
-          {breadcrumb ? <div className="acadlyx-route-breadcrumbs">{breadcrumb}</div> : null}
+          {breadcrumb ? <nav aria-label="Breadcrumb" className="acadlyx-route-breadcrumbs">{breadcrumb}</nav> : null}
           <h1 className="acadlyx-route-title">{title}</h1>
         </div>
         {actions ? <div className="acadlyx-route-actions">{actions}</div> : null}
