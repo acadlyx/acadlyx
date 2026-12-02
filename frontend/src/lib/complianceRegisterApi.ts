@@ -59,7 +59,7 @@ export async function listComplianceItems(filters: { status?: string; category?:
 }
 export async function createComplianceItem(input: {
   referenceCode: string; title: string; category: string; authority: string; description?: string;
-  requirement: string; frequency: string; riskLevel: string; dueDate?: string; ownerId: string;
+  requirement: string; frequency: string; riskLevel: string; dueDate?: string; ownerId: string; evidenceReference?: string;
 }) {
   return (await authedFetch<Envelope<ComplianceItem>>("/compliance", { method: "POST", body: JSON.stringify(input) })).data;
 }
