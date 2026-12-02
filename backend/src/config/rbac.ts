@@ -302,6 +302,13 @@ export const PERMISSIONS = [
   { key: "hr.exit.manage", module: "hr", description: "Review exit requests and manage clearances" },
   { key: "hr.exit.settle", module: "hr", description: "Prepare final settlement breakdowns and certificates" },
   { key: "hr.exit.pay", module: "hr", description: "Record final settlement payment references" },
+  { key: "accreditation.read", module: "accreditation", description: "View accreditation frameworks, criteria and readiness" },
+  { key: "accreditation.manage", module: "accreditation", description: "Manage frameworks, criteria and deadlines" },
+  { key: "accreditation.evidence.read", module: "accreditation", description: "View accreditation evidence repository" },
+  { key: "accreditation.evidence.manage", module: "accreditation", description: "Upload and version accreditation evidence" },
+  { key: "accreditation.review", module: "accreditation", description: "Verify accreditation evidence and indicators" },
+  { key: "accreditation.atr.manage", module: "accreditation", description: "Manage Action Taken Reports" },
+  { key: "accreditation.reports.manage", module: "accreditation", description: "Prepare and manage AQAR, SSR and NBA reports" },
 
   { key: "leave.apply", module: "leave", description: "Apply for leave" },
   { key: "leave.read", module: "leave", description: "View leave requests within scope" },
@@ -714,6 +721,13 @@ export const ROLE_PERMISSIONS: Record<
     "hr.exit.manage",
     "hr.exit.settle",
     "hr.exit.pay",
+    "accreditation.read",
+    "accreditation.manage",
+    "accreditation.evidence.read",
+    "accreditation.evidence.manage",
+    "accreditation.review",
+    "accreditation.atr.manage",
+    "accreditation.reports.manage",
   ],
 
   CHAIRMAN: [
@@ -755,6 +769,9 @@ export const ROLE_PERMISSIONS: Record<
     "hr.exit.read",
     "hr.exit.manage",
     "hr.exit.settle",
+    "accreditation.read",
+    "accreditation.evidence.read",
+    "accreditation.reports.manage",
   ],
 
   MANAGEMENT: [
@@ -788,6 +805,9 @@ export const ROLE_PERMISSIONS: Record<
     "hr.exit.read",
     "hr.exit.manage",
     "hr.exit.settle",
+    "accreditation.read",
+    "accreditation.evidence.read",
+    "accreditation.reports.manage",
   ],
 
   DIRECTOR: [
@@ -839,6 +859,13 @@ export const ROLE_PERMISSIONS: Record<
     "hr.exit.read",
     "hr.exit.manage",
     "hr.exit.settle",
+    "accreditation.read",
+    "accreditation.manage",
+    "accreditation.evidence.read",
+    "accreditation.evidence.manage",
+    "accreditation.review",
+    "accreditation.atr.manage",
+    "accreditation.reports.manage",
   ],
 
   DEAN: [
@@ -902,6 +929,11 @@ export const ROLE_PERMISSIONS: Record<
     "hr.exit.self",
     "hr.exit.read",
     "hr.exit.manage",
+    "accreditation.read",
+    "accreditation.evidence.read",
+    "accreditation.evidence.manage",
+    "accreditation.review",
+    "accreditation.atr.manage",
   ],
 
 
@@ -978,6 +1010,11 @@ export const ROLE_PERMISSIONS: Record<
     "hr.exit.self",
     "hr.exit.read",
     "hr.exit.manage",
+    "accreditation.read",
+    "accreditation.evidence.read",
+    "accreditation.evidence.manage",
+    "accreditation.review",
+    "accreditation.atr.manage",
   ],
 
   HOD: [
@@ -1059,6 +1096,11 @@ export const ROLE_PERMISSIONS: Record<
     "hr.workload.approve",
     "hr.exit.self",
     "hr.exit.read",
+    "accreditation.read",
+    "accreditation.evidence.read",
+    "accreditation.evidence.manage",
+    "accreditation.review",
+    "accreditation.atr.manage",
   ],
 
   FACULTY: [

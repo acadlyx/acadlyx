@@ -165,6 +165,13 @@ model Institution {
   employeeExitCases EmployeeExitCase[]
   employeeExitEvents EmployeeExitEvent[]
   employeeExitChecklistItems EmployeeExitChecklistItem[]
+  accreditationFrameworks AccreditationFramework[]
+  accreditationCriteria AccreditationCriterion[]
+  accreditationEvidence AccreditationEvidence[]
+  accreditationActionReports AccreditationActionTakenReport[]
+  accreditationDeadlines AccreditationDeadline[]
+  qualityIndicators InstitutionQualityIndicator[]
+  accreditationSubmissions AccreditationSubmission[]
   hrRequisitions HrRequisition[]
   hrApplicants HrApplicant[]
   hrApplicantEvents HrApplicantEvent[]
@@ -378,6 +385,14 @@ model User {
   employeeExitEventsChanged EmployeeExitEvent[] @relation("HrExitEventChangedBy")
   employeeExitChecklistAssigned EmployeeExitChecklistItem[] @relation("HrExitChecklistAssignee")
   employeeExitChecklistCleared EmployeeExitChecklistItem[] @relation("HrExitChecklistClearedBy")
+  accreditationFrameworksCreated AccreditationFramework[] @relation("AccreditationFrameworkCreator")
+  accreditationEvidenceCollected AccreditationEvidence[] @relation("AccreditationEvidenceCollector")
+  accreditationEvidenceVerified AccreditationEvidence[] @relation("AccreditationEvidenceVerifier")
+  accreditationActionReportsCreated AccreditationActionTakenReport[] @relation("AccreditationActionCreator")
+  accreditationActionReportsAssigned AccreditationActionTakenReport[] @relation("AccreditationActionAssignee")
+  accreditationDeadlinesCreated AccreditationDeadline[] @relation("AccreditationDeadlineCreator")
+  accreditationDeadlinesAssigned AccreditationDeadline[] @relation("AccreditationDeadlineAssignee")
+  accreditationSubmissionsCreated AccreditationSubmission[] @relation("AccreditationSubmissionCreator")
   hrRequisitionsCreated HrRequisition[] @relation("HrRequisitionCreatedBy")
   hrRequisitionsApproved HrRequisition[] @relation("HrRequisitionApprovedBy")
   hrApplicantEvents HrApplicantEvent[] @relation("HrApplicantEventChangedBy")
@@ -609,6 +624,7 @@ model Department {
 
   employeeProfiles EmployeeProfile[]
   hrRequisitions HrRequisition[]
+  qualityIndicators InstitutionQualityIndicator[]
 
   @@unique([institutionId, code])
   @@unique([institutionId, id])
@@ -2174,6 +2190,7 @@ model FileAsset {
   institutionId String?
   institution   Institution? @relation(fields: [institutionId], references: [id], onDelete: SetNull)
   employeeDocument EmployeeDocument?
+  accreditationEvidence AccreditationEvidence[]
   ownerId       String?
   provider      String
   publicId      String
@@ -3110,6 +3127,188 @@ model EmployeeExitEvent {
 
   @@index([institutionId, exitCaseId, createdAt])
   @@map("employee_exit_events")
+}
+
+model AccreditationFramework {
+  id             String      @id @default(uuid())
+  institutionId  String
+  institution    Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  code           String
+  name           String
+  frameworkType  String      // IQAC | NAAC | NBA
+  version        String?
+  cycleStart     DateTime?   @db.Date
+  cycleEnd       DateTime?   @db.Date
+  status         String      @default("DRAFT") // DRAFT | ACTIVE | ARCHIVED
+  createdById    String
+  createdBy      User        @relation("AccreditationFrameworkCreator", fields: [institutionId, createdById], references: [institutionId, id], onDelete: Restrict)
+  criteria       AccreditationCriterion[]
+  deadlines      AccreditationDeadline[]
+  submissions    AccreditationSubmission[]
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+
+  @@unique([institutionId, id])
+  @@unique([institutionId, code])
+  @@index([institutionId, frameworkType, status])
+  @@map("accreditation_frameworks")
+}
+
+model AccreditationCriterion {
+  id             String                @id @default(uuid())
+  institutionId  String
+  institution    Institution           @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  frameworkId    String
+  framework      AccreditationFramework @relation(fields: [institutionId, frameworkId], references: [institutionId, id], onDelete: Cascade)
+  code           String
+  title          String
+  description    String?
+  weightPercent  Decimal               @default(0) @db.Decimal(6,2)
+  status         String                @default("ACTIVE")
+  evidence       AccreditationEvidence[]
+  actionReports AccreditationActionTakenReport[]
+  indicators     InstitutionQualityIndicator[]
+  createdAt      DateTime              @default(now())
+  updatedAt      DateTime              @updatedAt
+
+  @@unique([institutionId, id])
+  @@unique([institutionId, frameworkId, code])
+  @@index([institutionId, frameworkId, status])
+  @@map("accreditation_criteria")
+}
+
+model AccreditationEvidence {
+  id                 String                 @id @default(uuid())
+  institutionId      String
+  institution        Institution            @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  criterionId        String
+  criterion          AccreditationCriterion  @relation(fields: [institutionId, criterionId], references: [institutionId, id], onDelete: Cascade)
+  title              String
+  evidenceType       String
+  academicYear       String?
+  description        String?
+  fileAssetId        String?
+  fileAsset          FileAsset?              @relation(fields: [fileAssetId], references: [id], onDelete: SetNull)
+  externalReference  String?
+  version            Int                    @default(1)
+  status             String                 @default("DRAFT") // DRAFT | SUBMITTED | VERIFIED | REJECTED | ARCHIVED
+  collectedById      String
+  collectedBy        User                   @relation("AccreditationEvidenceCollector", fields: [institutionId, collectedById], references: [institutionId, id], onDelete: Restrict)
+  verifiedById       String?
+  verifiedBy         User?                  @relation("AccreditationEvidenceVerifier", fields: [institutionId, verifiedById], references: [institutionId, id], onDelete: Restrict)
+  verifiedAt         DateTime?
+  verificationNote   String?
+  checksum           String?
+  validFrom          DateTime?              @db.Date
+  validTo            DateTime?              @db.Date
+  createdAt          DateTime               @default(now())
+  updatedAt          DateTime               @updatedAt
+
+  @@unique([institutionId, id])
+  @@index([institutionId, criterionId, status])
+  @@index([institutionId, academicYear, evidenceType])
+  @@index([institutionId, fileAssetId])
+  @@map("accreditation_evidence")
+}
+
+model AccreditationActionTakenReport {
+  id             String                @id @default(uuid())
+  institutionId  String
+  institution    Institution           @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  criterionId    String
+  criterion      AccreditationCriterion @relation(fields: [institutionId, criterionId], references: [institutionId, id], onDelete: Cascade)
+  title          String
+  actionRequired String
+  department     String?
+  ownerId        String?
+  owner          User?                 @relation("AccreditationActionAssignee", fields: [institutionId, ownerId], references: [institutionId, id], onDelete: Restrict)
+  createdById    String
+  createdBy      User                  @relation("AccreditationActionCreator", fields: [institutionId, createdById], references: [institutionId, id], onDelete: Restrict)
+  dueDate        DateTime?             @db.Date
+  status         String                @default("OPEN") // OPEN | IN_PROGRESS | COMPLETED | OVERDUE
+  completedAt    DateTime?
+  completionNote String?
+  createdAt      DateTime              @default(now())
+  updatedAt      DateTime              @updatedAt
+
+  @@unique([institutionId, id])
+  @@index([institutionId, criterionId, status])
+  @@index([institutionId, ownerId, status, dueDate])
+  @@map("accreditation_action_taken_reports")
+}
+
+model AccreditationDeadline {
+  id             String                @id @default(uuid())
+  institutionId  String
+  institution    Institution           @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  frameworkId    String?
+  framework      AccreditationFramework? @relation(fields: [institutionId, frameworkId], references: [institutionId, id], onDelete: SetNull)
+  title          String
+  description    String?
+  dueDate        DateTime              @db.Date
+  status         String                @default("OPEN") // OPEN | COMPLETED | CANCELLED
+  assignedToId   String?
+  assignedTo     User?                 @relation("AccreditationDeadlineAssignee", fields: [institutionId, assignedToId], references: [institutionId, id], onDelete: Restrict)
+  createdById    String
+  createdBy      User                  @relation("AccreditationDeadlineCreator", fields: [institutionId, createdById], references: [institutionId, id], onDelete: Restrict)
+  completedAt    DateTime?
+  createdAt      DateTime              @default(now())
+  updatedAt      DateTime              @updatedAt
+
+  @@unique([institutionId, id])
+  @@index([institutionId, status, dueDate])
+  @@map("accreditation_deadlines")
+}
+
+model InstitutionQualityIndicator {
+  id              String                 @id @default(uuid())
+  institutionId   String
+  institution     Institution            @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  criterionId     String?
+  criterion       AccreditationCriterion? @relation(fields: [institutionId, criterionId], references: [institutionId, id], onDelete: SetNull)
+  departmentId    String?
+  department      Department?             @relation(fields: [institutionId, departmentId], references: [institutionId, id], onDelete: SetNull)
+  code            String
+  label           String
+  periodStart     DateTime               @db.Date
+  periodEnd       DateTime               @db.Date
+  numericValue    Decimal                @db.Decimal(16,4)
+  unit            String
+  sourceReference String?
+  verificationStatus String               @default("UNVERIFIED") // UNVERIFIED | VERIFIED | REJECTED
+  recordedById    String
+  recordedAt      DateTime               @default(now())
+  createdAt       DateTime               @default(now())
+  updatedAt       DateTime               @updatedAt
+
+  @@unique([institutionId, id])
+  @@index([institutionId, criterionId, periodStart, periodEnd])
+  @@index([institutionId, departmentId, code, periodStart])
+  @@map("institution_quality_indicators")
+}
+
+model AccreditationSubmission {
+  id              String                @id @default(uuid())
+  institutionId   String
+  institution     Institution           @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  frameworkId     String?
+  framework       AccreditationFramework? @relation(fields: [institutionId, frameworkId], references: [institutionId, id], onDelete: SetNull)
+  reportType      String                // AQAR | SSR | SELF_STUDY | NBA_SAR | OTHER
+  reportingPeriod String
+  title           String
+  status          String                @default("DRAFT") // DRAFT | IN_REVIEW | READY | SUBMITTED | ACCEPTED | RETURNED
+  validationSummary String?
+  submissionReference String?
+  submittedAt     DateTime?
+  createdById     String
+  createdBy       User                  @relation("AccreditationSubmissionCreator", fields: [institutionId, createdById], references: [institutionId, id], onDelete: Restrict)
+  createdAt       DateTime              @default(now())
+  updatedAt       DateTime              @updatedAt
+
+  @@unique([institutionId, id])
+  @@unique([institutionId, reportType, reportingPeriod, title])
+  @@index([institutionId, status, reportType])
+  @@map("accreditation_submissions")
 }
 
 model HrRequisition {
