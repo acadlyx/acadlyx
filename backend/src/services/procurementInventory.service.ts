@@ -42,32 +42,34 @@ async function assertPurchaseBudget(tx:Prisma.TransactionClient,institutionId:st
   where:{institutionId,status:"ACTIVE",startDate:{lte:orderDate},endDate:{gte:orderDate}},
   include:{lines:true},
  });
- const byAccount=new Map<string,{allocated:Prisma.Decimal;reserve:Prisma.Decimal}>();
+ const byAccount=new Map<string,{allocated:Prisma.Decimal;reserve:Prisma.Decimal;startDate:Date;endDate:Date}>();
  for(const budget of budgets)for(const line of budget.lines){
-  const curr=byAccount.get(line.accountId)??{allocated:new Prisma.Decimal(0),reserve:new Prisma.Decimal(0)};
-  byAccount.set(line.accountId,{allocated:curr.allocated.plus(line.allocatedAmount),reserve:curr.reserve.plus(line.reserveAmount)});
+  const curr=byAccount.get(line.accountId);
+  if(curr)throw new AppError("Overlapping active budget allocations exist for the same account; resolve the budget setup before purchasing",409);
+  byAccount.set(line.accountId,{allocated:line.allocatedAmount,reserve:line.reserveAmount,startDate:budget.startDate,endDate:budget.endDate});
  }
  const totals=new Map<string,Prisma.Decimal>();
  for(const line of lines) totals.set(line.accountId,(totals.get(line.accountId)??new Prisma.Decimal(0)).plus(decimal(line.quantity).mul(line.unitCost)));
  for(const [accountId,requested] of totals){
   const budget=byAccount.get(accountId);
   if(!budget)throw new AppError("No active approved budget allocation exists for one or more purchase accounts",409);
-  const [actual,committed]=await Promise.all([
+  const [actual,openOrderLines]=await Promise.all([
    tx.accountingJournalLine.aggregate({
-    where:{institutionId,accountId,journalEntry:{status:"POSTED",entryDate:{gte:budgets[0]?.startDate??orderDate,lte:budgets[0]?.endDate??orderDate}}},
+    where:{institutionId,accountId,journalEntry:{status:"POSTED",entryDate:{gte:budget.startDate,lte:budget.endDate}}},
     _sum:{debit:true,credit:true},
    }),
-   tx.purchaseOrderLine.aggregate({
-    where:{institutionId,accountId,purchaseOrder:{status:{in:["APPROVED","ISSUED","PARTIALLY_RECEIVED","RECEIVED"]},orderDate:{gte:budgets[0]?.startDate??orderDate,lte:budgets[0]?.endDate??orderDate}}},
-    _sum:{lineTotal:true},
+   tx.purchaseOrderLine.findMany({
+    where:{institutionId,accountId,purchaseOrder:{status:{in:["APPROVED","ISSUED","PARTIALLY_RECEIVED"]},orderDate:{gte:budget.startDate,lte:budget.endDate}}},
+    select:{quantityOrdered:true,quantityReceived:true,unitCost:true},
    }),
   ]);
   const actualSpend=new Prisma.Decimal(actual._sum.debit??0).minus(actual._sum.credit??0);
-  const committedSpend=new Prisma.Decimal(committed._sum.lineTotal??0);
+  const committedSpend=openOrderLines.reduce((sum,line)=>sum.plus(line.quantityOrdered.minus(line.quantityReceived).mul(line.unitCost)),new Prisma.Decimal(0));
   const available=budget.allocated.minus(budget.reserve).minus(actualSpend).minus(committedSpend);
   if(requested.gt(available))throw new AppError("Purchase order exceeds available budget for account "+accountId,409);
  }
 }
+
 
 export async function listVendors(institutionId:string,filters:{search?:string;status?:string}={}) {
  return prisma.vendor.findMany({
