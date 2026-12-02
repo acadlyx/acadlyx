@@ -58,18 +58,48 @@ async function eligibleStudentIds(institutionId: string, driveId: string, status
       requiredSkills: true,
       academicRequirements: true,
       opportunityId: true,
+      season: {
+        select: {
+          id: true, status: true,
+          policyRevisions: {
+            where: { effectiveAt: { lte: new Date() } },
+            orderBy: { version: "desc" },
+            take: 1,
+            select: { policy: true, version: true },
+          },
+        },
+      },
     },
   });
   if (!drive || !["PUBLISHED", "APPLICATION_OPEN", "CLOSED", "CANCELLED"].includes(status)) return [];
 
+  const seasonRevision = drive.season?.policyRevisions[0] ?? null;
+  const seasonPolicy = seasonRevision?.policy && typeof seasonRevision.policy === "object" && !Array.isArray(seasonRevision.policy)
+    ? seasonRevision.policy as JsonObject
+    : {};
+  if (status === "APPLICATION_OPEN" && drive.season && !["REGISTRATION_OPEN", "ACTIVE"].includes(drive.season.status)) return [];
   const programIds = stringArray(drive.eligiblePrograms);
   const departmentIds = stringArray(drive.eligibleDepartments);
   const batchIds = stringArray(drive.eligibleBatches);
   const semesterIds = stringArray(drive.eligibleSemesters);
-  const skillIds = stringArray(drive.requiredSkills);
+  const skillIds = [...new Set([...stringArray(drive.requiredSkills), ...stringArray(seasonPolicy.requiredSkillIds)])];
   const rules = drive.academicRequirements && typeof drive.academicRequirements === "object" && !Array.isArray(drive.academicRequirements)
     ? drive.academicRequirements as JsonObject
     : {};
+  const minimumCgpa = [
+    drive.cgpaRequirement,
+    typeof seasonPolicy.minCgpa === "number" ? seasonPolicy.minCgpa : null,
+  ].filter((value): value is number => value != null).reduce((max, value) => Math.max(max, value), 0);
+  const hasCgpaRule = drive.cgpaRequirement != null || typeof seasonPolicy.minCgpa === "number";
+  const maximumBacklogs = [
+    drive.maxBacklogs,
+    typeof seasonPolicy.maxBacklogs === "number" ? seasonPolicy.maxBacklogs : null,
+  ].filter((value): value is number => value != null).reduce((min, value) => Math.min(min, value), Number.POSITIVE_INFINITY);
+  const hasBacklogRule = drive.maxBacklogs != null || typeof seasonPolicy.maxBacklogs === "number" || seasonPolicy.requireNoBacklogs === true;
+  const unsupportedAcademicRule = typeof seasonPolicy.min10thPercentage === "number" ||
+    typeof seasonPolicy.min12thPercentage === "number" ||
+    seasonPolicy.requirePlacementUndertaking === true;
+  if (unsupportedAcademicRule) return [];
   const users = await prisma.user.findMany({
     where: {
       institutionId,
@@ -107,13 +137,31 @@ async function eligibleStudentIds(institutionId: string, driveId: string, status
   // specific workflow; that workflow is intentionally not inferred here.
   let ids = users.filter((user) => {
     const academic = user.placementAcademicSnapshot;
-    if (drive.cgpaRequirement != null && (academic?.cgpa == null || academic.cgpa < drive.cgpaRequirement)) return false;
-    if (drive.maxBacklogs != null && (academic?.backlogCount == null || academic.backlogCount > drive.maxBacklogs)) return false;
+    if (hasCgpaRule && (academic?.cgpa == null || academic.cgpa < minimumCgpa)) return false;
+    if (hasBacklogRule && (academic?.backlogCount == null ||
+      academic.backlogCount > maximumBacklogs ||
+      (seasonPolicy.requireNoBacklogs === true && academic.backlogCount !== 0))) return false;
     if (typeof rules.academicStatus === "string" && academic?.academicStatus !== rules.academicStatus) return false;
-    if (rules.graduationEligible === true && academic?.graduationEligible !== true) return false;
+    if (typeof seasonPolicy.academicStatus === "string" && academic?.academicStatus !== seasonPolicy.academicStatus) return false;
+    if ((rules.graduationEligible === true || seasonPolicy.graduationEligible === true) && academic?.graduationEligible !== true) return false;
     if (skillIds.some((skillId) => !user.studentSkills.some((skill) => skill.skillId === skillId))) return false;
     return true;
   }).map((user) => user.id);
+
+  if (typeof seasonPolicy.maxActiveApplications === "number" &&
+      Number.isInteger(seasonPolicy.maxActiveApplications) && seasonPolicy.maxActiveApplications >= 0 && ids.length) {
+    const activeApplications = await prisma.application.groupBy({
+      by: ["studentId"],
+      where: {
+        institutionId,
+        studentId: { in: ids },
+        status: { in: ["APPLICATION_SUBMITTED", "SHORTLISTED", "TEST", "INTERVIEW", "SELECTED", "OFFERED", "ACCEPTED"] },
+      },
+      _count: { _all: true },
+    });
+    const counts = new Map(activeApplications.map((row) => [row.studentId, row._count._all]));
+    ids = ids.filter((id) => (counts.get(id) ?? 0) < seasonPolicy.maxActiveApplications as number);
+  }
 
   if (status === "APPLICATION_OPEN" && ids.length) {
     const existing = await prisma.application.findMany({
