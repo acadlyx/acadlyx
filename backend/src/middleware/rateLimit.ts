@@ -59,7 +59,8 @@ export const loginRateLimit = rateLimit({
   ...common,
   max: 10,
   skipSuccessfulRequests: true,
-  keyGenerator: (req) => identityRateLimitKey(req, req.body?.identifier),
+  keyGenerator: (req) =>
+    `${ipKeyGenerator(req.ip || "unknown")}:${identityDigest(req.body?.identifier)}`,
 });
 
 /** MFA attempts are isolated by challenge rather than shared across users. */
@@ -67,7 +68,8 @@ export const mfaRateLimit = rateLimit({
   ...common,
   max: 5,
   skipSuccessfulRequests: true,
-  keyGenerator: (req) => identityRateLimitKey(req, req.body?.challengeToken),
+  keyGenerator: (req) =>
+    `${ipKeyGenerator(req.ip || "unknown")}:${identityDigest(req.body?.challengeToken)}`,
 });
 
 /** Limits refresh-token probing and accidental retry loops. */
