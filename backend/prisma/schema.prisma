@@ -176,6 +176,10 @@ model Institution {
   regulatoryReportEvents RegulatoryReportEvent[]
   complianceRegisterItems ComplianceRegisterItem[]
   complianceRegisterEvents ComplianceRegisterEvent[]
+  communicationConsents CommunicationConsent[]
+  communicationConsentEvents CommunicationConsentEvent[]
+  communicationDeliveries CommunicationDelivery[]
+  communicationDeliveryEvents CommunicationDeliveryEvent[]
   hrRequisitions HrRequisition[]
   hrApplicants HrApplicant[]
   hrApplicantEvents HrApplicantEvent[]
@@ -406,6 +410,12 @@ model User {
   complianceItemsReviewed ComplianceRegisterItem[] @relation("ComplianceItemReviewer")
   complianceItemsApproved ComplianceRegisterItem[] @relation("ComplianceItemApprover")
   complianceEventsChanged ComplianceRegisterEvent[] @relation("ComplianceEventChanger")
+  communicationConsents CommunicationConsent[]
+  communicationConsentsChanged CommunicationConsent[] @relation("CommunicationConsentChanger")
+  communicationConsentEventsChanged CommunicationConsentEvent[] @relation("CommunicationConsentEventChanger")
+  communicationDeliveriesReceived CommunicationDelivery[] @relation("CommunicationDeliveryRecipient")
+  communicationDeliveriesCreated CommunicationDelivery[] @relation("CommunicationDeliveryCreator")
+  communicationDeliveryEventsChanged CommunicationDeliveryEvent[] @relation("CommunicationDeliveryEventChanger")
   hrRequisitionsCreated HrRequisition[] @relation("HrRequisitionCreatedBy")
   hrRequisitionsApproved HrRequisition[] @relation("HrRequisitionApprovedBy")
   hrApplicantEvents HrApplicantEvent[] @relation("HrApplicantEventChangedBy")
@@ -3435,6 +3445,106 @@ model ComplianceRegisterEvent {
   @@unique([institutionId, id])
   @@index([institutionId, itemId, createdAt])
   @@map("compliance_register_events")
+}
+
+model CommunicationConsent {
+  id            String      @id @default(uuid())
+  institutionId String
+  institution   Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  userId        String
+  user          User        @relation(fields: [institutionId, userId], references: [institutionId, id], onDelete: Cascade)
+  channel       String
+  purpose       String
+  status        String      @default("UNKNOWN")
+  source        String?
+  policyVersion String?
+  capturedAt    DateTime?
+  revokedAt     DateTime?
+  changedById   String
+  changedBy     User        @relation("CommunicationConsentChanger", fields: [institutionId, changedById], references: [institutionId, id], onDelete: Restrict)
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+  events        CommunicationConsentEvent[]
+
+  @@unique([institutionId, userId, channel, purpose])
+  @@unique([institutionId, id])
+  @@index([institutionId, userId, status])
+  @@index([institutionId, channel, purpose, status])
+  @@map("communication_consents")
+}
+
+model CommunicationConsentEvent {
+  id            String              @id @default(uuid())
+  institutionId String
+  institution   Institution         @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  consentId     String
+  consent       CommunicationConsent @relation(fields: [institutionId, consentId], references: [institutionId, id], onDelete: Cascade)
+  fromStatus    String?
+  toStatus      String
+  source        String?
+  changedById   String
+  changedBy     User                @relation("CommunicationConsentEventChanger", fields: [institutionId, changedById], references: [institutionId, id], onDelete: Restrict)
+  createdAt     DateTime            @default(now())
+
+  @@unique([institutionId, id])
+  @@index([institutionId, consentId, createdAt])
+  @@map("communication_consent_events")
+}
+
+model CommunicationDelivery {
+  id                 String      @id @default(uuid())
+  institutionId      String
+  institution        Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  userId             String
+  user               User        @relation("CommunicationDeliveryRecipient", fields: [institutionId, userId], references: [institutionId, id], onDelete: Cascade)
+  createdById        String
+  createdBy          User        @relation("CommunicationDeliveryCreator", fields: [institutionId, createdById], references: [institutionId, id], onDelete: Restrict)
+  channel            String
+  purpose            String
+  provider           String
+  providerMessageId  String?
+  recipientMasked    String
+  subject            String?
+  contentHash        String
+  status             String      @default("QUEUED")
+  errorCode          String?
+  errorSummary       String?
+  idempotencyKey     String?
+  requestedAt        DateTime    @default(now())
+  sentAt             DateTime?
+  deliveredAt        DateTime?
+  failedAt           DateTime?
+  createdAt          DateTime    @default(now())
+  updatedAt          DateTime    @updatedAt
+  events             CommunicationDeliveryEvent[]
+
+  @@unique([institutionId, id])
+  @@unique([provider, providerMessageId])
+  @@unique([institutionId, idempotencyKey])
+  @@index([institutionId, userId, createdAt])
+  @@index([institutionId, status, createdAt])
+  @@index([institutionId, channel, purpose, status])
+  @@map("communication_deliveries")
+}
+
+model CommunicationDeliveryEvent {
+  id               String               @id @default(uuid())
+  institutionId    String
+  institution      Institution          @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  deliveryId       String
+  delivery         CommunicationDelivery @relation(fields: [institutionId, deliveryId], references: [institutionId, id], onDelete: Cascade)
+  fromStatus       String?
+  toStatus         String
+  providerEventId  String?
+  note             String?
+  changedById      String?
+  changedBy        User?                @relation("CommunicationDeliveryEventChanger", fields: [institutionId, changedById], references: [institutionId, id], onDelete: Restrict)
+  createdAt        DateTime             @default(now())
+
+  @@unique([institutionId, id])
+  @@unique([providerEventId])
+  @@index([institutionId, deliveryId, createdAt])
+  @@map("communication_delivery_events")
 }
 
 model HrRequisition {
