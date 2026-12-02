@@ -184,6 +184,8 @@ model Institution {
   accountingJournalEntries AccountingJournalEntry[]
   accountingJournalLines AccountingJournalLine[]
   accountingJournalEvents AccountingJournalEvent[]
+  budgets InstitutionBudget[]
+  budgetEvents InstitutionBudgetEvent[]
   hrRequisitions HrRequisition[]
   hrApplicants HrApplicant[]
   hrApplicantEvents HrApplicantEvent[]
@@ -427,6 +429,11 @@ model User {
   accountingJournalsPosted AccountingJournalEntry[] @relation("AccountingJournalPoster")
   accountingJournalsReversed AccountingJournalEntry[] @relation("AccountingJournalReverser")
   accountingJournalEventsChanged AccountingJournalEvent[] @relation("AccountingJournalEventChanger")
+  budgetsCreated InstitutionBudget[] @relation("InstitutionBudgetCreator")
+  budgetsSubmitted InstitutionBudget[] @relation("InstitutionBudgetSubmitter")
+  budgetsApproved InstitutionBudget[] @relation("InstitutionBudgetApprover")
+  budgetsActivated InstitutionBudget[] @relation("InstitutionBudgetActivator")
+  budgetEventsChanged InstitutionBudgetEvent[] @relation("InstitutionBudgetEventChanger")
   hrRequisitionsCreated HrRequisition[] @relation("HrRequisitionCreatedBy")
   hrRequisitionsApproved HrRequisition[] @relation("HrRequisitionApprovedBy")
   hrApplicantEvents HrApplicantEvent[] @relation("HrApplicantEventChangedBy")
@@ -3660,6 +3667,76 @@ model AccountingJournalEvent {
   @@unique([institutionId, id])
   @@index([institutionId, journalEntryId, createdAt])
   @@map("accounting_journal_events")
+}
+
+model InstitutionBudget {
+  id             String      @id @default(uuid())
+  institutionId  String
+  institution    Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  fiscalYear     String
+  title          String
+  currency       String      @default("INR")
+  startDate      DateTime    @db.Date
+  endDate        DateTime    @db.Date
+  status         String      @default("DRAFT")
+  notes          String?
+  createdById    String
+  createdBy      User        @relation("InstitutionBudgetCreator", fields: [institutionId, createdById], references: [institutionId, id], onDelete: Restrict)
+  submittedById  String?
+  submittedBy    User?       @relation("InstitutionBudgetSubmitter", fields: [institutionId, submittedById], references: [institutionId, id], onDelete: Restrict)
+  submittedAt    DateTime?
+  approvedById   String?
+  approvedBy     User?       @relation("InstitutionBudgetApprover", fields: [institutionId, approvedById], references: [institutionId, id], onDelete: Restrict)
+  approvedAt     DateTime?
+  activatedById  String?
+  activatedBy    User?       @relation("InstitutionBudgetActivator", fields: [institutionId, activatedById], references: [institutionId, id], onDelete: Restrict)
+  activatedAt    DateTime?
+  lines          InstitutionBudgetLine[]
+  events         InstitutionBudgetEvent[]
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+
+  @@unique([institutionId, id])
+  @@unique([institutionId, fiscalYear])
+  @@index([institutionId, status, startDate, endDate])
+  @@map("institution_budgets")
+}
+
+model InstitutionBudgetLine {
+  id             String                @id @default(uuid())
+  institutionId  String
+  budgetId       String
+  budget         InstitutionBudget     @relation(fields: [institutionId, budgetId], references: [institutionId, id], onDelete: Cascade)
+  accountId      String
+  account        AccountingAccount     @relation(fields: [institutionId, accountId], references: [institutionId, id], onDelete: Restrict)
+  allocatedAmount Decimal               @db.Decimal(18, 2)
+  reserveAmount   Decimal               @default(0) @db.Decimal(18, 2)
+  notes          String?
+  createdAt      DateTime              @default(now())
+  updatedAt      DateTime              @updatedAt
+
+  @@unique([institutionId, id])
+  @@unique([institutionId, budgetId, accountId])
+  @@index([institutionId, accountId, budgetId])
+  @@map("institution_budget_lines")
+}
+
+model InstitutionBudgetEvent {
+  id            String          @id @default(uuid())
+  institutionId String
+  institution   Institution     @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  budgetId      String
+  budget        InstitutionBudget @relation(fields: [institutionId, budgetId], references: [institutionId, id], onDelete: Cascade)
+  fromStatus    String?
+  toStatus      String
+  changedById   String
+  changedBy     User            @relation("InstitutionBudgetEventChanger", fields: [institutionId, changedById], references: [institutionId, id], onDelete: Restrict)
+  note          String?
+  createdAt     DateTime        @default(now())
+
+  @@unique([institutionId, id])
+  @@index([institutionId, budgetId, createdAt])
+  @@map("institution_budget_events")
 }
 
 model HrRequisition {
