@@ -4723,7 +4723,7 @@ export async function listPlacementSeasons(
           department: { select: { id: true, name: true } },
         },
       },
-      _count: { select: { drives: true, policyRevisions: true } },
+      _count: { select: { drives: true, policyRevisions: true, registrations: true } },
     },
     orderBy: [{ updatedAt: "desc" }, { name: "asc" }],
     take: 100,
