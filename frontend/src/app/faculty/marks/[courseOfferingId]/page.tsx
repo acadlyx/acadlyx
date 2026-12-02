@@ -1,9 +1,11 @@
 "use client";
 
-import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { DashboardCard } from "@/components/dashboard/DashboardCard";
+import { DashboardShell } from "@/components/dashboard/DashboardShell";
+import { DashboardPageHeader } from "@/components/dashboard/DashboardPageHeader";
+import { ErrorState, LoadingState } from "@/components/ui/AcadlyxDesignSystem";
 import { AuthRequiredError, isAuthenticated } from "@/lib/auth";
 import { enterMarks, getCourseOfferingRoster, listMarksForOffering } from "@/lib/academicsApi";
 import { InternalMarkEntry } from "@/types/academics";
@@ -102,28 +104,30 @@ export default function FacultyMarksEntryPage() {
 
   if (state === "loading") {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-slate-50">
-        <p className="text-sm text-slate-400">Loading roster…</p>
-      </main>
+      <DashboardShell title="Enter Internal Marks" subtitle="Record and review internal assessment marks" allowedRoles={["FACULTY"]}>
+        <div className="acadlyx-content-standard space-y-5">
+          <DashboardPageHeader title="Enter Internal Marks" />
+          <LoadingState label="Loading course roster" />
+        </div>
+      </DashboardShell>
     );
   }
 
   if (state === "error") {
     return (
-      <main className="flex min-h-screen flex-col items-center justify-center gap-3 bg-slate-50 px-4 text-center">
-        <p className="text-sm font-medium text-red-600">Couldn&apos;t load roster</p>
-        <p className="text-sm text-slate-500">{errorMessage}</p>
-      </main>
+      <DashboardShell title="Enter Internal Marks" subtitle="Record and review internal assessment marks" allowedRoles={["FACULTY"]}>
+        <div className="acadlyx-content-standard space-y-5">
+          <DashboardPageHeader title="Enter Internal Marks" />
+          <ErrorState title="Course roster could not be loaded" description={errorMessage} />
+        </div>
+      </DashboardShell>
     );
   }
 
   return (
-    <main className="acadlyx-page-container">
-      <div className="acadlyx-workspace-content">
-        <Link href="/faculty" className="text-xs font-medium text-slate-500 hover:text-slate-800">
-          ← Back to dashboard
-        </Link>
-        <h1 className="mt-3 mb-6 text-2xl font-semibold text-slate-900">Enter Internal Marks</h1>
+    <DashboardShell title="Enter Internal Marks" subtitle="Record and review internal assessment marks" allowedRoles={["FACULTY"]}>
+      <div className="acadlyx-content-standard space-y-5">
+        <DashboardPageHeader title="Enter Internal Marks" breadcrumbs={[{ label: "Faculty dashboard", href: "/faculty" }, { label: "Internal marks" }]} />
 
         <DashboardCard className="mb-4">
           <div className="grid grid-cols-2 gap-3">
@@ -192,6 +196,6 @@ export default function FacultyMarksEntryPage() {
           )}
         </DashboardCard>
       </div>
-    </main>
+    </DashboardShell>
   );
 }
