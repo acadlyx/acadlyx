@@ -133,3 +133,15 @@ export function calculatePayroll(
     netAmount: money(grossAmount - employeeDeduction), taxableGross, items,
   };
 }
+
+
+export function canTransitionPayrollRun(from: string, to: string): boolean {
+  const transitions: Record<string, string[]> = {
+    DRAFT: ["APPROVED", "REJECTED"],
+    APPROVED: ["PAID"],
+    REJECTED: [],
+    PAID: [],
+    VOID: [],
+  };
+  return transitions[from]?.includes(to) ?? false;
+}
