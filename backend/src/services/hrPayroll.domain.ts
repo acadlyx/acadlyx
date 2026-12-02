@@ -46,6 +46,7 @@ function componentAmount(
   type: PayrollCalculationType, amount: number, percentage: number | null,
   basic: number, gross: number,
 ): number {
+  if (!Number.isFinite(amount) || amount < 0) throw new Error("Salary component amounts must be finite and nonnegative");
   if (type === "FIXED") return money(amount);
   if (percentage === null || !Number.isFinite(percentage) || percentage < 0 || percentage > 100) {
     throw new Error("Percentage-based salary components require a percentage between 0 and 100");
@@ -88,6 +89,21 @@ export function calculatePayroll(
 
   let employerContribution = 0;
   for (const rule of rules.filter((item) => item.isApplicable)) {
+    if (!Number.isFinite(rule.ratePercent) || rule.ratePercent < 0 || rule.ratePercent > 100) {
+      throw new Error("Statutory rule " + rule.code + " must have a percentage between 0 and 100");
+    }
+    if (rule.fixedAmount !== null && (!Number.isFinite(rule.fixedAmount) || rule.fixedAmount < 0)) {
+      throw new Error("Statutory fixed amounts must be finite and nonnegative");
+    }
+    if (rule.calculationCap !== null && (!Number.isFinite(rule.calculationCap) || rule.calculationCap < 0)) {
+      throw new Error("Statutory calculation caps must be finite and nonnegative");
+    }
+    if (rule.fixedAmount !== null && rule.ratePercent > 0) {
+      throw new Error("Statutory rules must use either a fixed amount or a percentage, not both");
+    }
+    if (rule.fixedAmount === null && rule.ratePercent === 0) {
+      throw new Error("Applicable statutory rules require a positive rate or a fixed amount");
+    }
     if (rule.verificationStatus !== "VERIFIED") {
       throw new Error("Applicable statutory rule " + rule.code + " must be verified before payroll generation");
     }
