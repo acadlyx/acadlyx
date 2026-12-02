@@ -1,4 +1,4 @@
-import {authedFetch} from "./auth";
+import {authedDownload,authedFetch} from "./auth";
 interface Envelope<T>{success:boolean;data:T}
 interface PageEnvelope<T>{success:boolean;data:T[];meta:{page:number;pageSize:number;total:number;totalPages:number}}
 export interface RegulatoryReport{
@@ -48,4 +48,8 @@ export async function listRegulatoryAttachments(reportId:string){
 }
 export async function getRegulatoryFile(fileId:string){
  return (await authedFetch<Envelope<{id:string;url:string;originalName:string}>>("/files/"+fileId)).data;
+}
+
+export async function downloadRegulatoryReportWorkbook(reportId:string) {
+ return authedDownload(root+"/"+reportId+"/export.xlsx");
 }
