@@ -1667,6 +1667,140 @@ export async function checkDriveEligibility(institutionId: string, actor: Authen
   };
 }
 
+export async function createPlacementEligibilityOverride(
+  institutionId: string,
+  actor: AuthenticatedUser,
+  driveId: string,
+  studentId: string,
+  reason: string,
+) {
+  assertInstitution(actor, institutionId);
+  await assertPlacementEntitlement(institutionId);
+  if (!isPlacementManager(actor) || !actor.permissions.includes("placements.manage")) {
+    throw new AppError("Placement eligibility override authority is required.", 403);
+  }
+  const cleanedReason = reason.trim();
+  if (cleanedReason.length < 10 || cleanedReason.length > 2000) {
+    throw new AppError("Provide a clear eligibility exception reason between 10 and 2,000 characters.", 422);
+  }
+  const evaluation = await checkDriveEligibility(institutionId, actor, driveId, studentId);
+  if (evaluation.eligible) {
+    throw new AppError("This student is already eligible; an override is not required.", 409);
+  }
+  const blockingFailures = evaluation.failedConditions.filter((item) => NON_OVERRIDEABLE_ELIGIBILITY_KEYS.has(item.key));
+  if (blockingFailures.length) {
+    throw new AppError(
+      "This decision includes a non-overridable condition: " + blockingFailures.map((item) => item.explanation || item.key).join(" "),
+      409,
+    );
+  }
+  if (!evaluation.failedConditions.length) {
+    throw new AppError("There are no failed academic or policy criteria to override.", 409);
+  }
+  try {
+    const override = await prisma.placementEligibilityOverride.create({
+      data: {
+        institutionId,
+        driveId,
+        studentId,
+        policyVersion: evaluation.policyVersion,
+        reason: cleanedReason,
+        createdById: actor.id,
+      },
+    });
+    await recordAuditLog({
+      institutionId, userId: actor.id, action: "placements.eligibility.override_created",
+      entityType: "PlacementEligibilityOverride", entityId: override.id,
+      metadata: {
+        driveId, studentId, policyVersion: evaluation.policyVersion,
+        failedCriteria: evaluation.failedConditions.map((item) => item.key),
+        reason: cleanedReason,
+      },
+    });
+    const updatedEvaluation = await checkDriveEligibility(institutionId, actor, driveId, studentId);
+    return { override, eligibility: updatedEvaluation };
+  } catch (error) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
+      throw new AppError("An active eligibility override already exists for this student and policy version.", 409);
+    }
+    throw error;
+  }
+}
+
+export async function revokePlacementEligibilityOverride(
+  institutionId: string,
+  actor: AuthenticatedUser,
+  overrideId: string,
+  reason: string,
+) {
+  assertInstitution(actor, institutionId);
+  await assertPlacementEntitlement(institutionId);
+  if (!isPlacementManager(actor) || !actor.permissions.includes("placements.manage")) {
+    throw new AppError("Placement eligibility override authority is required.", 403);
+  }
+  const cleanedReason = reason.trim();
+  if (cleanedReason.length < 10 || cleanedReason.length > 2000) {
+    throw new AppError("Provide a clear override revocation reason between 10 and 2,000 characters.", 422);
+  }
+  const existing = await prisma.placementEligibilityOverride.findFirst({
+    where: { id: overrideId, institutionId, revokedAt: null },
+    select: { id: true, driveId: true, studentId: true, policyVersion: true, reason: true },
+  });
+  if (!existing) throw new AppError("Active placement eligibility override not found.", 404);
+  await assertCanViewStudent(institutionId, actor, existing.studentId);
+  const revokedAt = new Date();
+  const changed = await prisma.placementEligibilityOverride.updateMany({
+    where: { id: overrideId, institutionId, revokedAt: null },
+    data: {
+      revokedAt,
+      revokedById: actor.id,
+      revocationReason: cleanedReason,
+    },
+  });
+  if (changed.count !== 1) throw new AppError("The eligibility override was changed by another reviewer. Refresh and try again.", 409);
+  await recordAuditLog({
+    institutionId, userId: actor.id, action: "placements.eligibility.override_revoked",
+    entityType: "PlacementEligibilityOverride", entityId: overrideId,
+    metadata: { driveId: existing.driveId, studentId: existing.studentId, policyVersion: existing.policyVersion, reason: cleanedReason },
+  });
+  const eligibility = await checkDriveEligibility(institutionId, actor, existing.driveId, existing.studentId);
+  return { id: overrideId, revokedAt: revokedAt.toISOString(), eligibility };
+}
+
+export async function listPlacementEligibilityDecisions(
+  institutionId: string,
+  actor: AuthenticatedUser,
+  driveId: string,
+  studentId: string,
+) {
+  assertInstitution(actor, institutionId);
+  await assertPlacementEntitlement(institutionId);
+  if (!actor.permissions.includes("placements.read")) {
+    throw new AppError("Placement eligibility history access is not permitted.", 403);
+  }
+  if (!(await prisma.placementDrive.findFirst({ where: { id: driveId, institutionId }, select: { id: true } }))) {
+    throw new AppError("Placement drive not found.", 404);
+  }
+  await assertCanViewStudent(institutionId, actor, studentId);
+  const [decisions, overrides] = await Promise.all([
+    prisma.placementEligibilityDecision.findMany({
+      where: { institutionId, driveId, studentId },
+      orderBy: [{ evaluatedAt: "desc" }],
+      take: 100,
+    }),
+    prisma.placementEligibilityOverride.findMany({
+      where: { institutionId, driveId, studentId },
+      include: {
+        createdBy: { select: { id: true, firstName: true, lastName: true } },
+        revokedBy: { select: { id: true, firstName: true, lastName: true } },
+      },
+      orderBy: [{ createdAt: "desc" }],
+      take: 50,
+    }),
+  ]);
+  return { decisions, overrides };
+}
+
 export async function applyToDrive(institutionId: string, actor: AuthenticatedUser, driveId: string) {
   assertInstitution(actor, institutionId);
   if (activeWorkspace(actor) !== "STUDENT" || !actor.permissions.includes("placements.apply")) {
