@@ -145,7 +145,7 @@ export const env: EnvConfig = {
   twilioSmsFrom: process.env.TWILIO_SMS_FROM,
   twilioWhatsAppFrom: process.env.TWILIO_WHATSAPP_FROM,
   communicationWebhookToken: process.env.COMMUNICATION_WEBHOOK_TOKEN,
-  communicationWebhookBaseUrl: process.env.COMMUNICATION_WEBHOOK_BASE_URL?.replace(/\\/+$/, ""),
+  communicationWebhookBaseUrl: process.env.COMMUNICATION_WEBHOOK_BASE_URL,
   frontendUrl: (process.env.FRONTEND_URL || corsOrigins[0] || "http://localhost:3000").replace(/\/+$/, ""),
 
   paymentProvider: (process.env.PAYMENT_PROVIDER || "manual").toLowerCase(),
