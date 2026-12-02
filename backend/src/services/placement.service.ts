@@ -4721,7 +4721,7 @@ async function validateSeasonBatches(institutionId: string, batchIds: string[]) 
 const PLACEMENT_SEASON_POLICY_KEYS = new Set([
   "minCgpa", "maxBacklogs", "requireNoBacklogs", "maxActiveApplications",
   "academicStatus", "graduationEligible", "requiredSkillIds",
-  "min10thPercentage", "min12thPercentage", "requirePlacementUndertaking",
+  "min10thPercentage", "min12thPercentage", "requirePlacementUndertaking", "allowStudentWithdrawal",
 ]);
 
 async function validatePlacementSeasonPolicy(
@@ -4751,7 +4751,7 @@ async function validatePlacementSeasonPolicy(
         (typeof value !== "number" || !Number.isFinite(value) || value < 0 || value > 100)) {
       throw new AppError(`${key} must be between 0 and 100.`, 422);
     }
-    if (["requireNoBacklogs", "graduationEligible", "requirePlacementUndertaking"].includes(key) && typeof value !== "boolean") {
+    if (["requireNoBacklogs", "graduationEligible", "requirePlacementUndertaking", "allowStudentWithdrawal"].includes(key) && typeof value !== "boolean") {
       throw new AppError(`${key} must be a boolean value.`, 422);
     }
     if (key === "academicStatus" && (typeof value !== "string" || !value.trim() || value.length > 80)) {
