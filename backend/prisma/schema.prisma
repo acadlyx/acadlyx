@@ -3702,6 +3702,8 @@ model PurchaseRequisitionLine {
   institutionId  String
   institution    Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
   requisitionId  String
+  requisition    PurchaseRequisition @relation(fields: [institutionId, requisitionId], references: [institutionId, id], onDelete: Cascade)
+  item           InventoryItem? @relation(fields: [institutionId, itemId], references: [institutionId, id], onDelete: Restrict)
   description    String
   itemId         String?
   quantity       Decimal     @db.Decimal(14,3)
@@ -3753,6 +3755,7 @@ model PurchaseOrderLine {
   purchaseOrderId   String
   purchaseOrder     PurchaseOrder @relation(fields: [institutionId, purchaseOrderId], references: [institutionId, id], onDelete: Cascade)
   itemId            String?
+  item              InventoryItem? @relation(fields: [institutionId, itemId], references: [institutionId, id], onDelete: Restrict)
   accountId         String?
   description       String
   quantityOrdered   Decimal     @db.Decimal(14,3)
@@ -3795,7 +3798,9 @@ model GoodsReceiptLine {
   purchaseOrderLineId String
   purchaseOrderLine PurchaseOrderLine @relation(fields: [institutionId, purchaseOrderLineId], references: [institutionId, id], onDelete: Restrict)
   itemId            String?
+  item              InventoryItem? @relation(fields: [institutionId, itemId], references: [institutionId, id], onDelete: Restrict)
   storeId           String?
+  store             InventoryStore? @relation(fields: [institutionId, storeId], references: [institutionId, id], onDelete: Restrict)
   quantityReceived  Decimal     @db.Decimal(14,3)
   unitCost          Decimal     @db.Decimal(16,2)
   createdAt         DateTime    @default(now())
@@ -3874,6 +3879,8 @@ model InventoryMovement {
   movementType   String
   quantity       Decimal     @db.Decimal(14,3)
   unitCost       Decimal?    @db.Decimal(16,2)
+  item           InventoryItem @relation(fields: [institutionId, itemId], references: [institutionId, id], onDelete: Restrict)
+  store          InventoryStore @relation(fields: [institutionId, storeId], references: [institutionId, id], onDelete: Restrict)
   referenceType  String?
   referenceId    String?
   note           String?
