@@ -1091,3 +1091,32 @@ a[href][class~="hover:bg-slate-900"]:hover,
     align-items: flex-start;
   }
 }
+
+
+/* Attendance reports print as records, without the interactive app chrome. */
+@media print {
+  .acadlyx-dashboard-sidebar,
+  .acadlyx-dashboard-header,
+  .acadlyx-attendance-workspace .attendance-controls,
+  .acadlyx-attendance-workspace .print\\:hidden {
+    display: none !important;
+  }
+
+  .acadlyx-dashboard-root,
+  .acadlyx-app-shell,
+  .acadlyx-dashboard-main,
+  .acadlyx-attendance-workspace {
+    background: #ffffff !important;
+    color: #111111 !important;
+    margin: 0 !important;
+    max-width: none !important;
+    padding: 0 !important;
+    overflow: visible !important;
+  }
+
+  .acadlyx-attendance-workspace .acadlyx-card,
+  .acadlyx-attendance-workspace section {
+    box-shadow: none !important;
+    break-inside: avoid;
+  }
+}
