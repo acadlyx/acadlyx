@@ -320,6 +320,13 @@ export const PERMISSIONS = [
   { key: "compliance.submit", module: "compliance", description: "Submit assigned compliance obligations and attest completion" },
   { key: "communication.read", module: "communications", description: "View consent records and communication delivery history" },
   { key: "communication.send", module: "communications", description: "Send consent-checked institutional communications" },
+  { key: "accounting.read", module: "accounting", description: "View the chart of accounts, posted journals and trial balance" },
+  { key: "accounting.accounts.manage", module: "accounting", description: "Create and maintain the institutional chart of accounts" },
+  { key: "accounting.journals.manage", module: "accounting", description: "Create and revise draft accounting journal entries" },
+  { key: "accounting.journals.submit", module: "accounting", description: "Submit balanced journal entries for approval" },
+  { key: "accounting.journals.approve", module: "accounting", description: "Approve submitted accounting journal entries" },
+  { key: "accounting.journals.post", module: "accounting", description: "Post approved journal entries to the general ledger" },
+  { key: "accounting.journals.reverse", module: "accounting", description: "Create controlled reversing journal entries" },
 
   { key: "leave.apply", module: "leave", description: "Apply for leave" },
   { key: "leave.read", module: "leave", description: "View leave requests within scope" },
@@ -750,6 +757,13 @@ export const ROLE_PERMISSIONS: Record<
     "compliance.submit",
     "communication.read",
     "communication.send",
+    "accounting.read",
+    "accounting.accounts.manage",
+    "accounting.journals.manage",
+    "accounting.journals.submit",
+    "accounting.journals.approve",
+    "accounting.journals.post",
+    "accounting.journals.reverse",
   ],
 
   CHAIRMAN: [
@@ -797,6 +811,7 @@ export const ROLE_PERMISSIONS: Record<
     "regulatory.read",
     "compliance.read",
     "communication.read",
+    "accounting.read",
   ],
 
   MANAGEMENT: [
@@ -836,6 +851,8 @@ export const ROLE_PERMISSIONS: Record<
     "regulatory.read",
     "compliance.read",
     "communication.read",
+    "accounting.read",
+    "accounting.journals.approve",
   ],
 
   DIRECTOR: [
@@ -905,6 +922,9 @@ export const ROLE_PERMISSIONS: Record<
     "compliance.submit",
     "communication.read",
     "communication.send",
+    "accounting.read",
+    "accounting.journals.approve",
+    "accounting.journals.reverse",
   ],
 
   DEAN: [
@@ -980,6 +1000,7 @@ export const ROLE_PERMISSIONS: Record<
     "compliance.review",
     "compliance.submit",
     "communication.read",
+    "accounting.read",
   ],
 
 
@@ -1071,6 +1092,7 @@ export const ROLE_PERMISSIONS: Record<
     "compliance.submit",
     "communication.read",
     "communication.send",
+    "accounting.read",
   ],
 
   HOD: [
@@ -1281,6 +1303,12 @@ export const ROLE_PERMISSIONS: Record<
     "hr.exit.settle",
     "hr.exit.pay",
     "compliance.read",
+    "accounting.read",
+    "accounting.accounts.manage",
+    "accounting.journals.manage",
+    "accounting.journals.submit",
+    "accounting.journals.post",
+    "accounting.journals.reverse",
   ],
 
   HR: [
