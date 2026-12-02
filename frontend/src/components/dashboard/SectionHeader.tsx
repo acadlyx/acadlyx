@@ -1,5 +1,4 @@
 import { ReactNode } from "react";
-import { PageHeader } from "@/components/ui/AcadlyxDesignSystem";
 
 interface SectionHeaderProps {
   title: string;
@@ -10,9 +9,9 @@ interface SectionHeaderProps {
 
 export function SectionHeader({ title, action }: SectionHeaderProps) {
   return (
-    <PageHeader
-      title={title}
-      actions={action}
-    />
+    <header className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-3">
+      <h2 className="text-lg font-semibold tracking-tight text-slate-950">{title}</h2>
+      {action ? <div className="shrink-0">{action}</div> : null}
+    </header>
   );
 }
