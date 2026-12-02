@@ -888,7 +888,7 @@ export async function listPlacementDrives(institutionId: string, actor: Authenti
 }
 
 export async function createPlacementDrive(institutionId: string, actor: AuthenticatedUser, input: {
-  companyId: string; title: string; openingId?: string; campusId?: string; applicationDeadline?: string; driveDate?: string;
+  companyId: string; title: string; seasonId?: string; openingId?: string; campusId?: string; applicationDeadline?: string; driveDate?: string;
   venue?: string; onlineLink?: string; cgpaRequirement?: number; maxBacklogs?: number; vacancies?: number;
   eligiblePrograms?: string[]; eligibleDepartments?: string[]; eligibleBatches?: string[]; eligibleSemesters?: string[]; requiredSkills?: string[];
   academicRequirements?: Record<string, unknown>;
@@ -904,6 +904,19 @@ export async function createPlacementDrive(institutionId: string, actor: Authent
     const campus = await prisma.campus.findFirst({ where: { id: input.campusId, institutionId, isActive: true }, select: { id: true } });
     if (!campus) throw new AppError("Campus must belong to this institution and be active.", 422);
   }
+  let seasonBatchIds: string[] = [];
+  if (input.seasonId) {
+    const season = await prisma.placementSeason.findFirst({
+      where: { id: input.seasonId, institutionId, status: { in: ["REGISTRATION_OPEN", "ACTIVE"] } },
+      include: { batchLinks: { select: { batchId: true } } },
+    });
+    if (!season) throw new AppError("Select an open placement season belonging to this institution.", 422);
+    seasonBatchIds = season.batchLinks.map((link) => link.batchId);
+    if (input.eligibleBatches?.some((batchId) => !seasonBatchIds.includes(batchId))) {
+      throw new AppError("Drive eligibility batches must be part of the selected placement season cohort.", 422);
+    }
+  }
+  const effectiveEligibleBatches = input.eligibleBatches ?? (seasonBatchIds.length ? seasonBatchIds : undefined);
   if (activeWorkspace(actor) === "DIRECTOR") {
     const assignedCampusIds = await getDirectorCampusIds(institutionId, actor.id);
     if (!input.campusId || !assignedCampusIds.includes(input.campusId)) {
@@ -919,13 +932,13 @@ export async function createPlacementDrive(institutionId: string, actor: Authent
   const [programs, departments, batches, semesters, skills] = await Promise.all([
     input.eligiblePrograms?.length ? prisma.program.findMany({ where: { institutionId, id: { in: input.eligiblePrograms }, isActive: true }, select: { id: true } }) : [],
     input.eligibleDepartments?.length ? prisma.department.findMany({ where: { institutionId, id: { in: input.eligibleDepartments }, isActive: true }, select: { id: true } }) : [],
-    input.eligibleBatches?.length ? prisma.batch.findMany({ where: { institutionId, id: { in: input.eligibleBatches }, isActive: true }, select: { id: true } }) : [],
+    effectiveEligibleBatches?.length ? prisma.batch.findMany({ where: { institutionId, id: { in: effectiveEligibleBatches }, isActive: true }, select: { id: true } }) : [],
     input.eligibleSemesters?.length ? prisma.semester.findMany({ where: { institutionId, id: { in: input.eligibleSemesters }, isActive: true }, select: { id: true } }) : [],
     input.requiredSkills?.length ? prisma.skill.findMany({ where: { institutionId, id: { in: input.requiredSkills }, isActive: true }, select: { id: true } }) : [],
   ]);
   if (programs.length !== (input.eligiblePrograms?.length ?? 0)
     || departments.length !== (input.eligibleDepartments?.length ?? 0)
-    || batches.length !== (input.eligibleBatches?.length ?? 0)
+    || batches.length !== (effectiveEligibleBatches?.length ?? 0)
     || semesters.length !== (input.eligibleSemesters?.length ?? 0)
     || skills.length !== (input.requiredSkills?.length ?? 0)) {
     throw new AppError("Eligibility criteria must reference active records in this institution.", 422);
@@ -945,6 +958,7 @@ export async function createPlacementDrive(institutionId: string, actor: Authent
       data: {
         institutionId,
         companyId: input.companyId,
+        seasonId: input.seasonId ?? null,
         title: input.title.trim(),
         opportunityId: opportunity.id,
         openingId: input.openingId || null,
@@ -958,7 +972,7 @@ export async function createPlacementDrive(institutionId: string, actor: Authent
         vacancies: input.vacancies,
         eligiblePrograms: input.eligiblePrograms ?? undefined,
         eligibleDepartments: input.eligibleDepartments ?? undefined,
-        eligibleBatches: input.eligibleBatches ?? undefined,
+        eligibleBatches: effectiveEligibleBatches ?? undefined,
         eligibleSemesters: input.eligibleSemesters ?? undefined,
         requiredSkills: input.requiredSkills ?? undefined,
         academicRequirements: input.academicRequirements ? input.academicRequirements as unknown as Prisma.InputJsonValue : undefined,
@@ -977,7 +991,7 @@ export async function createPlacementDrive(institutionId: string, actor: Authent
 
 
 export async function updatePlacementDrive(institutionId: string, actor: AuthenticatedUser, id: string, input: {
-  companyId?: string; title?: string; openingId?: string | null; campusId?: string | null;
+  companyId?: string; title?: string; seasonId?: string | null; openingId?: string | null; campusId?: string | null;
   applicationDeadline?: string | null; driveDate?: string | null; venue?: string | null; onlineLink?: string | null;
   cgpaRequirement?: number | null; maxBacklogs?: number | null; vacancies?: number | null;
   eligiblePrograms?: string[]; eligibleDepartments?: string[]; eligibleBatches?: string[];
@@ -990,6 +1004,22 @@ export async function updatePlacementDrive(institutionId: string, actor: Authent
   const companyId = input.companyId ?? current.companyId;
   const company = await prisma.placementCompany.findFirst({ where: { id: companyId, institutionId }, select: { id: true, name: true } });
   if (!company) throw new AppError("Company must belong to this institution.", 422);
+  const seasonId = input.seasonId === undefined ? current.seasonId : input.seasonId;
+  let seasonBatchIds: string[] | null = null;
+  if (seasonId) {
+    const season = await prisma.placementSeason.findFirst({
+      where: { id: seasonId, institutionId, status: { in: ["REGISTRATION_OPEN", "ACTIVE"] } },
+      include: { batchLinks: { select: { batchId: true } } },
+    });
+    if (!season) throw new AppError("Select an open placement season belonging to this institution.", 422);
+    seasonBatchIds = season.batchLinks.map((link) => link.batchId);
+    const requestedBatches = input.eligibleBatches ?? (input.seasonId !== undefined
+      ? seasonBatchIds
+      : (Array.isArray(current.eligibleBatches) ? current.eligibleBatches.filter((value): value is string => typeof value === "string") : []));
+    if (requestedBatches.some((batchId) => !seasonBatchIds.includes(batchId))) {
+      throw new AppError("Drive eligibility batches must be part of the selected placement season cohort.", 422);
+    }
+  }
   const openingId = input.openingId === undefined ? current.openingId : input.openingId;
   if (openingId && !(await prisma.placementOpening.findFirst({ where: { id: openingId, institutionId, companyId }, select: { id: true } }))) {
     throw new AppError("Opening must belong to the selected company and institution.", 422);
@@ -1033,6 +1063,7 @@ export async function updatePlacementDrive(institutionId: string, actor: Authent
       where: { id },
       data: {
         companyId: input.companyId,
+        seasonId: input.seasonId === undefined ? undefined : seasonId,
         title: input.title?.trim(),
         openingId: input.openingId === undefined ? undefined : openingId,
         campusId: input.campusId === undefined ? undefined : campusId,
@@ -1056,7 +1087,7 @@ export async function updatePlacementDrive(institutionId: string, actor: Authent
     const notificationRelevantFields = [
       "companyId", "title", "openingId", "campusId", "applicationDeadline", "driveDate",
       "venue", "onlineLink", "cgpaRequirement", "maxBacklogs", "vacancies",
-      "eligiblePrograms", "eligibleDepartments", "eligibleBatches", "eligibleSemesters",
+      "seasonId", "eligiblePrograms", "eligibleDepartments", "eligibleBatches", "eligibleSemesters",
       "requiredSkills", "academicRequirements",
     ];
     if (drive.status !== "DRAFT" && Object.keys(input).some((field) => notificationRelevantFields.includes(field))) {
