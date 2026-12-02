@@ -3149,7 +3149,46 @@ export async function listPlacementCriteriaOptions(institutionId: string, actor:
     },
     select: { id: true, name: true, semesterId: true }, orderBy: [{ semesterId: "asc" }, { name: "asc" }],
   });
-  return { campuses, departments, programs, batches, semesters, sections, academicYears, skills };
+  const staffCandidates = await prisma.user.findMany({
+    where: {
+      institutionId, isActive: true,
+      userRoles: { some: { role: { name: { in: ["PLACEMENT", "INSTITUTION_ADMIN", "FACULTY", "HOD", "DEAN", "DIRECTOR"] } } } },
+    },
+    select: {
+      id: true, firstName: true, lastName: true, email: true,
+      userRoles: { select: { role: { select: { name: true } } } },
+      employeeProfile: {
+        select: { departmentId: true, department: { select: { campusId: true } } },
+      },
+      departmentAccesses: { select: { departmentId: true } },
+      campusAccesses: { where: { scope: "DIRECTOR" }, select: { campusId: true } },
+    },
+    orderBy: [{ firstName: "asc" }, { lastName: "asc" }],
+    take: 500,
+  });
+  const placementStaff = staffCandidates.filter((user) => {
+    const roles = user.userRoles.map((binding) => binding.role.name);
+    if (roles.includes("PLACEMENT") || roles.includes("INSTITUTION_ADMIN")) return true;
+    const departmentIdsForUser = [
+      ...user.departmentAccesses.map((item) => item.departmentId),
+      ...(user.employeeProfile?.departmentId ? [user.employeeProfile.departmentId] : []),
+    ];
+    const campusIdsForUser = user.campusAccesses.map((item) => item.campusId);
+    if (departmentScope && !departmentIdsForUser.some((id) => assignedDepartmentIds.includes(id))) return false;
+    if (directorScope) {
+      const campusId = user.employeeProfile?.department?.campusId;
+      if (!campusIdsForUser.some((id) => assignedCampusIds.includes(id)) &&
+          !(campusId && assignedCampusIds.includes(campusId))) return false;
+    }
+    return true;
+  }).map((user) => ({
+    id: user.id,
+    firstName: user.firstName,
+    lastName: user.lastName,
+    email: user.email,
+    roles: [...new Set(user.userRoles.map((binding) => binding.role.name))],
+  }));
+  return { campuses, departments, programs, batches, semesters, sections, academicYears, skills, placementStaff };
 }
 
 export async function updatePlacementInterview(
