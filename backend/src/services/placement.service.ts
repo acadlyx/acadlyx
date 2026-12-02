@@ -4254,7 +4254,13 @@ export async function updatePlacementSeason(
   }))) throw new AppError("Academic year must belong to this institution.", 422);
   const tpoUserId = input.tpoUserId === undefined ? undefined : await validateSeasonTpo(institutionId, input.tpoUserId);
   const batchIds = input.batchIds === undefined ? undefined : await validateSeasonBatches(institutionId, input.batchIds);
-  const dates = validatePlacementSeasonDates(input);
+  const dates = validatePlacementSeasonDates({
+    startsAt: input.startsAt === undefined ? season.startsAt?.toISOString() ?? null : input.startsAt,
+    endsAt: input.endsAt === undefined ? season.endsAt?.toISOString() ?? null : input.endsAt,
+    registrationOpensAt: input.registrationOpensAt === undefined ? season.registrationOpensAt?.toISOString() ?? null : input.registrationOpensAt,
+    registrationDeadline: input.registrationDeadline === undefined ? season.registrationDeadline?.toISOString() ?? null : input.registrationDeadline,
+    applicationDeadline: input.applicationDeadline === undefined ? season.applicationDeadline?.toISOString() ?? null : input.applicationDeadline,
+  });
   try {
     const updated = await prisma.$transaction(async (tx) => {
       if (batchIds) {
@@ -4311,10 +4317,14 @@ export async function transitionPlacementSeason(
     throw new AppError(`Invalid placement season transition: ${season.status} -> ${next}`, 409);
   }
   if (next === "REGISTRATION_OPEN") {
+    const now = new Date();
     if (!season.tpoUserId) throw new AppError("Assign a TPO before opening season registration.", 422);
     if (!season.batchLinks.length) throw new AppError("Assign at least one eligible batch before opening season registration.", 422);
     if (!season.registrationDeadline) throw new AppError("Set a registration deadline before opening season registration.", 422);
-    if (season.registrationDeadline < new Date()) throw new AppError("Registration deadline must be in the future when opening registration.", 422);
+    if (season.registrationDeadline < now) throw new AppError("Registration deadline must be in the future when opening registration.", 422);
+    if (season.registrationOpensAt && season.registrationOpensAt > now) {
+      throw new AppError("The configured registration opening date has not arrived yet.", 409);
+    }
   }
   if (next === "ACTIVE" && season.registrationDeadline && season.registrationDeadline > new Date()) {
     throw new AppError("Close the registration window before activating the placement season.", 409);
@@ -4361,6 +4371,9 @@ export async function assignPlacementSeasonCoordinator(
   const coordinatorRoles = user.userRoles.map((binding) => binding.role.name);
   if (input.role === "DEPARTMENT_COORDINATOR" && !input.departmentId) {
     throw new AppError("Select a department for a department coordinator.", 422);
+  }
+  if (input.role === "CAMPUS_COORDINATOR" && !input.campusId) {
+    throw new AppError("Select a campus for a campus coordinator.", 422);
   }
   if (input.role === "DEPARTMENT_COORDINATOR" && input.departmentId && !coordinatorRoles.includes("PLACEMENT")) {
     const assignedDepartments = coordinatorRoles.includes("HOD") || coordinatorRoles.includes("DEAN")
