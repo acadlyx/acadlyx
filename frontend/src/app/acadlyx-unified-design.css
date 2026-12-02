@@ -154,6 +154,14 @@
   padding: 0 0 18px;
 }
 
+.acadlyx-route-header-main {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+}
+
 .acadlyx-page-title,
 .acadlyx-route-title {
   margin: 0;
@@ -452,6 +460,10 @@
   .acadlyx-page-title,
   .acadlyx-route-title {
     font-size: 25px;
+  }
+
+  .acadlyx-route-header-main {
+    align-items: flex-start;
   }
 
   .acadlyx-page-actions,

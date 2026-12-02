@@ -9,6 +9,7 @@ import {
 import { DashboardCard } from "@/components/dashboard/DashboardCard";
 import { ProgressCard } from "@/components/dashboard/ProgressCard";
 import { DashboardShell } from "@/components/dashboard/DashboardShell";
+import { DashboardPageHeader } from "@/components/dashboard/DashboardPageHeader";
 
 import {
   AuthRequiredError,
@@ -109,16 +110,8 @@ export default function StudentAttendancePage() {
         "STUDENT",
       ]}
     >
-      <div className="space-y-6">
-        <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-          
-
-          <h1 className="mt-2 text-3xl font-bold tracking-tight text-slate-950">
-            My attendance
-          </h1>
-
-          
-        </section>
+      <div className="acadlyx-content-standard space-y-6">
+        <DashboardPageHeader title="Attendance" breadcrumbs={[{ label: "Student dashboard", href: "/student" }, { label: "Attendance" }]} />
 
         {error && (
           <div className="rounded-2xl border border-red-200 bg-white p-5">
@@ -133,7 +126,7 @@ export default function StudentAttendancePage() {
             <button
               type="button"
               onClick={load}
-              className="mt-4 rounded-xl bg-blue-600 px-4 py-2 text-sm font-bold text-white hover:bg-blue-700"
+              className="mt-4 acadlyx-button acadlyx-button-primary"
             >
               Try again
             </button>

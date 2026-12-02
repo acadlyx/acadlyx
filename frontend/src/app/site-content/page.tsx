@@ -2,6 +2,7 @@
 
 import { ChangeEvent, useEffect, useState } from "react";
 import { DashboardShell } from "@/components/dashboard/DashboardShell";
+import { DashboardPageHeader } from "@/components/dashboard/DashboardPageHeader";
 import { authedFetch } from "@/lib/auth";
 
 type Feature = { eyebrow: string; title: string; text: string };
@@ -325,31 +326,16 @@ export default function SiteContentPage() {
       subtitle="Manage the public ACADLYX homepage and product information"
       allowedRoles={["SUPER_ADMIN", "CMS"]}
     >
-      <div className="mx-auto max-w-7xl space-y-8 pb-10">
-        <header className="flex flex-col gap-4 border-b border-slate-200 pb-5 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <h1 className="text-2xl font-semibold text-slate-950">
-              Public website content
-            </h1>
-            <p className="mt-2 text-sm text-slate-600">
-              Edit the published homepage and the information page reached from
-              “Learn More About ACADLYX”.
-            </p>
-            {message ? (
-              <p className="mt-3 text-sm font-medium text-slate-700" role="status">
-                {message}
-              </p>
-            ) : null}
-          </div>
-          <button
-            type="button"
-            onClick={save}
-            disabled={busy}
-            className="min-h-11 border border-slate-900 bg-slate-900 px-5 py-2.5 text-sm font-semibold text-white disabled:opacity-50"
-          >
-            {busy ? "Publishing…" : "Save & publish"}
-          </button>
-        </header>
+      <div className="acadlyx-content-standard space-y-8 pb-10">
+        <DashboardPageHeader
+          title="Website CMS"
+          actions={(
+            <button type="button" onClick={save} disabled={busy} className="acadlyx-button acadlyx-button-primary">
+              {busy ? "Publishing…" : "Save & publish"}
+            </button>
+          )}
+        />
+        {message ? <p className="border-b border-slate-200 pb-3 text-sm text-slate-600" role="status">{message}</p> : null}
 
         <section className="grid gap-x-8 gap-y-8 lg:grid-cols-2">
           <div className="space-y-5">

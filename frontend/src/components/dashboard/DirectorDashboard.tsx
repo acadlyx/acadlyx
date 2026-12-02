@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { DashboardShell } from "./DashboardShell";
+import { DashboardPageHeader } from "@/components/dashboard/DashboardPageHeader";
 import { AuthRequiredError } from "@/lib/auth";
 import { getErpWorkspaceSummary } from "@/lib/erpApi";
 
@@ -49,8 +50,9 @@ export function DirectorDashboard() {
 
   const stats = data?.stats;
   return (
-    <DashboardShell title="Director Workspace" subtitle="Campus operations, academic performance and authorized decisions" allowedRoles={["DIRECTOR"]}>
-      <main className="mx-auto w-full max-w-7xl space-y-6">
+    <DashboardShell title="Director Dashboard" subtitle="Campus operations, academic performance and authorized decisions" allowedRoles={["DIRECTOR"]}>
+      <div className="acadlyx-content-standard space-y-6">
+        <DashboardPageHeader title="Director Dashboard" />
         {unavailable && (
           <section role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-slate-800">
             <span>{scopeMissing ? "No campus is assigned to this Director account. Ask Institution Admin to open Admin → People → Edit user, assign one or more active campuses, and save. Metrics remain unavailable until that scope exists." : "Campus metrics are temporarily unavailable. No values are being reported as zero."}</span>
@@ -67,7 +69,7 @@ export function DirectorDashboard() {
             </article>;
           })}
         </section>
-      </main>
+      </div>
     </DashboardShell>
   );
 }

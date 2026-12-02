@@ -1,9 +1,10 @@
 "use client";
 
-import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 
 import { DashboardShell } from "@/components/dashboard/DashboardShell";
+import { DashboardPageHeader } from "@/components/dashboard/DashboardPageHeader";
+import { EmptyState, ErrorState, LoadingState } from "@/components/ui/AcadlyxDesignSystem";
 import { AuthRequiredError } from "@/lib/auth";
 import {
   getMyDocuments,
@@ -43,52 +44,36 @@ export default function StudentDocumentsPage() {
       subtitle="Your institution documents and academic records"
       allowedRoles={["STUDENT"]}
     >
-      <main className="mx-auto w-full max-w-5xl space-y-6">
-        <div className="flex items-center justify-between gap-3">
-          <Link
-            href="/student"
-            className="text-sm font-bold text-slate-600 hover:text-slate-900"
-          >
-            ← Back to dashboard
-          </Link>
-          <button
-            type="button"
-            onClick={() => void load()}
-            disabled={loading}
-            className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
-          >
-            Refresh
-          </button>
-        </div>
-
-        {error ? (
-          <section role="alert" className="rounded-2xl border border-red-200 bg-red-50 p-5">
-            <p className="font-bold text-red-900">Documents could not be loaded</p>
-            <p className="mt-1 text-sm text-red-700">{error}</p>
+      <div className="acadlyx-content-standard space-y-5">
+        <DashboardPageHeader
+          title="Documents"
+          breadcrumbs={[{ label: "Student dashboard", href: "/student" }, { label: "Documents" }]}
+          actions={(
             <button
               type="button"
               onClick={() => void load()}
-              className="mt-4 rounded-xl bg-red-700 px-4 py-2 text-sm font-bold text-white hover:bg-red-800"
+              disabled={loading}
+              className="acadlyx-button acadlyx-button-secondary"
             >
-              Try again
+              Refresh
             </button>
-          </section>
+          )}
+        />
+
+        {error ? (
+          <ErrorState
+            title="Documents could not be loaded"
+            description={error}
+            action={(
+              <button type="button" onClick={() => void load()} className="acadlyx-button acadlyx-button-primary">
+                Try again
+              </button>
+            )}
+          />
         ) : loading ? (
-          <div className="space-y-3">
-            {Array.from({ length: 4 }).map((_, index) => (
-              <div
-                key={index}
-                className="h-20 animate-pulse rounded-2xl bg-white ring-1 ring-slate-200"
-              />
-            ))}
-          </div>
+          <LoadingState label="Loading documents" />
         ) : documents.length === 0 ? (
-          <section className="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center">
-            <p className="font-bold text-slate-900">No documents available</p>
-            <p className="mt-1 text-sm text-slate-500">
-              Documents published for your account will appear here.
-            </p>
-          </section>
+          <EmptyState title="No documents available" description="Documents published for your account will appear here." />
         ) : (
           <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
             <div className="divide-y divide-slate-100">
@@ -121,7 +106,7 @@ export default function StudentDocumentsPage() {
             </div>
           </section>
         )}
-      </main>
+      </div>
     </DashboardShell>
   );
 }

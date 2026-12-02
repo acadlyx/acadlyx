@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { AuthRequiredError, authedFetch, HttpRequestError } from "@/lib/auth";
 import { PlacementTeamShell } from "@/components/placement/PlacementTeamShell";
 import DataExportActions from "@/components/dashboard/DataExportActions";
+import { DashboardPageHeader } from "@/components/dashboard/DashboardPageHeader";
 
 type Metrics = {
   companies?: number; drives?: number; openDrives?: number; applications?: number; offers?: number;
@@ -247,17 +248,15 @@ export default function PlacementTeamWorkspace() {
   return (
     <PlacementTeamShell>
       <div className="acadlyx-content-standard space-y-6">
-        <section className="rounded-3xl border bg-white p-6 shadow-sm">
-          <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-            <div>
-                            <h1 className="mt-2 text-3xl font-black text-slate-950">Placement Command Center</h1>
-            </div>
+        <DashboardPageHeader
+          title="Placement Command Center"
+          actions={(
             <div className="flex flex-wrap gap-2">
               <DataExportActions type={["placement-companies", "placement-drives", "placement-openings", "placement-applications", "placement-offers"]} compact />
-              <button type="button" onClick={() => void load()} disabled={loading} className="rounded-xl border px-4 py-2 text-sm font-bold disabled:opacity-50">{loading ? "Refreshing…" : "Refresh workspace"}</button>
+              <button type="button" onClick={() => void load()} disabled={loading} className="acadlyx-button acadlyx-button-secondary">{loading ? "Refreshing…" : "Refresh workspace"}</button>
             </div>
-          </div>
-        </section>
+          )}
+        />
 
         {error && <div role="alert" className="rounded-2xl border border-red-200 bg-red-50 p-4 text-sm font-semibold text-red-700">{error}</div>}
 

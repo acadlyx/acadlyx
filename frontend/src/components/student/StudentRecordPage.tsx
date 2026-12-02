@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 
 import { DashboardShell } from "@/components/dashboard/DashboardShell";
+import { DashboardPageHeader } from "@/components/dashboard/DashboardPageHeader";
 import {
   AuthRequiredError,
 } from "@/lib/auth";
@@ -96,7 +97,11 @@ export function StudentRecordPage({
       subtitle="Student workspace"
       allowedRoles={["STUDENT"]}
     >
-      <main className="mx-auto w-full max-w-5xl space-y-5">
+      <div className="acadlyx-content-standard space-y-5">
+        <DashboardPageHeader
+          title={VIEW_TITLES[view]}
+          breadcrumbs={[{ label: "Student dashboard", href: "/student" }, { label: VIEW_TITLES[view] }]}
+        />
         {loading ? (
           <div
             className="space-y-4"
@@ -137,7 +142,7 @@ export function StudentRecordPage({
             data={data}
           />
         ) : null}
-      </main>
+      </div>
     </DashboardShell>
   );
 }
@@ -163,14 +168,10 @@ function Content({
         <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
           <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
             <div>
-              <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-slate-400">
-                Student profile
-              </p>
-
-              <h1 className="mt-2 text-2xl font-bold tracking-tight text-slate-950">
+              <h2 className="text-lg font-semibold text-slate-950">
                 {data.student.firstName}{" "}
                 {data.student.lastName}
-              </h1>
+              </h2>
 
               <p className="mt-1 text-sm text-slate-500">
                 {data.student.email}
@@ -427,7 +428,7 @@ function List({
   return (
     <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
       <header className="border-b border-slate-100 px-5 py-4">
-        <h1 className="font-semibold text-slate-950">
+        <h2 className="font-semibold text-slate-950">
           {title}
         </h1>
       </header>

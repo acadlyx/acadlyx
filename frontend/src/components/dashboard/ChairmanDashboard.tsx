@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { DashboardShell } from "./DashboardShell";
+import { DashboardPageHeader } from "@/components/dashboard/DashboardPageHeader";
 import { AuthRequiredError } from "@/lib/auth";
 import { getErpWorkspaceSummary } from "@/lib/erpApi";
 
@@ -46,8 +47,9 @@ export function ChairmanDashboard() {
 
   const stats = data?.stats;
   return (
-    <DashboardShell title="Chairman Command Center" subtitle="Executive oversight, institutional intelligence and strategic decisions" allowedRoles={["CHAIRMAN"]}>
-      <main className="mx-auto w-full max-w-7xl space-y-6">
+    <DashboardShell title="Chairman Dashboard" subtitle="Executive oversight, institutional intelligence and strategic decisions" allowedRoles={["CHAIRMAN"]}>
+      <div className="acadlyx-content-standard space-y-6">
+        <DashboardPageHeader title="Chairman Dashboard" />
         {unavailable && (
           <section role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-slate-800">
             <span>Institutional metrics are temporarily unavailable. No values are being reported as zero.</span>
@@ -69,7 +71,7 @@ export function ChairmanDashboard() {
             </article>;
           })}
         </section>
-      </main>
+      </div>
     </DashboardShell>
   );
 }

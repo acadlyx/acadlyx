@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AuthRequiredError, authedFetch, HttpRequestError } from "@/lib/auth";
 import { DashboardShell } from "@/components/dashboard/DashboardShell";
+import { DashboardPageHeader } from "@/components/dashboard/DashboardPageHeader";
 
 type Drive = { id: string; title: string; status: string; applicationDeadline: string | null; company: { id: string; name: string; logoUrl: string | null }; eligibility?: { eligible: boolean; reasons: string[] } };
 type Opportunity = { id: string; title: string; organization: string; description: string | null; deadline: string | null; isActive: boolean; targetRole?: { id: string; name: string } | null };
@@ -132,7 +133,16 @@ export default function StudentPlacementsPage() {
 
   return (
     <DashboardShell title="My Placement" subtitle="Your placement profile, eligible drives, applications, interviews and offers." allowedRoles={["STUDENT"]}>
-      <div className="mx-auto max-w-7xl space-y-6">
+      <div className="acadlyx-content-standard space-y-6">
+        <DashboardPageHeader
+          title="My Placement"
+          breadcrumbs={[{ label: "Student dashboard", href: "/student" }, { label: "Placement" }]}
+          actions={(
+            <button type="button" onClick={() => void load()} disabled={loading} className="acadlyx-button acadlyx-button-secondary">
+              Refresh
+            </button>
+          )}
+        />
         {error && <div className="rounded-2xl border border-red-200 bg-red-50 p-4 text-sm font-semibold text-red-700">{error}</div>}
 
         <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -150,9 +160,8 @@ export default function StudentPlacementsPage() {
         </section>
 
         <section className="rounded-3xl border bg-white p-6">
-          <div className="flex flex-wrap items-end justify-between gap-3">
-            <div><p className="text-xs font-black uppercase tracking-[.18em] text-emerald-700">Career profile</p><h2 className="mt-1 text-2xl font-black text-slate-950">Be application-ready</h2></div>
-            <button onClick={() => void load()} disabled={loading} className="rounded-xl border px-4 py-2 text-sm font-bold">Refresh</button>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="text-lg font-semibold text-slate-950">Profile readiness</h2>
           </div>
           <p className="mt-3 max-w-3xl text-sm leading-6 text-slate-600">Maintain skills, certifications, projects, resume and approved professional links. Academic enrollment and eligibility remain authoritative institutional records.</p><a href="/student/placements/profile" className="mt-4 inline-flex rounded-xl bg-slate-950 px-4 py-2 text-sm font-black text-white">Manage my placement profile</a>
           <div className="mt-5 flex flex-wrap gap-2">{[["Skills", profile?.skills.length], ["Certifications", profile?.certifications.length], ["Projects", profile?.projects.length], ["Resumes", profile?.resumes.length]].map(([a, b]) => <span key={String(a)} className="rounded-full bg-slate-100 px-3 py-2 text-xs font-bold text-slate-700">{a}: {String(b ?? 0)}</span>)}</div>
@@ -164,7 +173,7 @@ export default function StudentPlacementsPage() {
             {opportunities.map((opportunity) => {
               const existing = applications.find((application) => application.opportunity.id === opportunity.id);
               return <article key={opportunity.id} className="rounded-2xl border p-5">
-                <div className="flex flex-wrap items-start justify-between gap-3"><div><h3 className="font-black text-slate-950">{opportunity.title}</h3><p className="text-sm font-semibold text-slate-600">{opportunity.organization}</p></div>{opportunity.targetRole && <span className="rounded-full bg-blue-50 px-2 py-1 text-xs font-bold text-blue-800">{opportunity.targetRole.name}</span>}</div>
+                <div className="flex flex-wrap items-start justify-between gap-3"><div><h3 className="font-black text-slate-950">{opportunity.title}</h3><p className="text-sm font-semibold text-slate-600">{opportunity.organization}</p></div>{opportunity.targetRole && <span className="rounded-full bg-slate-100 px-2 py-1 text-xs font-bold text-slate-700">{opportunity.targetRole.name}</span>}</div>
                 {opportunity.description && <p className="mt-3 text-sm leading-6 text-slate-600">{opportunity.description}</p>}
                 {opportunity.deadline && <p className="mt-3 text-xs text-slate-500">Apply by {new Date(opportunity.deadline).toLocaleString("en-IN")}</p>}
                 {existing && <p className="mt-3 text-xs font-bold text-emerald-700">Application status: {existing.status.replaceAll("_", " ")}</p>}
@@ -227,10 +236,10 @@ export default function StudentPlacementsPage() {
           <div className="flex items-center justify-between gap-3"><h2 className="text-xl font-black text-slate-950">My scheduled interviews</h2><span className="text-xs font-bold text-slate-500">{interviews.length} scheduled</span></div>
           <div className="mt-4 grid gap-3 md:grid-cols-2">
             {interviews.map((interview) => <article key={interview.id} className="rounded-2xl border p-4">
-              <div className="flex flex-wrap items-start justify-between gap-3"><div><p className="font-black text-slate-950">{interview.roundType} · Round {interview.roundNumber}</p><p className="text-sm text-slate-600">{interview.drive.company.name} · {interview.drive.title}</p></div><span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-black text-blue-800">{interview.status}</span></div>
+              <div className="flex flex-wrap items-start justify-between gap-3"><div><p className="font-black text-slate-950">{interview.roundType} · Round {interview.roundNumber}</p><p className="text-sm text-slate-600">{interview.drive.company.name} · {interview.drive.title}</p></div><span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-black text-slate-700">{interview.status}</span></div>
               <p className="mt-3 text-xs text-slate-500">{new Date(interview.startsAt).toLocaleString("en-IN")}{interview.endsAt ? " – " + new Date(interview.endsAt).toLocaleTimeString("en-IN") : ""}</p>
               {interview.venue && <p className="mt-1 text-sm text-slate-600">Venue: {interview.venue}</p>}
-              {interview.onlineLink && <a href={interview.onlineLink} target="_blank" rel="noreferrer" className="mt-3 inline-flex rounded-lg bg-blue-700 px-3 py-2 text-xs font-bold text-white">Join interview</a>}
+              {interview.onlineLink && <a href={interview.onlineLink} target="_blank" rel="noreferrer" className="mt-3 inline-flex acadlyx-button acadlyx-button-primary px-3 py-2 text-xs font-semibold">Join interview</a>}
             </article>)}
             {!loading && interviews.length === 0 && <p className="py-6 text-center text-sm text-slate-500 md:col-span-2">No interviews assigned to you yet.</p>}
           </div>

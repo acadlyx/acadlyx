@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AuthRequiredError, authedFetch, HttpRequestError } from "@/lib/auth";
 import { DashboardShell } from "@/components/dashboard/DashboardShell";
+import { DashboardPageHeader } from "@/components/dashboard/DashboardPageHeader";
 
 type Skill = { skillId: string; proficiency: number; evidence: string | null; skill: { name: string; category: string | null } };
 type Certification = { id: string; name: string; issuer: string | null };
@@ -45,7 +46,16 @@ export default function StudentPlacementProfilePage() {
   async function addProject(form:HTMLFormElement){setBusy("project");try{const fd=new FormData(form);await authedFetch("/placements/profile/projects",{method:"POST",body:JSON.stringify({title:fd.get("title"),description:fd.get("description")||undefined,projectUrl:fd.get("projectUrl")||undefined,technologies:String(fd.get("technologies")||"").split(",").map(x=>x.trim()).filter(Boolean)})});form.reset();await load();}catch(e){reportError(e, "Unable to add project.");}finally{setBusy("");}}
   async function addResume(form:HTMLFormElement){setBusy("resume");try{const fd=new FormData(form);await authedFetch("/placements/profile/resumes",{method:"POST",body:JSON.stringify({url:fd.get("url"),fileName:fd.get("fileName")||undefined})});form.reset();await load();}catch(e){reportError(e, "Unable to add resume.");}finally{setBusy("");}}
   return <DashboardShell title="My Placement Profile" subtitle="Student-owned professional placement information; academic eligibility remains institution-controlled." allowedRoles={["STUDENT"]}>
-    <div className="mx-auto max-w-6xl space-y-6">
+    <div className="acadlyx-content-standard space-y-6">
+      <DashboardPageHeader
+        title="Placement Profile"
+        breadcrumbs={[{ label: "Student dashboard", href: "/student" }, { label: "Placement", href: "/student/placements" }, { label: "Profile" }]}
+        actions={(
+          <button type="button" onClick={() => void load()} disabled={loading} className="acadlyx-button acadlyx-button-secondary">
+            Refresh
+          </button>
+        )}
+      />
       {error&&<div role="alert" className="rounded-2xl border border-red-200 bg-red-50 p-4 text-sm font-semibold text-red-700">{error}<button type="button" onClick={()=>void load()} disabled={loading} className="ml-3 underline disabled:opacity-50">Retry</button></div>}
       {loading&&!data&&<div role="status" className="rounded-2xl border bg-white p-6 text-sm text-slate-500">Loading your placement profile…</div>}
       {!loading&&data&&data.skills.length===0&&data.certifications.length===0&&data.projects.length===0&&data.resumes.length===0&&!data.profile&&<p className="rounded-2xl border bg-white p-6 text-sm text-slate-500">Your placement profile is empty. Add your professional details below.</p>}

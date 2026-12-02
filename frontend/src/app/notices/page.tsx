@@ -10,6 +10,7 @@ import {
 import { useRouter } from "next/navigation";
 
 import { DashboardShell } from "@/components/dashboard/DashboardShell";
+import { DashboardPageHeader } from "@/components/dashboard/DashboardPageHeader";
 import DataExportActions from "@/components/dashboard/DataExportActions";
 import {
   AuthRequiredError,
@@ -87,7 +88,7 @@ function noticeAccent(audience?: string) {
   const value = (audience || "ALL").toUpperCase();
 
   if (value.includes("STUDENT")) {
-    return "bg-blue-50 text-blue-700";
+    return "bg-[#edf3ee] text-[#315c4a]";
   }
 
   if (value.includes("PARENT")) {
@@ -226,42 +227,21 @@ export default function NoticesPage() {
       subtitle="Institution communications"
       allowedRoles={READ_ROLES}
     >
-      <main className="mx-auto max-w-[1180px] space-y-5 pb-10">
-        <DataExportActions type="notices" compact />
-        <section className="rounded-[26px] border border-slate-200 bg-white p-5 shadow-[0_8px_28px_rgba(20,32,50,0.04)] sm:p-7">
-          <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
-            <div className="min-w-0">
-              
-
-              <h1 className="mt-1 text-2xl font-black tracking-[-0.035em] text-slate-900">
-                Notices
-              </h1>
-
-              
-            </div>
-
-            <div className="flex items-center gap-3">
-              <div className="rounded-[18px] bg-slate-50 px-4 py-3">
-                <p className="text-[9px] font-black uppercase tracking-[0.16em] text-slate-400">
-                  Available notices
-                </p>
-                <p className="mt-1 text-2xl font-black text-slate-900">
-                  {loading ? "—" : notices.length}
-                </p>
-              </div>
-
+      <div className="acadlyx-content-standard space-y-5 pb-10">
+        <DashboardPageHeader
+          title="Notices"
+          actions={(
+            <div className="flex flex-wrap items-center gap-3">
+              <DataExportActions type="notices" compact />
+              <span className="text-sm font-medium tabular-nums text-slate-600">{loading ? "—" : notices.length} notices</span>
               {canManage ? (
-                <button
-                  type="button"
-                  onClick={() => setShowPublisher((value) => !value)}
-                  className="rounded-[14px] bg-blue-600 px-4 py-3 text-sm font-extrabold text-white shadow-[0_7px_18px_rgba(37,99,235,0.2)] transition hover:bg-blue-700"
-                >
+                <button type="button" onClick={() => setShowPublisher((value) => !value)} className="acadlyx-button acadlyx-button-primary">
                   {showPublisher ? "Close publisher" : "Publish notice"}
                 </button>
               ) : null}
             </div>
-          </div>
-        </section>
+          )}
+        />
 
         {error ? (
           <div className="rounded-[18px] border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
@@ -301,7 +281,7 @@ export default function NoticesPage() {
                       }))
                     }
                     placeholder="Notice title"
-                    className="w-full rounded-[13px] border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                    className="acadlyx-form-control w-full"
                   />
                 </label>
 
@@ -317,7 +297,7 @@ export default function NoticesPage() {
                         audience: event.target.value,
                       }))
                     }
-                    className="w-full rounded-[13px] border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                    className="acadlyx-form-control w-full"
                   >
                     <option value="ALL">Everyone</option>
                     <option value="STUDENTS">Students</option>
@@ -344,7 +324,7 @@ export default function NoticesPage() {
                   }
                   rows={6}
                   placeholder="Write the notice…"
-                  className="w-full resize-y rounded-[13px] border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                  className="acadlyx-form-control w-full resize-y"
                 />
               </label>
 
@@ -361,7 +341,7 @@ export default function NoticesPage() {
                         departmentId: event.target.value,
                       }))
                     }
-                    className="w-full rounded-[13px] border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                    className="acadlyx-form-control w-full"
                   >
                     <option value="">All departments</option>
                     {departments.map((department) => (
@@ -386,7 +366,7 @@ export default function NoticesPage() {
                         expiresAt: event.target.value,
                       }))
                     }
-                    className="w-full rounded-[13px] border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                    className="acadlyx-form-control w-full"
                   />
                 </label>
               </div>
@@ -395,7 +375,7 @@ export default function NoticesPage() {
                 <button
                   type="submit"
                   disabled={saving}
-                  className="rounded-[13px] bg-blue-600 px-5 py-2.5 text-sm font-extrabold text-white shadow-[0_7px_16px_rgba(37,99,235,0.18)] transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="acadlyx-button acadlyx-button-primary disabled:cursor-not-allowed"
                 >
                   {saving ? "Publishing…" : "Publish notice"}
                 </button>
@@ -476,7 +456,7 @@ export default function NoticesPage() {
             ))
           )}
         </section>
-      </main>
+      </div>
     </DashboardShell>
   );
 }
