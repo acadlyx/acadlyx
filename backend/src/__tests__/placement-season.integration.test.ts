@@ -17,6 +17,7 @@ import {
   revokePlacementEligibilityOverride,
   transitionPlacementDrive,
   transitionPlacementSeason,
+  withdrawOwnPlacementApplication,
 } from "../services/placement.service";
 
 test(
@@ -129,7 +130,7 @@ test(
         tpoUserId: tpo.id,
         registrationDeadline,
         applicationDeadline,
-        policy: { minCgpa: 6.5, requirePlacementUndertaking: true },
+        policy: { minCgpa: 6.5, requirePlacementUndertaking: true, allowStudentWithdrawal: false },
       });
       assert.equal(season.batchLinks.length, 1);
       const initialPolicies = await listPlacementSeasonPolicies(institution.id, tpoActor, season.id);
@@ -272,6 +273,25 @@ test(
       const afterRevocation = await listPlacementEligibilityDecisions(institution.id, tpoActor, drive.id, candidate.id);
       assert.equal(afterRevocation.decisions.length, 2, "changed academic source snapshots are preserved separately");
       assert.ok(afterRevocation.overrides[0]?.revokedAt);
+
+      const application = await prisma.application.create({
+        data: {
+          institutionId: institution.id,
+          studentId: candidate.id,
+          opportunityId: drive.opportunityId!,
+          placementDriveId: drive.id,
+          status: "APPLICATION_SUBMITTED",
+        },
+        select: { id: true },
+      });
+      await assert.rejects(
+        withdrawOwnPlacementApplication(
+          institution.id, candidateActor, application.id,
+          "I no longer want to continue this recruitment process.",
+        ),
+        /season policy does not allow direct student withdrawal/i,
+        "season policy must control student application withdrawal",
+      );
     } finally {
       await prisma.domainEventOutbox.deleteMany({ where: { institutionId: institution.id } });
       await prisma.placementDrive.deleteMany({ where: { institutionId: institution.id } });
