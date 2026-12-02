@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { assertUploadContentMatchesMime } from "../services/fileStorage.service";
+import { allowedMimeTypesForModule, assertUploadContentMatchesMime } from "../services/fileStorage.service";
 
 test("JPEG, PNG, WebP and GIF payloads must match their declared image MIME", () => {
   assert.doesNotThrow(() => assertUploadContentMatchesMime(Buffer.from([0xff, 0xd8, 0xff, 0xe0]), "image/jpeg"));
@@ -14,6 +14,7 @@ test("PDF and ZIP payloads must have their format signatures", () => {
   assert.doesNotThrow(() => assertUploadContentMatchesMime(Buffer.from("%PDF-1.7", "ascii"), "application/pdf"));
   assert.doesNotThrow(() => assertUploadContentMatchesMime(Buffer.from([0x50, 0x4b, 0x03, 0x04, 0x14, 0x00]), "application/zip"));
   assert.doesNotThrow(() => assertUploadContentMatchesMime(Buffer.from([0x50, 0x4b, 0x03, 0x04, 0x14, 0x00]), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"));
+  assert.doesNotThrow(() => assertUploadContentMatchesMime(Buffer.from([0x50, 0x4b, 0x03, 0x04, 0x14, 0x00]), "application/vnd.openxmlformats-officedocument.wordprocessingml.document"));
   assert.throws(() => assertUploadContentMatchesMime(Buffer.from("<script>alert(1)</script>"), "application/pdf"), /does not match/i);
 });
 
@@ -22,4 +23,16 @@ test("CSV and text files must be valid UTF-8 text without NUL bytes", () => {
   assert.doesNotThrow(() => assertUploadContentMatchesMime(Buffer.from("Student notes", "utf8"), "text/plain"));
   assert.throws(() => assertUploadContentMatchesMime(Buffer.from([0x41, 0x00, 0x42]), "text/plain"), /does not match/i);
   assert.throws(() => assertUploadContentMatchesMime(Buffer.from([0xff, 0xfe, 0xff]), "text/csv"), /does not match/i);
+});
+
+test("placement resumes allow only PDF and DOCX uploads", () => {
+  const allowed = allowedMimeTypesForModule("placements");
+  assert.deepEqual(allowed, [
+    "application/pdf",
+    "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  ]);
+  assert.throws(() => {
+    const moduleTypes = allowedMimeTypesForModule("placements");
+    if (!moduleTypes.includes("image/svg+xml")) throw new Error("File type image/svg+xml is not allowed");
+  }, /not allowed/);
 });
