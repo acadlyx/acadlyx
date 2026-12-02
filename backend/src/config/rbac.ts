@@ -317,6 +317,7 @@ export const PERMISSIONS = [
   { key: "compliance.manage", module: "compliance", description: "Create and maintain institutional compliance register items" },
   { key: "compliance.review", module: "compliance", description: "Review submitted compliance obligations" },
   { key: "compliance.approve", module: "compliance", description: "Approve, waive and close compliance obligations" },
+  { key: "compliance.submit", module: "compliance", description: "Submit assigned compliance obligations and attest completion" },
 
   { key: "leave.apply", module: "leave", description: "Apply for leave" },
   { key: "leave.read", module: "leave", description: "View leave requests within scope" },
@@ -744,6 +745,7 @@ export const ROLE_PERMISSIONS: Record<
     "compliance.manage",
     "compliance.review",
     "compliance.approve",
+    "compliance.submit",
   ],
 
   CHAIRMAN: [
@@ -894,6 +896,7 @@ export const ROLE_PERMISSIONS: Record<
     "compliance.manage",
     "compliance.review",
     "compliance.approve",
+    "compliance.submit",
   ],
 
   DEAN: [
@@ -967,6 +970,7 @@ export const ROLE_PERMISSIONS: Record<
     "regulatory.validate",
     "compliance.read",
     "compliance.review",
+    "compliance.submit",
   ],
 
 
@@ -1055,6 +1059,7 @@ export const ROLE_PERMISSIONS: Record<
     "compliance.read",
     "compliance.manage",
     "compliance.review",
+    "compliance.submit",
   ],
 
   HOD: [
@@ -1144,6 +1149,7 @@ export const ROLE_PERMISSIONS: Record<
     "regulatory.read",
     "compliance.read",
     "compliance.review",
+    "compliance.submit",
   ],
 
   FACULTY: [
@@ -1331,6 +1337,7 @@ export const ROLE_PERMISSIONS: Record<
     "compliance.read",
     "compliance.manage",
     "compliance.review",
+    "compliance.submit",
   ],
 
   ADMISSIONS: [
