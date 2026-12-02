@@ -6383,6 +6383,7 @@ model InventoryTransferLine {
  id String @id @default(uuid())
  institutionId String
  transferId String
+ transfer InventoryTransfer @relation(fields: [institutionId, transferId], references: [institutionId, id], onDelete: Cascade)
  itemId String
  quantity Decimal @db.Decimal(14,3)
  receivedQuantity Decimal? @db.Decimal(14,3)
@@ -6434,6 +6435,7 @@ model InventoryStocktakeLine {
  id String @id @default(uuid())
  institutionId String
  stocktakeId String
+ stocktake InventoryStocktake @relation(fields: [institutionId, stocktakeId], references: [institutionId, id], onDelete: Cascade)
  itemId String
  systemQuantity Decimal @db.Decimal(14,3)
  countedQuantity Decimal @db.Decimal(14,3)
