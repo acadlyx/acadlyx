@@ -10,6 +10,7 @@ const phase1 = read("src/components/phase1/Phase1ModulePage.tsx");
 const phase2 = read("src/components/phase2/Phase2ModulePage.tsx");
 const student = read("src/app/student/page.tsx");
 const studentCalendar = read("src/app/student/calendar/page.tsx");
+const studentNotifications = read("src/components/student/StudentNotificationsPage.tsx");
 const parent = read("src/app/parent/page.tsx");
 const faculty = read("src/app/faculty/page.tsx");
 const intelligence = read("src/app/intelligence/page.tsx");
@@ -39,6 +40,7 @@ assert.match(student, /LoadingState/, "student loading must use the shared loadi
 assert.match(student, /SharedErrorState/, "student errors must use the shared error component");
 assert.doesNotMatch(student, /function DashboardSkeleton|bg-blue-600/, "student page must not retain custom blue loading or CTA styles");
 assert.doesNotMatch(studentCalendar, /indigo-/, "student calendar must use the shared brand selection and event colours");
+assert.doesNotMatch(studentNotifications, /indigo-/, "student notifications must use the shared brand action and unread-state colours");
 
 assert.match(parent, /DashboardPageHeader/, "parent portal must use the shared page header");
 assert.match(parent, /LoadingState/, "parent portal must use the shared loading component");
