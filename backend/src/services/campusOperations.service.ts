@@ -29,7 +29,9 @@ export async function createHostelRoom(institutionId:string,actor:AuthenticatedU
  if(!Number.isInteger(input.capacity)||input.capacity<1||input.capacity>100)throw new AppError("Room capacity must be from 1 to 100",422);
  const fee=input.feePerTerm?new Prisma.Decimal(input.feePerTerm):null;
  if(fee&&(!fee.isFinite()||fee.lt(0)))throw new AppError("Hostel fee must be nonnegative",422);
- return prisma.hostelRoom.create({data:{institutionId,buildingId:building.id,roomNumber:input.roomNumber.trim().toUpperCase(),capacity:input.capacity,roomType:input.roomType??"STANDARD",feePerTerm:fee}});
+ const row=await prisma.hostelRoom.create({data:{institutionId,buildingId:building.id,roomNumber:input.roomNumber.trim().toUpperCase(),capacity:input.capacity,roomType:input.roomType??"STANDARD",feePerTerm:fee}});
+ await recordAuditLog({institutionId,userId:actor.id,action:"hostel.room.created",entityType:"HostelRoom",entityId:row.id,metadata:{roomNumber:row.roomNumber,buildingId:building.id,capacity:row.capacity}});
+ return row;
 }
 export async function allocateHostelBed(institutionId:string,actor:AuthenticatedUser,input:{roomId:string;studentId:string;bedNumber?:string;startDate:string;endDate?:string},meta:Meta) {
  const student=await assertStudent(institutionId,input.studentId);
@@ -41,8 +43,10 @@ export async function allocateHostelBed(institutionId:string,actor:Authenticated
  const result=await prisma.$transaction(async tx=>{
   const active=await tx.hostelAllocation.findFirst({where:{institutionId,studentId:input.studentId,status:"ACTIVE"}});
   if(active)throw new AppError("Student already has an active hostel allocation",409);
-  const updated=await tx.hostelRoom.updateMany({where:{id:input.roomId,institutionId,occupiedBeds:{lt:buildingRoom.capacity},status:{in:["AVAILABLE","PARTIAL"]}},data:{occupiedBeds:{increment:1},status:buildingRoom.occupiedBeds+1>=buildingRoom.capacity?"FULL":"PARTIAL"}});
+  const updated=await tx.hostelRoom.updateMany({where:{id:input.roomId,institutionId,occupiedBeds:{lt:buildingRoom.capacity},status:{in:["AVAILABLE","PARTIAL"]}},data:{occupiedBeds:{increment:1}}});
   if(updated.count!==1)throw new AppError("Room is full or no longer available",409);
+  const roomNow=await tx.hostelRoom.findFirstOrThrow({where:{id:input.roomId,institutionId}});
+  await tx.hostelRoom.update({where:{id:input.roomId},data:{status:roomNow.occupiedBeds>=roomNow.capacity?"FULL":"PARTIAL"}});
   const allocation=await tx.hostelAllocation.create({data:{institutionId,roomId:input.roomId,studentId:input.studentId,bedNumber:input.bedNumber?.trim()||null,startDate:start,endDate:end,status:"ACTIVE",allocatedById:actor.id}});
   await event(tx,{institutionId,module:"hostel",entityType:"HostelAllocation",entityId:allocation.id,action:"ALLOCATED",toStatus:"ACTIVE",actorId:actor.id,note:"Hostel bed allocated"});
   return allocation;
@@ -56,9 +60,10 @@ export async function releaseHostelBed(institutionId:string,actor:AuthenticatedU
  const result=await prisma.$transaction(async tx=>{
   const changed=await tx.hostelAllocation.updateMany({where:{id,institutionId,status:"ACTIVE",updatedAt:existing.updatedAt},data:{status:"RELEASED",endDate:new Date(new Date().toISOString().slice(0,10)+"T00:00:00.000Z")}});
   if(changed.count!==1)throw new AppError("Allocation changed concurrently",409);
+  const roomChanged=await tx.hostelRoom.updateMany({where:{id:existing.roomId,institutionId,occupiedBeds:{gt:0}},data:{occupiedBeds:{decrement:1}}});
+  if(roomChanged.count!==1)throw new AppError("Room occupancy was already cleared or is inconsistent",409);
   const room=await tx.hostelRoom.findFirstOrThrow({where:{id:existing.roomId,institutionId}});
-  const occupied=Math.max(0,room.occupiedBeds-1);
-  await tx.hostelRoom.update({where:{id:room.id},data:{occupiedBeds:occupied,status:occupied===0?"AVAILABLE":"PARTIAL"}});
+  await tx.hostelRoom.update({where:{id:room.id},data:{status:room.occupiedBeds===0?"AVAILABLE":"PARTIAL"}});
   await event(tx,{institutionId,module:"hostel",entityType:"HostelAllocation",entityId:id,action:"RELEASED",fromStatus:"ACTIVE",toStatus:"RELEASED",actorId:actor.id,note});
   return tx.hostelAllocation.findFirstOrThrow({where:{id,institutionId}});
  });
@@ -87,7 +92,9 @@ export async function createVehicle(institutionId:string,actor:AuthenticatedUser
 export async function createTransportRoute(institutionId:string,actor:AuthenticatedUser,input:{routeCode:string;name:string;startPoint:string;endPoint:string;feePerTerm?:string}) {
  const fee=input.feePerTerm?new Prisma.Decimal(input.feePerTerm):null;
  if(fee&&(!fee.isFinite()||fee.lt(0)))throw new AppError("Route fee must be nonnegative",422);
- return prisma.transportRoute.create({data:{institutionId,routeCode:input.routeCode.trim().toUpperCase(),name:input.name.trim(),startPoint:input.startPoint.trim(),endPoint:input.endPoint.trim(),feePerTerm:fee,createdById:actor.id}});
+ const row=await prisma.transportRoute.create({data:{institutionId,routeCode:input.routeCode.trim().toUpperCase(),name:input.name.trim(),startPoint:input.startPoint.trim(),endPoint:input.endPoint.trim(),feePerTerm:fee,createdById:actor.id}});
+ await recordAuditLog({institutionId,userId:actor.id,action:"transport.route.created",entityType:"TransportRoute",entityId:row.id,metadata:{routeCode:row.routeCode}});
+ return row;
 }
 export async function assignTransport(institutionId:string,actor:AuthenticatedUser,input:{studentId:string;routeId:string;vehicleId?:string;pickupPoint:string;dropPoint:string;startDate:string;endDate?:string},meta:Meta) {
  await assertStudent(institutionId,input.studentId);
@@ -101,9 +108,17 @@ export async function assignTransport(institutionId:string,actor:AuthenticatedUs
   const assigned=await prisma.studentTransportAssignment.count({where:{institutionId,vehicleId:vehicle.id,status:"ACTIVE"}});
   if(assigned>=vehicle.seatingCapacity)throw new AppError("Vehicle has reached its seating capacity",409);
  }
- const existing=await prisma.studentTransportAssignment.findFirst({where:{institutionId,studentId:input.studentId,status:"ACTIVE"}});
- if(existing)throw new AppError("Student already has an active transport assignment",409);
- const row=await prisma.studentTransportAssignment.create({data:{institutionId,studentId:input.studentId,routeId:route.id,vehicleId:input.vehicleId??null,pickupPoint:input.pickupPoint.trim(),dropPoint:input.dropPoint.trim(),startDate:start,endDate:end,status:"ACTIVE",assignedById:actor.id}});
+ const row=await prisma.$transaction(async tx=>{
+  const existing=await tx.studentTransportAssignment.findFirst({where:{institutionId,studentId:input.studentId,status:"ACTIVE"}});
+  if(existing)throw new AppError("Student already has an active transport assignment",409);
+  if(input.vehicleId){
+   const vehicle=await tx.transportVehicle.findFirst({where:{id:input.vehicleId,institutionId,status:"ACTIVE"}});
+   if(!vehicle)throw new AppError("Active transport vehicle not found",404);
+   const assigned=await tx.studentTransportAssignment.count({where:{institutionId,vehicleId:vehicle.id,status:"ACTIVE"}});
+   if(assigned>=vehicle.seatingCapacity)throw new AppError("Vehicle has reached its seating capacity",409);
+  }
+  return tx.studentTransportAssignment.create({data:{institutionId,studentId:input.studentId,routeId:route.id,vehicleId:input.vehicleId??null,pickupPoint:input.pickupPoint.trim(),dropPoint:input.dropPoint.trim(),startDate:start,endDate:end,status:"ACTIVE",assignedById:actor.id}});
+ },{isolationLevel:Prisma.TransactionIsolationLevel.Serializable});
  await recordAuditLog({institutionId,userId:actor.id,action:"transport.student.assigned",entityType:"StudentTransportAssignment",entityId:row.id,metadata:{studentId:input.studentId,routeId:route.id,vehicleId:input.vehicleId},...meta});
  return row;
 }
