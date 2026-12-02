@@ -2910,17 +2910,57 @@ export async function updatePlacementInterviewParticipant(
   actor: AuthenticatedUser,
   interviewId: string,
   studentId: string,
-  input: { attendanceStatus?: string; resultStatus?: string; feedback?: string | null },
+  input: {
+    attendanceStatus?: string;
+    resultStatus?: string;
+    score?: number | null;
+    rating?: number | null;
+    evaluationCriteria?: Array<{ criterion: string; score: number; maxScore: number; comments?: string }>;
+    feedback?: string | null;
+  },
 ) {
   assertInstitution(actor, institutionId);
   if (!isPlacementManager(actor)) throw new AppError("Placement management authority is required.", 403);
-  const participant = await prisma.placementInterviewParticipant.findFirst({ where: { interviewId, studentId, interview: { institutionId } } });
+  await assertCanViewStudent(institutionId, actor, studentId);
+  const participant = await prisma.placementInterviewParticipant.findFirst({
+    where: { interviewId, studentId, interview: { institutionId } },
+    select: { interviewId: true, studentId: true },
+  });
   if (!participant) throw new AppError("Interview participant not found.", 404);
+  if (input.rating != null && (input.rating < 0 || input.rating > 5)) {
+    throw new AppError("Interview rating must be between 0 and 5.", 422);
+  }
+  if (input.evaluationCriteria?.some((item) => item.score > item.maxScore)) {
+    throw new AppError("A criterion score cannot exceed its configured maximum.", 422);
+  }
+  const hasEvaluation = input.score !== undefined ||
+    input.rating !== undefined ||
+    input.evaluationCriteria !== undefined ||
+    input.feedback !== undefined ||
+    input.resultStatus !== undefined;
   const updated = await prisma.placementInterviewParticipant.update({
     where: { interviewId_studentId: { interviewId, studentId } },
-    data: input,
+    data: {
+      ...(input.attendanceStatus !== undefined ? { attendanceStatus: input.attendanceStatus } : {}),
+      ...(input.resultStatus !== undefined ? { resultStatus: input.resultStatus } : {}),
+      ...(input.score !== undefined ? { score: input.score } : {}),
+      ...(input.rating !== undefined ? { rating: input.rating } : {}),
+      ...(input.evaluationCriteria !== undefined ? { evaluationCriteria: input.evaluationCriteria as Prisma.InputJsonValue } : {}),
+      ...(input.feedback !== undefined ? { feedback: input.feedback } : {}),
+      ...(hasEvaluation ? { evaluatedById: actor.id, evaluatedAt: new Date() } : {}),
+    },
   });
-  await recordAuditLog({ institutionId, userId: actor.id, action: "placements.interview.participant_updated", entityType: "PlacementInterviewParticipant", entityId: interviewId + ":" + studentId, metadata: input });
+  await recordAuditLog({
+    institutionId, userId: actor.id, action: "placements.interview.participant_updated",
+    entityType: "PlacementInterviewParticipant", entityId: interviewId + ":" + studentId,
+    metadata: {
+      attendanceStatus: input.attendanceStatus,
+      resultStatus: input.resultStatus,
+      score: input.score,
+      rating: input.rating,
+      criterionCount: input.evaluationCriteria?.length,
+    },
+  });
   return updated;
 }
 
@@ -3690,17 +3730,66 @@ export async function addPlacementTestParticipant(institutionId: string, actor: 
   return participant;
 }
 
-export async function updatePlacementTestParticipant(institutionId: string, actor: AuthenticatedUser, testId: string, studentId: string, input: { attendanceStatus?: string; resultStatus?: string; score?: number | null; feedback?: string | null }) {
+export async function updatePlacementTestParticipant(
+  institutionId: string,
+  actor: AuthenticatedUser,
+  testId: string,
+  studentId: string,
+  input: {
+    attendanceStatus?: string;
+    resultStatus?: string;
+    score?: number | null;
+    evaluationCriteria?: Array<{ criterion: string; score: number; maxScore: number; comments?: string }>;
+    feedback?: string | null;
+  },
+) {
   assertInstitution(actor, institutionId);
   if (!isPlacementManager(actor)) throw new AppError("Placement management authority is required.", 403);
-  const row = await prisma.placementTestParticipant.findFirst({ where: { testId, studentId, test: { institutionId } } });
-  if (!row) throw new AppError("Test participant not found.", 404);
-  if (input.score != null && input.score < 0) throw new AppError("Score cannot be negative.", 400);
-  const updated = await prisma.placementTestParticipant.update({ where: { testId_studentId: { testId, studentId } }, data: input });
-  await recordAuditLog({ institutionId, userId: actor.id, action: "placements.test.participant_updated", entityType: "PlacementTestParticipant", entityId: testId + ":" + studentId, metadata: input });
+  await assertCanViewStudent(institutionId, actor, studentId);
+  const [participant, test] = await Promise.all([
+    prisma.placementTestParticipant.findFirst({
+      where: { testId, studentId, test: { institutionId } },
+      select: { testId: true, studentId: true, resultStatus: true },
+    }),
+    prisma.placementTest.findFirst({
+      where: { id: testId, institutionId },
+      select: { maxScore: true },
+    }),
+  ]);
+  if (!participant || !test) throw new AppError("Assessment participant not found.", 404);
+  if (input.score != null && test.maxScore != null && input.score > test.maxScore) {
+    throw new AppError(`Assessment score cannot exceed the configured maximum of ${test.maxScore}.`, 422);
+  }
+  if (input.evaluationCriteria?.some((item) => item.score > item.maxScore)) {
+    throw new AppError("A criterion score cannot exceed its configured maximum.", 422);
+  }
+  const hasEvaluation = input.score !== undefined ||
+    input.evaluationCriteria !== undefined ||
+    input.feedback !== undefined ||
+    input.resultStatus !== undefined;
+  const updated = await prisma.placementTestParticipant.update({
+    where: { testId_studentId: { testId, studentId } },
+    data: {
+      ...(input.attendanceStatus !== undefined ? { attendanceStatus: input.attendanceStatus } : {}),
+      ...(input.resultStatus !== undefined ? { resultStatus: input.resultStatus } : {}),
+      ...(input.score !== undefined ? { score: input.score } : {}),
+      ...(input.evaluationCriteria !== undefined ? { evaluationCriteria: input.evaluationCriteria as Prisma.InputJsonValue } : {}),
+      ...(input.feedback !== undefined ? { feedback: input.feedback } : {}),
+      ...(hasEvaluation ? { evaluatedById: actor.id, evaluatedAt: new Date() } : {}),
+    },
+  });
+  await recordAuditLog({
+    institutionId, userId: actor.id, action: "placements.test.participant_updated",
+    entityType: "PlacementTestParticipant", entityId: testId + ":" + studentId,
+    metadata: {
+      attendanceStatus: input.attendanceStatus,
+      resultStatus: input.resultStatus,
+      score: input.score,
+      criterionCount: input.evaluationCriteria?.length,
+    },
+  });
   return updated;
 }
-
 
 export async function listPlacementCriteriaOptions(institutionId: string, actor: AuthenticatedUser) {
   assertInstitution(actor, institutionId);
