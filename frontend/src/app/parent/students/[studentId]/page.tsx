@@ -6,6 +6,7 @@ import { useEffect, useMemo, useState } from "react";
 
 import { DashboardCard } from "@/components/dashboard/DashboardCard";
 import { DashboardPageHeader } from "@/components/dashboard/DashboardPageHeader";
+import { ErrorState as SharedErrorState, LoadingState } from "@/components/ui/AcadlyxDesignSystem";
 import {
   AuthRequiredError,
   isAuthenticated,
@@ -145,35 +146,20 @@ export default function ParentStudentPortalPage() {
   }, [data]);
 
   if (state === "loading") {
-    return (
-      <main className="flex min-h-screen items-center justify-center bg-slate-50">
-        <p className="text-sm text-slate-500">
-          Loading student portal…
-        </p>
-      </main>
-    );
+    return <LoadingState label="Loading student record" />;
   }
 
   if (state === "error" || !data) {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-slate-50 px-4">
-        <div className="w-full max-w-lg rounded-2xl border border-red-200 bg-white p-6 text-center">
-          <p className="font-semibold text-red-600">
-            Unable to open student portal
-          </p>
-
-          <p className="mt-2 text-sm text-slate-500">
-            {errorMessage}
-          </p>
-
-          <Link
-            href="/parent"
-            className="mt-5 inline-flex rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white"
-          >
+      <SharedErrorState
+        title="Unable to open student portal"
+        description={errorMessage}
+        action={
+          <Link href="/parent" className="acadlyx-button acadlyx-button-secondary">
             Back to Parent Portal
           </Link>
-        </div>
-      </main>
+        }
+      />
     );
   }
 
@@ -194,7 +180,7 @@ export default function ParentStudentPortalPage() {
       <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
         <DashboardPageHeader
           title={`${student.firstName} ${student.lastName}`}
-          description={student.email}
+          description={student.profile?.admissionNumber ? `${student.email} · Admission No. ${student.profile.admissionNumber}` : student.email}
           breadcrumbs={[{ label: "Parent Portal", href: "/parent" }, { label: "Student profile" }]}
         />
 
