@@ -272,6 +272,15 @@ export const PERMISSIONS = [
   { key: "hr.payroll.manage", module: "hr", description: "Manage salary components, structures and payroll runs" },
   { key: "hr.payroll.verify", module: "hr", description: "Verify configured statutory payroll rules" },
   { key: "hr.payroll.approve", module: "hr", description: "Approve or reject payroll runs" },
+  { key: "hr.expenses.self", module: "hr", description: "Submit and view personal expense claims" },
+  { key: "hr.expenses.read", module: "hr", description: "View institutional employee expense claims" },
+  { key: "hr.expenses.approve", module: "hr", description: "Approve or reject employee expense claims" },
+  { key: "hr.expenses.pay", module: "hr", description: "Record reimbursement payment references" },
+  { key: "hr.advances.self", module: "hr", description: "Request and view personal employee advances" },
+  { key: "hr.advances.read", module: "hr", description: "View institutional employee advance records" },
+  { key: "hr.advances.approve", module: "hr", description: "Approve or reject employee advance requests" },
+  { key: "hr.advances.disburse", module: "hr", description: "Record approved employee advance disbursements" },
+  { key: "hr.advances.repay", module: "hr", description: "Record employee advance repayments" },
 
   { key: "leave.apply", module: "leave", description: "Apply for leave" },
   { key: "leave.read", module: "leave", description: "View leave requests within scope" },
@@ -655,6 +664,15 @@ export const ROLE_PERMISSIONS: Record<
     "campuses.delete",
     "lms.read",
     "hr.payroll.self.read",
+    "hr.expenses.self",
+    "hr.advances.self",
+    "hr.expenses.read",
+    "hr.expenses.approve",
+    "hr.expenses.pay",
+    "hr.advances.read",
+    "hr.advances.approve",
+    "hr.advances.disburse",
+    "hr.advances.repay",
   ],
 
   CHAIRMAN: [
@@ -681,6 +699,12 @@ export const ROLE_PERMISSIONS: Record<
     "audit.read",
     "lms.read",
     "hr.payroll.self.read",
+    "hr.expenses.self",
+    "hr.advances.self",
+    "hr.expenses.read",
+    "hr.expenses.approve",
+    "hr.advances.read",
+    "hr.advances.approve",
   ],
 
   MANAGEMENT: [
@@ -699,6 +723,12 @@ export const ROLE_PERMISSIONS: Record<
     "audit.read",
     "lms.read",
     "hr.payroll.self.read",
+    "hr.expenses.self",
+    "hr.advances.self",
+    "hr.expenses.read",
+    "hr.expenses.approve",
+    "hr.advances.read",
+    "hr.advances.approve",
   ],
 
   DIRECTOR: [
@@ -735,6 +765,12 @@ export const ROLE_PERMISSIONS: Record<
     "registration.withdrawal.approve",
     "registration.withdrawal.override",
     "hr.payroll.self.read",
+    "hr.expenses.self",
+    "hr.advances.self",
+    "hr.expenses.read",
+    "hr.expenses.approve",
+    "hr.advances.read",
+    "hr.advances.approve",
   ],
 
   DEAN: [
@@ -788,6 +824,8 @@ export const ROLE_PERMISSIONS: Record<
     "lms.read",
     "registration.withdrawal.approve",
     "hr.payroll.self.read",
+    "hr.expenses.self",
+    "hr.advances.self",
   ],
 
 
@@ -856,6 +894,8 @@ export const ROLE_PERMISSIONS: Record<
     "registration.withdrawal.approve",
     "registration.withdrawal.override",
     "hr.payroll.self.read",
+    "hr.expenses.self",
+    "hr.advances.self",
   ],
 
   HOD: [
@@ -927,6 +967,8 @@ export const ROLE_PERMISSIONS: Record<
     "maintenance.raise",
     "registration.withdrawal.approve",
     "hr.payroll.self.read",
+    "hr.expenses.self",
+    "hr.advances.self",
   ],
 
   FACULTY: [
@@ -977,6 +1019,8 @@ export const ROLE_PERMISSIONS: Record<
 
     "maintenance.raise",
     "hr.payroll.self.read",
+    "hr.expenses.self",
+    "hr.advances.self",
   ],
 
   ACCOUNTS: [
@@ -1024,6 +1068,15 @@ export const ROLE_PERMISSIONS: Record<
 
     "operations.read",
     "hr.payroll.self.read",
+    "hr.expenses.self",
+    "hr.advances.self",
+    "hr.expenses.read",
+    "hr.expenses.approve",
+    "hr.expenses.pay",
+    "hr.advances.read",
+    "hr.advances.approve",
+    "hr.advances.disburse",
+    "hr.advances.repay",
   ],
 
   HR: [
@@ -1064,6 +1117,15 @@ export const ROLE_PERMISSIONS: Record<
 
     "audit.read",
     "hr.payroll.self.read",
+    "hr.expenses.self",
+    "hr.advances.self",
+    "hr.expenses.read",
+    "hr.expenses.approve",
+    "hr.expenses.pay",
+    "hr.advances.read",
+    "hr.advances.approve",
+    "hr.advances.disburse",
+    "hr.advances.repay",
   ],
 
   ADMISSIONS: [
@@ -1083,6 +1145,8 @@ export const ROLE_PERMISSIONS: Record<
 
     "calendar.read",
     "hr.payroll.self.read",
+    "hr.expenses.self",
+    "hr.advances.self",
   ],
 
   EXAMINATION: [
@@ -1138,6 +1202,8 @@ export const ROLE_PERMISSIONS: Record<
     "audit.read",
     "lms.read",
     "hr.payroll.self.read",
+    "hr.expenses.self",
+    "hr.advances.self",
   ],
 
   LIBRARIAN: [
@@ -1161,6 +1227,8 @@ export const ROLE_PERMISSIONS: Record<
 
     "maintenance.raise",
     "hr.payroll.self.read",
+    "hr.expenses.self",
+    "hr.advances.self",
   ],
 
   PLACEMENT: [
@@ -1179,6 +1247,8 @@ export const ROLE_PERMISSIONS: Record<
 
     "calendar.read",
     "hr.payroll.self.read",
+    "hr.expenses.self",
+    "hr.advances.self",
   ],
 
   IT: [
@@ -1197,6 +1267,8 @@ export const ROLE_PERMISSIONS: Record<
 
     "documents.read",
     "hr.payroll.self.read",
+    "hr.expenses.self",
+    "hr.advances.self",
   ],
 
   CMS: [
