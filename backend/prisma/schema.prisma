@@ -1470,6 +1470,7 @@ model PlacementEligibilityOverride {
   studentId String
   student User @relation("PlacementEligibilityOverrideStudent", fields: [studentId], references: [id], onDelete: Cascade)
   policyVersion String
+  sourceVersion String
   reason String
   createdById String
   createdBy User @relation("PlacementEligibilityOverrideCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
