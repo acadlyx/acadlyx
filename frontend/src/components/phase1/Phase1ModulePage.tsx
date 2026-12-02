@@ -1,6 +1,8 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { DashboardCard } from "@/components/dashboard/DashboardCard";
+import { DashboardPageHeader } from "@/components/dashboard/DashboardPageHeader";
 
 type ModuleKey =
   | "calendar"
@@ -267,79 +269,50 @@ export default function Phase1ModulePage({
   }
 
   return (
-    <main className="acadlyx-page-container">
-      <section className="flex flex-col gap-5 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8 lg:flex-row lg:items-end lg:justify-between">
-        <div>
-          <p className="mb-2 text-xs font-bold uppercase tracking-[0.2em] text-sky-600">
-            Core ERP · Phase 1
-          </p>
+    <main className="acadlyx-page-container acadlyx-content-standard min-w-0">
+      <DashboardPageHeader
+        title={config.title}
+        actions={
+          <button
+            type="button"
+            onClick={() => {
+              setShowForm((current) => !current);
+              setNotice("");
+            }}
+            className="acadlyx-button acadlyx-button-primary"
+          >
+            {showForm ? "Close" : config.action}
+          </button>
+        }
+      />
 
-          <h1 className="text-3xl font-black tracking-tight text-slate-950 sm:text-4xl">
-            {config.title}
-          </h1>
-
-        </div>
-
-        <button
-          type="button"
-          onClick={() => {
-            setShowForm((current) => !current);
-            setNotice("");
-          }}
-          className="acadlyx-button acadlyx-button-primary"
-        >
-          {showForm ? "Close" : config.action}
-        </button>
-      </section>
-
-      {notice && (
-        <div
-          role="status"
-          className="rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-700"
-        >
+      {notice ? (
+        <div className="acadlyx-feedback acadlyx-feedback-success" role="status" aria-live="polite">
           {notice}
         </div>
-      )}
+      ) : null}
 
-      <section className="grid gap-4 sm:grid-cols-3">
+      <section className="grid gap-4 sm:grid-cols-3" aria-label="Module overview">
         {config.metrics.map(([label, value, caption]) => (
-          <article
-            key={label}
-            className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm"
-          >
-            <p className="text-sm font-semibold text-slate-500">{label}</p>
-            <p className="mt-3 text-3xl font-black tracking-tight text-slate-950">
-              {value}
-            </p>
-            <p className="mt-1 text-xs text-slate-400">{caption}</p>
-          </article>
+          <DashboardCard key={label} className="acadlyx-metric-card">
+            <div className="acadlyx-metric-content">
+              <p className="acadlyx-metric-label">{label}</p>
+              <p className="acadlyx-metric-value">{value}</p>
+              <p className="acadlyx-metric-caption">{caption}</p>
+            </div>
+          </DashboardCard>
         ))}
       </section>
 
-      {showForm && (
-        <section className="rounded-3xl border border-sky-200 bg-sky-50 p-6 sm:p-8">
-          <div>
-            <p className="text-xs font-bold uppercase tracking-[0.18em] text-sky-600">
-              Frontend workflow
-            </p>
-
-            <h2 className="mt-2 text-2xl font-black text-slate-950">
-              {config.formTitle}
-            </h2>
-
-            <p className="mt-2 text-sm text-slate-600">
-              This form currently previews the interface. Backend persistence
-              will be connected in the integration phase.
-            </p>
-          </div>
-
-          <div className="mt-6 grid gap-4 sm:grid-cols-2">
+      {showForm ? (
+        <DashboardCard title={config.formTitle}>
+          <p className="mb-5 text-sm text-slate-600">
+            This form previews the workflow. Drafts are kept locally in this frontend preview.
+          </p>
+          <div className="grid gap-4 sm:grid-cols-2">
             {config.formFields.map((field) => (
-              <label key={field} className="block">
-                <span className="mb-2 block text-sm font-semibold text-slate-700">
-                  {field}
-                </span>
-
+              <label key={field} className="acadlyx-form-field">
+                <span className="acadlyx-form-label">{field}</span>
                 {field.toLowerCase().includes("description") ||
                 field.toLowerCase().includes("content") ||
                 field.toLowerCase().includes("message") ||
@@ -347,100 +320,75 @@ export default function Phase1ModulePage({
                   <textarea
                     rows={4}
                     placeholder={field}
-                    className="w-full rounded-xl border border-slate-200 bg-white px-3 py-3 text-sm outline-none transition focus:border-sky-400 focus:ring-2 focus:ring-sky-100"
+                    className="acadlyx-form-control"
                   />
                 ) : (
                   <input
                     type="text"
                     placeholder={field}
-                    className="w-full rounded-xl border border-slate-200 bg-white px-3 py-3 text-sm outline-none transition focus:border-sky-400 focus:ring-2 focus:ring-sky-100"
+                    className="acadlyx-form-control"
                   />
                 )}
               </label>
             ))}
           </div>
-
-          <button
-            type="button"
-            onClick={handleSaveDraft}
-            className="mt-6 rounded-xl bg-slate-950 px-5 py-3 text-sm font-bold text-white transition hover:bg-slate-800"
-          >
+          <button type="button" onClick={handleSaveDraft} className="acadlyx-button acadlyx-button-primary mt-6">
             Save draft
           </button>
-        </section>
-      )}
+        </DashboardCard>
+      ) : null}
 
-      <section className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
-        <div className="flex flex-col gap-4 border-b border-slate-100 p-5 sm:p-6 lg:flex-row lg:items-center lg:justify-between">
-          <div>
-            <h2 className="text-xl font-black text-slate-950">Records</h2>
-
-            <p className="mt-1 text-sm text-slate-500">
-              Sample interface data · API integration pending
-            </p>
-          </div>
-
-          <label className="block">
+      <DashboardCard
+        title="Records"
+        action={
+          <label className="block w-full sm:w-72">
             <span className="sr-only">Search records</span>
-
             <input
+              type="search"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder="Search records..."
-              className="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm outline-none transition focus:border-sky-400 focus:ring-2 focus:ring-sky-100 sm:w-72"
+              placeholder="Search records"
+              className="acadlyx-form-control"
             />
           </label>
-        </div>
-
-        <div className="acadlyx-table-wrap overflow-x-auto">
-          <table className="min-w-full text-left text-sm">
-            <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
+        }
+      >
+        <div className="overflow-x-auto" data-horizontal-scroll>
+          <table className="min-w-full text-left">
+            <thead>
               <tr>
                 {config.columns.map((column) => (
-                  <th key={column} className="whitespace-nowrap px-5 py-4 font-bold">
+                  <th key={column} className="whitespace-nowrap px-4 py-3">
                     {column}
                   </th>
                 ))}
               </tr>
             </thead>
-
-            <tbody className="divide-y divide-slate-100">
+            <tbody>
               {filteredRows.map((row, rowIndex) => (
-                <tr
-                  key={`${module}-${rowIndex}`}
-                  className="transition hover:bg-slate-50"
-                >
+                <tr key={`${module}-${rowIndex}`}>
                   {row.map((cell, cellIndex) => (
-                    <td
-                      key={`${module}-${rowIndex}-${cellIndex}`}
-                      className="whitespace-nowrap px-5 py-4 font-medium text-slate-700"
-                    >
+                    <td key={`${module}-${rowIndex}-${cellIndex}`} className="whitespace-nowrap px-4 py-3">
                       {cellIndex === row.length - 1 ? (
-                        <span className="inline-flex rounded-full bg-slate-100 px-3 py-1 text-xs font-bold text-slate-700">
+                        <span className="inline-flex rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-700">
                           {cell}
                         </span>
-                      ) : (
-                        cell
-                      )}
+                      ) : cell}
                     </td>
                   ))}
                 </tr>
               ))}
-
-              {filteredRows.length === 0 && (
+              {filteredRows.length === 0 ? (
                 <tr>
-                  <td
-                    colSpan={config.columns.length}
-                    className="px-5 py-14 text-center text-sm text-slate-500"
-                  >
+                  <td colSpan={config.columns.length} className="px-4 py-12 text-center text-sm text-slate-500">
                     No matching records found.
                   </td>
                 </tr>
-              )}
+              ) : null}
             </tbody>
           </table>
         </div>
-      </section>
+      </DashboardCard>
     </main>
   );
-}
+}}
