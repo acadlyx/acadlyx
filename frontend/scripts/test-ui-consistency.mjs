@@ -49,6 +49,11 @@ const superadminPage = read("src/app/superadmin/page.tsx");
 const erpPage = read("src/app/erp/page.tsx");
 const siteContentPage = read("src/app/site-content/page.tsx");
 const workspaceProfilePage = read("src/components/profile/WorkspaceProfilePage.tsx");
+const facultyAssignments = read("src/app/faculty/assignments/page.tsx");
+const facultyAssignmentDetail = read("src/app/faculty/assignments/[id]/page.tsx");
+const facultyMarksEntry = read("src/app/faculty/marks/[courseOfferingId]/page.tsx");
+const facultyAttendanceEntry = read("src/app/faculty/attendance/[courseOfferingId]/page.tsx");
+const parentStudentDetail = read("src/app/parent/students/[studentId]/page.tsx");
 
 assert.ok(
   layout.indexOf('import "./acadlyx-unified-design.css";') >
@@ -179,4 +184,18 @@ assert.doesNotMatch(superadminPage, /<h1\b|Super Admin<\/h1>/, "Super Admin must
 assert.doesNotMatch(erpPage, /<h1\b|Operations Center<\/h1>/, "ERP Operations must use the shared route title");
 assert.doesNotMatch(siteContentPage, /<h1\b|Public website content<\/h1>/, "Website CMS must use the shared route title");
 assert.doesNotMatch(workspaceProfilePage, /<h1\b/, "Faculty and Parent profiles must not repeat a page-level heading within the profile card");
+
+for (const [name, source] of [
+  ["faculty assignments", facultyAssignments],
+  ["faculty assignment review", facultyAssignmentDetail],
+  ["faculty internal marks", facultyMarksEntry],
+  ["faculty attendance entry", facultyAttendanceEntry],
+  ["parent student detail", parentStudentDetail],
+]) {
+  assert.match(source, /DashboardShell/, `${name} must use the authenticated workspace shell`);
+  assert.match(source, /DashboardPageHeader/, `${name} must use the canonical route title`);
+  assert.doesNotMatch(source, /<h1\\b/, `${name} must not render a page-specific H1 outside the shared header`);
+}
+assert.doesNotMatch(parentStudentDetail, /bg-slate-950 p-6 text-white|uppercase tracking-\\[0\\.2em\\]/, "parent student detail must not retain its bespoke dark hero and eyebrow");
+
 process.stdout.write("Frontend design consistency source checks passed.\n");
