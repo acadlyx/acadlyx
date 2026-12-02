@@ -22,9 +22,10 @@ function maskRecipient(value: string, channel: Channel) {
   return value.length > 4 ? "*".repeat(Math.max(0, value.length - 4)) + value.slice(-4) : "****";
 }
 function htmlEscape(value: string) {
-  return value.replace(/[&<>"']/g, (character) => ({
+  const entities: Record<string, string> = {
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
-  })[character] ?? character);
+  };
+  return value.replace(/[&<>"']/g, (character) => entities[character] ?? character);
 }
 function hashContent(subject: string | undefined, body: string) {
   return createHash("sha256").update((subject ?? "") + "\n" + body).digest("hex");
