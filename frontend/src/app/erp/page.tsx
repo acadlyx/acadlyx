@@ -10,6 +10,7 @@ useState,
 } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { DashboardShell } from "@/components/dashboard/DashboardShell";
+import { DashboardPageHeader } from "@/components/dashboard/DashboardPageHeader";
 import { DirectoryPicker, InvoicePicker } from "@/components/erp/DirectoryPicker";
 import { useMutationState } from "@/hooks/useMutationState";
 import {
@@ -517,22 +518,13 @@ allowedRoles={[
 "STUDENT",
 ]}
 >
-<div className="space-y-6">
-<div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
-<div>
-        <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-950">
-          Operations Center
-        </h1>
-
-      </div>
-
-      <button
-        onClick={() => void refreshActiveTab()}
-        className="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold hover:bg-slate-50"
-      >
-        Refresh data
-      </button>
-    </div>
+<div className="acadlyx-content-standard space-y-6">
+<DashboardPageHeader
+  title="ERP Operations"
+  actions={(
+    <button type="button" onClick={() => void refreshActiveTab()} className="acadlyx-button acadlyx-button-secondary">Refresh data</button>
+  )}
+/>
 
     {error && (
       <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
