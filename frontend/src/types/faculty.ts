@@ -104,6 +104,8 @@ export interface AttendanceSessionData {
   sessionDate: string;
   isSubmitted: boolean;
   submittedAt: string | null;
+  isSuspended: boolean;
+  suspensionReason: string | null;
   courseOffering: {
     id: string;
     course: { id: string; code: string; name: string };
