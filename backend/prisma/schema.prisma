@@ -1784,6 +1784,8 @@ model PlacementResume {
   institution Institution @relation(fields:[institutionId], references:[id], onDelete:Cascade)
   studentId String
   student User @relation(fields:[studentId], references:[id], onDelete:Cascade)
+  fileAssetId String? @unique
+  fileAsset FileAsset? @relation(fields:[fileAssetId], references:[id], onDelete:SetNull)
   url String
   fileName String?
   isCurrent Boolean @default(true)
@@ -2273,6 +2275,7 @@ model FileAsset {
   employeeDocument EmployeeDocument?
   accreditationEvidence AccreditationEvidence[]
   regulatoryReportAttachment RegulatoryReportAttachment?
+  placementResume PlacementResume?
   ownerId       String?
   provider      String
   publicId      String
