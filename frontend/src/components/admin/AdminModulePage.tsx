@@ -1621,7 +1621,7 @@ function FieldControl({
               event.target.checked,
             )
           }
-          className="h-5 w-5 accent-blue-600"
+          className="h-5 w-5 accent-[#315c4a]"
         />
 
         {field.label}
@@ -3423,7 +3423,7 @@ function Notifications({
             }
             className={`rounded-xl px-3 py-3 text-sm font-black ${
               mode === "bulk"
-                ? "bg-blue-600 text-white"
+                ? "bg-[#315c4a] text-white"
                 : "text-slate-600"
             }`}
           >
