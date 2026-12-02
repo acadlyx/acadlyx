@@ -39,7 +39,7 @@ for (const [name, source] of [["Phase 1", phase1], ["Phase 2", phase2]]) {
 
 assert.match(student, /LoadingState/, "student loading must use the shared loading component");
 assert.match(student, /SharedErrorState/, "student errors must use the shared error component");
-assert.doesNotMatch(student, /function DashboardSkeleton|bg-blue-600/, "student page must not retain custom blue loading or CTA styles");
+assert.doesNotMatch(student, /\b(?:bg|text|border)-blue-\d{2,3}\b|hover:(?:bg|text|border)-blue-\d{2,3}\b/, "student page must not retain page-specific blue utility styles");
 assert.doesNotMatch(studentCalendar, /indigo-/, "student calendar must use the shared brand selection and event colours");
 assert.doesNotMatch(studentNotifications, /indigo-/, "student notifications must use the shared brand action and unread-state colours");
 assert.match(studentManagement, /DashboardPageHeader/, "student management must use the shared page header");

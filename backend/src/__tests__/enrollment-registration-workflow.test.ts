@@ -4,6 +4,7 @@ import { ROLE_PERMISSIONS } from "../config/rbac";
 import { decideEnrollmentRequestSchema } from "../validators/enrollmentRequest.validators";
 import { bulkDecisionSchema, registerSchema, registrationListQuery, availableOfferingsQuery, withdrawalRequestSchema, withdrawalDecisionSchema } from "../validators/registration.validators";
 import {
+  canAdministrativeOverrideRegistrationDrop,
   canStudentCancelRegistration,
   canStudentResubmitRegistration,
   hasCapacityForReservations,
@@ -149,9 +150,12 @@ test("student cancellation windows fail closed without configured close policy",
   }, true), false);
 });
 
-test("only authorised staff may use the explicit administrative withdrawal transition", () => {
-  assert.equal(canTransitionRegistrationState("APPROVED", "DROPPED"), true);
-  assert.equal(canTransitionRegistrationState("DROPPED", "REQUESTED"), false);
-  assert.equal(canTransitionRegistrationState("REJECTED", "REQUESTED"), false);
-  assert.equal(canTransitionRegistrationState("WITHDRAWN", "REQUESTED"), false);
+test("only authorised staff may use the explicit administrative withdrawal override", () => {
+  assert.equal(canTransitionRegistrationState("APPROVED", "DROPPED"), false);
+  assert.equal(canAdministrativeOverrideRegistrationDrop("REQUESTED"), true);
+  assert.equal(canAdministrativeOverrideRegistrationDrop("APPROVED"), true);
+  assert.equal(canAdministrativeOverrideRegistrationDrop("NEEDS_CORRECTION"), false);
+  assert.equal(canAdministrativeOverrideRegistrationDrop("DROPPED"), false);
+  assert.equal(canAdministrativeOverrideRegistrationDrop("REJECTED"), false);
+  assert.equal(canAdministrativeOverrideRegistrationDrop("WITHDRAWN"), false);
 });

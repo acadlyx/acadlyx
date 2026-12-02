@@ -30,9 +30,10 @@ test("Director scope create and edit persist CampusAccess in the same transactio
   assert.match(create, /await prisma\.\$transaction\(\s*async \(tx\) =>/);
   assert.match(create, /await syncCampusAccess\(tx, created\.id, targetInstitutionId, input\.role, input\.campusIds\)/);
 
-  assert.match(update, /await validateCampusIds\(input\.campusIds, existing\.institutionId, input\.role\)/);
+  assert.match(update, /const targetRoleInstitutionId = isPlatformRole\(input\.role\)\s*\?\s*null\s*:\s*existing\.institutionId;/);
+  assert.match(update, /await validateCampusIds\(input\.campusIds, targetRoleInstitutionId, input\.role\)/);
   assert.match(update, /await prisma\.\$transaction\(\s*async \(tx\) =>/);
-  assert.match(update, /await syncCampusAccess\(tx, id, existing\.institutionId, resolvedTargetRoleName, input\.campusIds\)/);
+  assert.match(update, /await syncCampusAccess\(tx, id, targetRoleInstitutionId, resolvedTargetRoleName, input\.campusIds\)/);
   assert.match(source, /if \(campusIds === undefined\)[\s\S]*?const count = await tx\.campusAccess\.count/);
   assert.match(source, /await tx\.campusAccess\.deleteMany\(\{ where: \{ userId \} \}\);[\s\S]*?await tx\.campusAccess\.createMany/);
 });

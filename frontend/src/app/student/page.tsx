@@ -91,19 +91,19 @@ function StudentDashboardContent({ data, workflow }: { data: StudentDashboardDat
       <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
         <div><h1 className="text-3xl font-bold tracking-tight text-slate-950">{greeting()}, {student.firstName}</h1><p className="mt-2 text-sm text-slate-500">{program?.name || "No program on record"}{section ? ` · Semester ${section.semester.number} · Section ${section.name}` : ""}</p></div>
         <div className="flex flex-wrap gap-2">
-          <Link href="/student/admit-cards" className="inline-flex w-fit items-center rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-bold text-white shadow-sm hover:bg-blue-700">Admit Cards</Link>
-          <Link href="/student/timetable" className="inline-flex w-fit items-center rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-bold text-slate-700 shadow-sm hover:border-blue-200 hover:bg-blue-50 hover:text-blue-700">View my week →</Link>
+          <Link href="/student/admit-cards" className="acadlyx-button acadlyx-button-primary w-fit">Admit Cards</Link>
+          <Link href="/student/timetable" className="acadlyx-button acadlyx-button-secondary w-fit">View my week →</Link>
         </div>
       </div>
     </section>
 
     {workflow ? <div className="grid gap-4 lg:grid-cols-2">
-      <Link href="/student/enrollment" className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm hover:border-blue-200">
+      <Link href="/student/enrollment" className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm hover:border-[#c8dfcf]">
         <p className="text-xs font-bold uppercase tracking-[0.12em] text-slate-400">Academic Enrollment</p>
         <p className="mt-2 text-xl font-black text-slate-950">{workflow.enrollment ? "✓ Approved" : workflow.request ? (workflow.request.status === "NEEDS_CORRECTION" ? "Needs Correction" : "⏳ Pending HOD Approval") : "Not Started"}</p>
         <p className="mt-1 text-sm text-slate-500">{workflow.enrollment ? workflow.enrollment.program.name : "Open enrollment workflow →"}</p>
       </Link>
-      <Link href="/student/course-registration" className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm hover:border-blue-200">
+      <Link href="/student/course-registration" className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm hover:border-[#c8dfcf]">
         <p className="text-xs font-bold uppercase tracking-[0.12em] text-slate-400">Course Registration</p>
         <p className="mt-2 text-xl font-black text-slate-950">{workflow.registrations.items.some((x)=>x.status === "REQUESTED") ? "⏳ Pending HOD Approval" : workflow.registrations.items.some((x:any)=>x.status === "APPROVED") ? "✓ Approved" : "Not Started"}</p>
         <p className="mt-1 text-sm text-slate-500">{workflow.registrations.registeredCredits} registered credit(s)</p>
@@ -113,16 +113,16 @@ function StudentDashboardContent({ data, workflow }: { data: StudentDashboardDat
     <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4"><Metric label="Attendance" value={`${attendancePercentage}%`} detail="Overall attendance" /><Metric label="Assignments" value={String(assignments.length)} detail="Upcoming work" /><Metric label="Today's classes" value={String(todaysClasses.length)} detail="Scheduled today" /><Metric label="Academic health" value={`${Math.round(academicHealth.academicHealth ?? 0)}%`} detail={`${academicRisk} risk`} /></div>
 
     <div className="grid gap-6 xl:grid-cols-[1.25fr_.75fr]">
-      <DashboardCard title="Today's classes" action={<Link href="/student/timetable" className="text-xs font-bold text-blue-600 hover:text-blue-700">Weekly timetable</Link>}><ClassSchedule classes={todaysClasses} /></DashboardCard>
-      <DashboardCard title="Assignments" action={<Link href="/student/assignments" className="text-xs font-bold text-blue-600 hover:text-blue-700">View all</Link>}><AssignmentList assignments={assignments} /></DashboardCard>
+      <DashboardCard title="Today's classes" action={<Link href="/student/timetable" className="text-xs font-bold text-[#315c4a] hover:text-[#244638]">Weekly timetable</Link>}><ClassSchedule classes={todaysClasses} /></DashboardCard>
+      <DashboardCard title="Assignments" action={<Link href="/student/assignments" className="text-xs font-bold text-[#315c4a] hover:text-[#244638]">View all</Link>}><AssignmentList assignments={assignments} /></DashboardCard>
     </div>
 
     <div className="grid gap-6 xl:grid-cols-2">
       <DashboardCard title="Announcements"><AnnouncementList items={announcements.map((item) => ({ id: item.id, title: item.title, meta: item.postedLabel }))} emptyLabel="No announcements right now." /></DashboardCard>
-      <DashboardCard title="Upcoming exams" action={<div className="flex gap-3"><Link href="/student/admit-cards" className="text-xs font-bold text-blue-600">Admit cards</Link><Link href="/student/examinations" className="text-xs font-bold text-blue-600">Open examinations</Link></div>}><AnnouncementList items={upcomingEvents.map((item) => ({ id: item.id, title: item.title, meta: item.whenLabel }))} emptyLabel="Nothing scheduled." /></DashboardCard>
+      <DashboardCard title="Upcoming exams" action={<div className="flex gap-3"><Link href="/student/admit-cards" className="text-xs font-bold text-[#315c4a]">Admit cards</Link><Link href="/student/examinations" className="text-xs font-bold text-[#315c4a]">Open examinations</Link></div>}><AnnouncementList items={upcomingEvents.map((item) => ({ id: item.id, title: item.title, meta: item.whenLabel }))} emptyLabel="Nothing scheduled." /></DashboardCard>
     </div>
 
-    <section><SectionHeader title="Academic health" action={<StatusBadge tone={riskTone(academicRisk)}>{academicRisk} RISK</StatusBadge>} /><div className="grid gap-6 lg:grid-cols-[1.35fr_.65fr]"><DashboardCard><div className="grid gap-5 sm:grid-cols-2"><ProgressCard label="Attendance" value={academicHealth.attendance} /><ProgressCard label="Assignments" value={academicHealth.assignments} /><ProgressCard label="Internal marks" value={academicHealth.internalMarks} /><ProgressCard label="Engagement" value={academicHealth.engagement} /></div><Link href="/student/marks" className="mt-5 inline-flex text-xs font-bold text-blue-600 hover:text-blue-700">View marks breakdown →</Link></DashboardCard><DashboardCard title="Next actions"><RecommendationCard recommendations={recommendations} /></DashboardCard></div></section>
+    <section><SectionHeader title="Academic health" action={<StatusBadge tone={riskTone(academicRisk)}>{academicRisk} RISK</StatusBadge>} /><div className="grid gap-6 lg:grid-cols-[1.35fr_.65fr]"><DashboardCard><div className="grid gap-5 sm:grid-cols-2"><ProgressCard label="Attendance" value={academicHealth.attendance} /><ProgressCard label="Assignments" value={academicHealth.assignments} /><ProgressCard label="Internal marks" value={academicHealth.internalMarks} /><ProgressCard label="Engagement" value={academicHealth.engagement} /></div><Link href="/student/marks" className="mt-5 inline-flex text-xs font-bold text-[#315c4a] hover:text-[#244638]">View marks breakdown →</Link></DashboardCard><DashboardCard title="Next actions"><RecommendationCard recommendations={recommendations} /></DashboardCard></div></section>
   </div>;
 }
 

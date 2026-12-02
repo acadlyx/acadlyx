@@ -92,12 +92,20 @@ export function isWithdrawalRequestAllowed(
 export const REGISTRATION_TRANSITIONS: Readonly<Record<string, readonly string[]>> = {
   REQUESTED: ["APPROVED", "REJECTED", "NEEDS_CORRECTION", "DROPPED"],
   NEEDS_CORRECTION: ["REQUESTED"],
-  APPROVED: ["WITHDRAWN", "DROPPED"],
+  APPROVED: ["WITHDRAWN"],
   REJECTED: [],
   DROPPED: [],
   WITHDRAWN: [],
 };
 
+/**
+ * Administrative withdrawal overrides are a separate, explicitly permissioned
+ * path. They may drop a pending or approved registration, but must not reopen
+ * terminal states or bypass the normal APPROVED -> WITHDRAWN transition.
+ */
+export function canAdministrativeOverrideRegistrationDrop(status: string): boolean {
+  return status === "REQUESTED" || status === "APPROVED";
+}
 export function canTransitionRegistrationState(from: string, to: string): boolean {
   return REGISTRATION_TRANSITIONS[from]?.includes(to) ?? false;
 }

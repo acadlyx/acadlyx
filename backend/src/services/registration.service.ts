@@ -18,6 +18,7 @@ import {
 } from "../validators/registration.validators";
 import {
   REGISTRATION_SEAT_RESERVING_STATUSES,
+  canAdministrativeOverrideRegistrationDrop,
   canStudentCancelRegistration,
   canStudentResubmitRegistration,
   canTransitionRegistrationState,
@@ -542,12 +543,15 @@ export async function drop(
     if (!reason || reason.trim().length < 5) {
       throw new AppError("An administrative override reason of at least 5 characters is required", 400);
     }
-    if (!["REQUESTED", "APPROVED"].includes(existing.status)) {
+    if (!canAdministrativeOverrideRegistrationDrop(existing.status)) {
       throw new AppError("Only requested or approved registrations can be overridden", 409);
     }
   }
 
-  if (!canTransitionRegistrationState(existing.status, "DROPPED")) {
+  const canDropRegistration = selfService
+    ? canTransitionRegistrationState(existing.status, "DROPPED")
+    : canAdministrativeOverrideRegistrationDrop(existing.status);
+  if (!canDropRegistration) {
     throw new AppError("This registration cannot transition to DROPPED", 409);
   }
 
