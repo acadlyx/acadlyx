@@ -171,9 +171,11 @@ export async function getStudentAttendanceHistory(
 ): Promise<StudentAttendanceHistory> {
   const where: Prisma.AttendanceSessionWhereInput = {
     institutionId,
-    isSubmitted: true,
     OR: [
-      { records: { some: { studentId } } },
+      {
+        isSubmitted: true,
+        records: { some: { studentId } },
+      },
       {
         isSuspended: true,
         courseOffering: {
