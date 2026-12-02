@@ -104,7 +104,7 @@ export default function PlacementSeasonsPage() {
     if (minCgpa) policy.minCgpa = Number(minCgpa);
     if (maxBacklogs) policy.maxBacklogs = Number(maxBacklogs);
     if (maxActiveApplications) policy.maxActiveApplications = Number(maxActiveApplications);
-    if (values.get("requireNoBacklogs") === "on") policy.requireNoBacklogs = true;
+    policy.requireNoBacklogs = values.get("requireNoBacklogs") === "on";
     setBusy("create");
     setError("");
     setNotice("");
@@ -187,10 +187,10 @@ export default function PlacementSeasonsPage() {
     const form = event.currentTarget;
     const values = new FormData(form);
     const policy: Record<string, unknown> = {};
-    if (values.get("minCgpa")) policy.minCgpa = Number(values.get("minCgpa"));
-    if (values.get("maxBacklogs")) policy.maxBacklogs = Number(values.get("maxBacklogs"));
-    if (values.get("maxActiveApplications")) policy.maxActiveApplications = Number(values.get("maxActiveApplications"));
-    if (values.get("requireNoBacklogs") === "on") policy.requireNoBacklogs = true;
+    policy.minCgpa = values.get("minCgpa") ? Number(values.get("minCgpa")) : null;
+    policy.maxBacklogs = values.get("maxBacklogs") ? Number(values.get("maxBacklogs")) : null;
+    policy.maxActiveApplications = values.get("maxActiveApplications") ? Number(values.get("maxActiveApplications")) : null;
+    policy.requireNoBacklogs = values.get("requireNoBacklogs") === "on";
     setBusy("policy:" + season.id);
     setError("");
     setNotice("");
@@ -348,13 +348,13 @@ export default function PlacementSeasonsPage() {
                       <p className="text-xs text-slate-500">A revision is immutable and applies to new eligibility evaluations from its effective time.</p>
                       <div className="grid gap-2 sm:grid-cols-2">
                         <label className="space-y-1 text-xs font-semibold">Minimum CGPA
-                          <input name="minCgpa" type="number" min="0" max="10" step="0.01" placeholder="Keep existing" className="w-full rounded-lg border px-3 py-2 font-normal"/>
+                          <input name="minCgpa" type="number" min="0" max="10" step="0.01" placeholder="Blank removes rule" className="w-full rounded-lg border px-3 py-2 font-normal"/>
                         </label>
                         <label className="space-y-1 text-xs font-semibold">Maximum active backlogs
-                          <input name="maxBacklogs" type="number" min="0" step="1" placeholder="Keep existing" className="w-full rounded-lg border px-3 py-2 font-normal"/>
+                          <input name="maxBacklogs" type="number" min="0" step="1" placeholder="Blank removes rule" className="w-full rounded-lg border px-3 py-2 font-normal"/>
                         </label>
                         <label className="space-y-1 text-xs font-semibold">Maximum active applications
-                          <input name="maxActiveApplications" type="number" min="0" step="1" placeholder="Keep existing" className="w-full rounded-lg border px-3 py-2 font-normal"/>
+                          <input name="maxActiveApplications" type="number" min="0" step="1" placeholder="Blank removes rule" className="w-full rounded-lg border px-3 py-2 font-normal"/>
                         </label>
                         <label className="flex items-center gap-2 self-end pb-2 text-xs font-semibold"><input name="requireNoBacklogs" type="checkbox"/> Require zero backlogs</label>
                       </div>
