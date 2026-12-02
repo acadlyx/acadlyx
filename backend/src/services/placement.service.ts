@@ -1804,10 +1804,22 @@ export async function listPlacementInterviews(
   await assertPlacementEntitlement(institutionId);
   if (!actor.permissions.includes("placements.read")) throw new AppError("Placement access is not permitted.", 403);
   const workspace = activeWorkspace(actor);
+  const targetStudentId = workspace === "STUDENT" ? actor.id : options.studentId;
+  if (targetStudentId) await assertCanViewStudent(institutionId, actor, targetStudentId);
   const studentWhere = await getPlacementStudentScope(institutionId, actor);
+  const institutionWideWorkspaces = new Set([
+    "SUPER_ADMIN", "INSTITUTION_ADMIN", "CHAIRMAN", "MANAGEMENT", "REGISTRAR", "PLACEMENT",
+  ]);
+  const requiresStudentScope = !institutionWideWorkspaces.has(workspace);
+  const participantWhere = {
+    ...(targetStudentId ? { studentId: targetStudentId } : {}),
+    ...(requiresStudentScope ? { student: studentWhere } : {}),
+  };
+  const hasParticipantConstraint = Boolean(targetStudentId || requiresStudentScope);
   const directorScope = workspace === "DIRECTOR";
   const directorCampusIds = directorScope ? await getDirectorCampusIds(institutionId, actor.id) : [];
   if (directorScope && directorCampusIds.length === 0) throw new AppError("No campus scope is assigned to this director.", 403);
+
   return prisma.placementInterview.findMany({
     where: {
       institutionId,
@@ -1815,18 +1827,16 @@ export async function listPlacementInterviews(
       ...(directorScope ? { drive: { campusId: { in: directorCampusIds } } } : {}),
       ...(workspace === "STUDENT" ? {
         status: { notIn: ["CANCELLED", "DRAFT"] },
-        participants: { some: { studentId: actor.id } },
         drive: { status: { in: ["PUBLISHED", "APPLICATION_OPEN", "APPLICATION_CLOSED", "SHORTLISTING", "TEST", "INTERVIEW", "OFFERED", "ACCEPTED", "JOINED"] } },
       } : {}),
-      ...(options.studentId ? { participants: { some: { studentId: options.studentId } } } : {}),
-      ...(!["SUPER_ADMIN","INSTITUTION_ADMIN","CHAIRMAN","MANAGEMENT","DIRECTOR","REGISTRAR","DEAN","PLACEMENT","STUDENT"].includes(workspace)
-        ? { participants: { some: { student: studentWhere } } }
-        : {}),
+      ...(hasParticipantConstraint ? { participants: { some: participantWhere } } : {}),
     },
     include: {
       drive: { select: { id: true, title: true, company: { select: { id: true, name: true } } } },
+      // Candidate evaluation and attendance data are returned only for
+      // candidates in the caller's authorised scope.
       participants: {
-        where: workspace === "STUDENT" ? { studentId: actor.id } : undefined,
+        where: hasParticipantConstraint ? participantWhere : undefined,
         include: { student: { select: { id: true, firstName: true, lastName: true, email: true } } },
       },
     },
