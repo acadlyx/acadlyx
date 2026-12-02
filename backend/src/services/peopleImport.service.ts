@@ -761,7 +761,7 @@ export async function commit(
 
           await tx.studentProfile.upsert({
             where: {
-              institutionId_userId: { institutionId, userId: user.id },
+              userId: user.id,
             },
             update: {
               admissionNumber,
@@ -888,7 +888,7 @@ export async function commit(
 
           await tx.employeeProfile.upsert({
             where: {
-              userId: user.id,
+              institutionId_userId: { institutionId, userId: user.id },
             },
             update: {
               employeeCode:
