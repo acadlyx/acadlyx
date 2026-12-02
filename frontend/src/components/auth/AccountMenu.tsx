@@ -34,7 +34,7 @@ type Account = {
 };
 
 const INPUT =
-  "w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-900 caret-slate-900 outline-none placeholder:text-slate-400 transition focus:border-blue-400 focus:ring-4 focus:ring-blue-50";
+  "w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-900 caret-slate-900 outline-none placeholder:text-slate-400 transition focus:border-[#315c4a] focus:ring-2 focus:ring-[#edf3ee]";
 
 const LABEL =
   "mb-1.5 block text-[10px] font-black uppercase tracking-[0.16em] text-slate-500";
