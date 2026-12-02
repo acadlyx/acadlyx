@@ -110,7 +110,7 @@ export default function StudentAttendancePage() {
         "STUDENT",
       ]}
     >
-      <main className="acadlyx-content-standard space-y-6">
+      <div className="acadlyx-content-standard space-y-6">
         <DashboardPageHeader title="Attendance" breadcrumbs={[{ label: "Student dashboard", href: "/student" }, { label: "Attendance" }]} />
 
         {error && (
@@ -190,7 +190,7 @@ export default function StudentAttendancePage() {
             </DashboardCard>
           </>
         ) : null}
-      </main>
+      </div>
     </DashboardShell>
   );
 }
