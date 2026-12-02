@@ -15,6 +15,36 @@ function bodyOf(req: { body?: unknown }): Record<string,unknown> {
   return req.body as Record<string,unknown>;
 }
 
+
+ // Domain-specific operations stay ahead of the generic resource routes.
+ router.post("/bank-accounts/:id/import-statement",asyncHandler(async(req,res)=>{
+  const body=bodyOf(req);
+  if(!Array.isArray(body.lines)) throw new AppError("lines must be an array",422);
+  const result=await service.importBankStatementLines(requireInstitution(req),requireAuthenticatedUser(req),req.params.id,body.lines as Record<string,unknown>[],auditMeta(req));
+  sendOk(res,result,201);
+ }));
+ router.post("/bank-reconciliations/:id/reconcile",asyncHandler(async(req,res)=>{
+  const result=await service.reconcileBankAccount(requireInstitution(req),requireAuthenticatedUser(req),req.params.id,auditMeta(req));
+  sendOk(res,result);
+ }));
+ router.get("/rfqs/:id/quotations/compare",asyncHandler(async(req,res)=>{
+  const result=await service.compareVendorQuotations(requireInstitution(req),requireAuthenticatedUser(req),req.params.id);
+  sendOk(res,result);
+ }));
+ router.get("/vehicle-tracking/live",asyncHandler(async(req,res)=>{
+  const result=await service.getLiveVehicleLocations(requireInstitution(req),requireAuthenticatedUser(req));
+  sendOk(res,result);
+ }));
+ router.get("/inventory/expiring",asyncHandler(async(req,res)=>{
+  const days=req.query.days===undefined?90:Number(req.query.days);
+  const result=await service.listExpiringInventoryBatches(requireInstitution(req),requireAuthenticatedUser(req),days);
+  sendOk(res,result);
+ }));
+ router.get("/scholarship-disbursements/utilization",asyncHandler(async(req,res)=>{
+  const result=await service.scholarshipDisbursementUtilization(requireInstitution(req),requireAuthenticatedUser(req));
+  sendOk(res,result);
+ }));
+
 router.get("/:resource",asyncHandler(async(req,res)=>{
  const result=await service.listEnterpriseResource(
    requireInstitution(req),requireAuthenticatedUser(req),req.params.resource,parsePagination(req),
