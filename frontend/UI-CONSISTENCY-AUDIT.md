@@ -42,8 +42,10 @@ The audit focused on the global style cascade, shared navigation/page/card primi
 - Parent and faculty pages now use the shared page header/loading/error primitives and no longer render duplicate shell branding/sign-out controls.
 - Parent landing page no longer inserts a second dark hero surface.
 - Institutional Intelligence now uses the shared page header, neutral workspace surface, green status/action accents, and shared form controls.
+- Institution Admin landing pages now use the shared page header, metric cards, loading/error states and neutral workspace tiles instead of a separate dark hero.
+- Admin module pages now use the shared header, button/input patterns, neutral data-transfer notice and green selected tabs; their blue decorative halo has been removed.
 - Login, forgot-password, and reset-password pages now use the shared authentication surface class.
-- Account-menu tabs, actions, panel header, and field focus states now use the same institutional palette.
+- Account-menu tabs, actions, panel header, avatar fallback, and field focus states now use the same institutional palette.
 
 ## Regression checks
 
