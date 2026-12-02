@@ -227,6 +227,49 @@ async function getPlacementStudentScope(institutionId: string, actor: Authentica
   return getStudentWhereScope(institutionId, actor);
 }
 
+/**
+ * Build the database-level drive visibility boundary used by placement
+ * dashboards, metrics and employer listings. Department scope is applied
+ * before pagination/aggregation, not as an after-the-fact array filter.
+ */
+async function getPlacementDriveScopeWhere(
+  institutionId: string,
+  actor: AuthenticatedUser,
+): Promise<Prisma.PlacementDriveWhereInput> {
+  const workspace = activeWorkspace(actor);
+  if (workspace === "DIRECTOR") {
+    const [campusIds, departmentIds] = await Promise.all([
+      getDirectorCampusIds(institutionId, actor.id),
+      getAuthorizedDepartmentIds(institutionId, actor),
+    ]);
+    if (!campusIds.length) throw new AppError("No campus scope is assigned to this director.", 403);
+    const scopedOr: Prisma.PlacementDriveWhereInput[] = [
+      { campusId: { in: campusIds } },
+      ...departmentIds.map((departmentId) => ({
+        eligibleDepartments: { array_contains: [departmentId] },
+      })),
+    ];
+    return { institutionId, OR: scopedOr };
+  }
+
+  if (["DEAN", "HOD", "FACULTY"].includes(workspace)) {
+    const departmentIds = await getAuthorizedDepartmentIds(institutionId, actor);
+    if (!departmentIds.length) return { institutionId, id: { in: [] } };
+    return {
+      institutionId,
+      OR: [
+        ...departmentIds.map((departmentId) => ({
+          eligibleDepartments: { array_contains: [departmentId] },
+        })),
+        { eligibleDepartments: { equals: [] } },
+        { eligibleDepartments: { equals: Prisma.DbNull } },
+      ],
+    };
+  }
+
+  return { institutionId };
+}
+
 async function assertPlacementEntitlement(institutionId: string): Promise<void> {
   const entitlement = await prisma.tenantFeatureEntitlement.findFirst({
     where: { institutionId, featureKey: "placements" },
@@ -642,11 +685,13 @@ export async function placementMetrics(institutionId: string, actor: Authenticat
     throw new AppError("Placement intelligence access is not permitted.", 403);
   }
 
-  const directorScope = activeWorkspace(actor) === "DIRECTOR";
-  const directorCampusIds = directorScope ? await getDirectorCampusIds(institutionId, actor.id) : [];
-  if (directorScope && directorCampusIds.length === 0) throw new AppError("No campus scope is assigned to this director", 403);
-  const scopedDriveWhere: Prisma.PlacementDriveWhereInput = { institutionId, ...(directorScope ? { campusId: { in: directorCampusIds } } : {}) };
-  const scopedCompanyWhere: Prisma.PlacementCompanyWhereInput = { institutionId, ...(directorScope ? { drives: { some: { campusId: { in: directorCampusIds } } } } : {}) };
+  const workspace = activeWorkspace(actor);
+  const scopedDriveWhere = await getPlacementDriveScopeWhere(institutionId, actor);
+  const departmentOrCampusScoped = ["DIRECTOR", "DEAN", "HOD", "FACULTY"].includes(workspace);
+  const scopedCompanyWhere: Prisma.PlacementCompanyWhereInput = {
+    institutionId,
+    ...(departmentOrCampusScoped ? { drives: { some: scopedDriveWhere } } : {}),
+  };
   const studentWhere: Prisma.UserWhereInput = await getPlacementStudentScope(institutionId, actor);
   const studentBaseWhere: Prisma.UserWhereInput = {
     AND: [
@@ -735,10 +780,16 @@ export async function listPlacementCompanies(institutionId: string, actor: Authe
   assertInstitution(actor, institutionId);
   await assertPlacementEntitlement(institutionId);
   if (!actor.permissions.includes("placements.read")) throw new AppError("Placement access is not permitted.", 403);
-  const directorScope = activeWorkspace(actor) === "DIRECTOR";
-  const directorCampusIds = directorScope ? await getDirectorCampusIds(institutionId, actor.id) : [];
-  if (directorScope && directorCampusIds.length === 0) throw new AppError("No campus scope is assigned to this director", 403);
-  const where = { institutionId, ...(directorScope ? { drives: { some: { campusId: { in: directorCampusIds } } } } : {}), ...(search ? { name: { contains: search, mode: "insensitive" as const } } : {}) };
+  const workspace = activeWorkspace(actor);
+  const departmentOrCampusScoped = ["DIRECTOR", "DEAN", "HOD", "FACULTY"].includes(workspace);
+  const driveScope = departmentOrCampusScoped
+    ? await getPlacementDriveScopeWhere(institutionId, actor)
+    : null;
+  const where: Prisma.PlacementCompanyWhereInput = {
+    institutionId,
+    ...(driveScope ? { drives: { some: driveScope } } : {}),
+    ...(search ? { name: { contains: search, mode: "insensitive" as const } } : {}),
+  };
   if (isPlacementManager(actor)) {
     return prisma.placementCompany.findMany({
       where,
@@ -800,46 +851,40 @@ export async function listPlacementDrives(institutionId: string, actor: Authenti
   assertInstitution(actor, institutionId);
   await assertPlacementEntitlement(institutionId);
   if (!actor.permissions.includes("placements.read")) throw new AppError("Placement access is not permitted.", 403);
-  const directorScope = activeWorkspace(actor) === "DIRECTOR";
-  const directorCampusIds = directorScope ? await getDirectorCampusIds(institutionId, actor.id) : [];
-  if (directorScope && directorCampusIds.length === 0) throw new AppError("No campus scope is assigned to this director", 403);
-  const scopedDepartmentIds = ["DEAN","HOD","FACULTY","DIRECTOR"].includes(activeWorkspace(actor)) ? await getAuthorizedDepartmentIds(institutionId, actor) : null;
+
+  const workspace = activeWorkspace(actor);
+  const driveScope = await getPlacementDriveScopeWhere(institutionId, actor);
   const page = Math.max(1, options.page ?? 1);
   const pageSize = Math.min(100, Math.max(1, options.pageSize ?? 50));
+  const allowedStudentDriveStatuses = ["PUBLISHED", "APPLICATION_OPEN", "APPLICATION_CLOSED", "SHORTLISTING", "TEST", "INTERVIEW", "OFFERED"];
+  const and: Prisma.PlacementDriveWhereInput[] = [];
+  if (driveScope.OR) and.push({ OR: driveScope.OR });
+  if (driveScope.id) and.push({ id: driveScope.id });
+  if (options.status) and.push({ status: options.status });
+  if (workspace === "STUDENT") and.push({ status: { in: allowedStudentDriveStatuses } });
+  if (options.search) {
+    and.push({
+      OR: [
+        { title: { contains: options.search, mode: "insensitive" } },
+        { company: { name: { contains: options.search, mode: "insensitive" } } },
+      ],
+    });
+  }
+
   const rows = await prisma.placementDrive.findMany({
-    where: {
-      institutionId,
-      ...(directorScope ? { campusId: { in: directorCampusIds } } : {}),
-      ...(options.status ? { status: options.status } : {}),
-      ...(options.search ? { OR: [{ title: { contains: options.search, mode: "insensitive" } }, { company: { name: { contains: options.search, mode: "insensitive" } } }] } : {}),
-      ...(activeWorkspace(actor) === "STUDENT" ? { status: { in: ["PUBLISHED","APPLICATION_OPEN","APPLICATION_CLOSED","SHORTLISTING","TEST","INTERVIEW","OFFERED"] } } : {}),
-    },
+    where: { institutionId, AND: and },
     include: { company: { select: { id: true, name: true, logoUrl: true } }, opening: true },
     orderBy: [{ driveDate: "asc" }, { createdAt: "desc" }],
     skip: (page - 1) * pageSize,
     take: pageSize,
   });
-  if (activeWorkspace(actor) === "STUDENT") {
+  if (workspace === "STUDENT") {
     return Promise.all(rows.map(async (row) => ({
       ...row,
       eligibility: await checkDriveEligibility(institutionId, actor, row.id),
     })));
   }
-  if (!scopedDepartmentIds) return rows;
-  if (!scopedDepartmentIds.length) return [];
-  const allowed = new Set(scopedDepartmentIds);
-  const campuses = new Set(directorCampusIds);
-  return rows.filter((row) => {
-    const ids = Array.isArray(row.eligibleDepartments)
-      ? row.eligibleDepartments.filter((id): id is string => typeof id === "string")
-      : [];
-    if (directorScope) {
-      const campusMatch = Boolean(row.campusId && campuses.has(row.campusId));
-      const departmentMatch = ids.length > 0 && ids.some((id) => allowed.has(id));
-      return campusMatch || departmentMatch;
-    }
-    return ids.length === 0 || ids.some((id) => allowed.has(id));
-  });
+  return rows;
 }
 
 export async function createPlacementDrive(institutionId: string, actor: AuthenticatedUser, input: {
