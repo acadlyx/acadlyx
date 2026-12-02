@@ -1629,6 +1629,11 @@ export async function checkDriveEligibility(institutionId: string, actor: Authen
     },
     skillIds: ownedSkillIds,
     activeApplicationCount,
+    existingApplicationId: existingApplication?.id ?? null,
+    driveStatus: drive.status,
+    driveApplicationDeadline: drive.applicationDeadline?.toISOString() ?? null,
+    seasonStatus: drive.season?.status ?? null,
+    seasonApplicationDeadline: drive.season?.applicationDeadline?.toISOString() ?? null,
     driveUpdatedAt: drive.updatedAt.toISOString(),
   })).digest("hex");
   const blockingFailures = failedConditions.filter((item) => NON_OVERRIDEABLE_ELIGIBILITY_KEYS.has(item.key));
