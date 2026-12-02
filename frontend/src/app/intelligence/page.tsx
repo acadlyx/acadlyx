@@ -623,7 +623,7 @@ export default function IntelligencePage() {
   if (loading) {
     return (
       <DashboardShell
-        title="Institution Intelligence"
+        title="Institutional Intelligence"
         subtitle="Academic, operational and career intelligence"
         allowedRoles={[
           "SUPER_ADMIN",
