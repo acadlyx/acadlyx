@@ -72,7 +72,7 @@ for (const [name, source] of [["Phase 1", phase1], ["Phase 2", phase2]]) {
 
 assert.match(student, /LoadingState/, "student loading must use the shared loading component");
 assert.match(student, /DashboardPageHeader/, "student dashboard must use the shared route title");
-assert.match(student, /description=\\{/, "student academic context must be retained as shared route metadata");
+assert.match(student, /description=\{/, "student academic context must be retained as shared route metadata");
 assert.doesNotMatch(student, /<h1\b|rounded-2xl border border-slate-200 bg-white p-6 shadow-sm/, "student dashboard must not wrap its route title in a bespoke hero card");
 assert.match(admissions, /DashboardPageHeader/, "Admissions must use the shared route title");
 assert.doesNotMatch(admissions, /<h1\b|rounded-3xl border border-slate-200 bg-white p-6 shadow-sm/, "Admissions must not render a bespoke page title card");
