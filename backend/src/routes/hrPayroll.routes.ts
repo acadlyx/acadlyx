@@ -11,7 +11,7 @@ import { idParams } from "../validators/common";
 import * as service from "../services/hrPayroll.service";
 import {
   payrollComponentCreateSchema, payrollListQuery, payrollRunCreateSchema,
-  payrollRunReviewSchema, payrollStructureCreateSchema, payrollStructureStatusSchema,
+  payrollRunReviewSchema, payrollRunPaidSchema, payrollStructureCreateSchema, payrollStructureStatusSchema,
   salaryAssignmentSchema, statutoryRuleCreateSchema, statutoryRuleVerifySchema,
 } from "../validators/hrPayroll.validators";
 
@@ -71,5 +71,14 @@ router.get("/runs/:id/payslips", authorize("hr.payroll.read"), validateParams(id
 router.patch("/runs/:id/review", authorize("hr.payroll.approve"), validateParams(idParams), validateBody(payrollRunReviewSchema), asyncHandler(async (req, res) =>
   sendOk(res, await service.reviewPayrollRun(requireInstitution(req), requireAuthenticatedUser(req), req.params.id, req.body, auditMeta(req))),
 ));
+router.post("/runs/:id/paid", authorize("hr.payroll.pay"), validateParams(idParams), validateBody(payrollRunPaidSchema), asyncHandler(async (req, res) =>
+  sendOk(res, await service.markPayrollRunPaid(requireInstitution(req), requireAuthenticatedUser(req), req.params.id, req.body, auditMeta(req))),
+));
+router.get("/runs/:id/export", authorize("hr.payroll.read"), validateParams(idParams), asyncHandler(async (req, res) => {
+  const result = await service.buildPayrollRunExport(requireInstitution(req), req.params.id);
+  res.setHeader("Content-Type", "text/csv; charset=utf-8");
+  res.setHeader("Content-Disposition", 'attachment; filename="' + result.filename + '"');
+  res.status(200).send(result.csv);
+}));
 
 export default router;
