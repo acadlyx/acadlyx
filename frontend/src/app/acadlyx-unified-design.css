@@ -928,3 +928,41 @@ a[href][class~="hover:bg-violet-700"]:hover {
   font-family: var(--acadlyx-font-sans) !important;
   font-weight: 650 !important;
 }
+
+
+/* Legacy success-hued primary buttons also use the canonical CTA token.
+   Status pills and non-interactive data indicators remain emerald/teal. */
+.acadlyx-dashboard-main :where(button, a[href], [role="button"])[class~="bg-emerald-600"],
+.acadlyx-dashboard-main :where(button, a[href], [role="button"])[class~="bg-green-600"],
+.acadlyx-dashboard-main :where(button, a[href], [role="button"])[class~="bg-teal-600"],
+.acadlyx-dashboard-root :where(button, a[href], [role="button"])[class~="bg-emerald-600"],
+.acadlyx-dashboard-root :where(button, a[href], [role="button"])[class~="bg-green-600"],
+.acadlyx-dashboard-root :where(button, a[href], [role="button"])[class~="bg-teal-600"],
+button[class~="bg-emerald-600"],
+a[href][class~="bg-emerald-600"],
+button[class~="bg-green-600"],
+a[href][class~="bg-green-600"],
+button[class~="bg-teal-600"],
+a[href][class~="bg-teal-600"] {
+  border-color: var(--acadlyx-primary) !important;
+  border-radius: var(--acadlyx-ui-radius-control) !important;
+  background: var(--acadlyx-primary) !important;
+  color: #ffffff !important;
+  box-shadow: none !important;
+}
+.acadlyx-dashboard-main :where(button, a[href], [role="button"])[class~="hover:bg-emerald-700"]:hover,
+.acadlyx-dashboard-main :where(button, a[href], [role="button"])[class~="hover:bg-green-700"]:hover,
+.acadlyx-dashboard-main :where(button, a[href], [role="button"])[class~="hover:bg-teal-700"]:hover,
+.acadlyx-dashboard-root :where(button, a[href], [role="button"])[class~="hover:bg-emerald-700"]:hover,
+.acadlyx-dashboard-root :where(button, a[href], [role="button"])[class~="hover:bg-green-700"]:hover,
+.acadlyx-dashboard-root :where(button, a[href], [role="button"])[class~="hover:bg-teal-700"]:hover,
+button[class~="hover:bg-emerald-700"]:hover,
+a[href][class~="hover:bg-emerald-700"]:hover,
+button[class~="hover:bg-green-700"]:hover,
+a[href][class~="hover:bg-green-700"]:hover,
+button[class~="hover:bg-teal-700"]:hover,
+a[href][class~="hover:bg-teal-700"]:hover {
+  border-color: var(--acadlyx-primary-dark) !important;
+  background: var(--acadlyx-primary-dark) !important;
+  color: #ffffff !important;
+}
