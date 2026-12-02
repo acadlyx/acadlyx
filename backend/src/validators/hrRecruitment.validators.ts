@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { emptyToUndefined, optionalText, optionalUuid, pageQuery } from "./common";
+import { emptyToUndefined, optionalText, pageQuery } from "./common";
 import { APPLICANT_STAGES, REQUISITION_STATUSES } from "../services/hrRecruitment.domain";
 import { EMPLOYMENT_TYPES } from "./hr.validators";
 

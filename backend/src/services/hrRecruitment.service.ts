@@ -110,8 +110,8 @@ export async function updateRequisition(
   if (closingDate && closingDate.getTime() < Date.now() && input.status === "OPEN") {
     throw new AppError("An expired requisition cannot be opened", 409);
   }
-  const row = await prisma.hrRequisition.update({
-    where: { id },
+  const changed = await prisma.hrRequisition.updateMany({
+    where: { id, institutionId, status: existing.status },
     data: {
       title: input.title,
       description: input.description,
@@ -124,6 +124,12 @@ export async function updateRequisition(
       status: input.status,
       ...(input.status === "OPEN" && existing.status !== "OPEN" ? { openDate: new Date() } : {}),
     },
+  });
+  if (changed.count !== 1) {
+    throw new AppError("Requisition changed concurrently; refresh and retry", 409);
+  }
+  const row = await prisma.hrRequisition.findFirstOrThrow({
+    where: { id, institutionId },
     include: requisitionInclude,
   });
   await recordAuditLog({
