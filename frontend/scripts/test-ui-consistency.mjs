@@ -153,6 +153,9 @@ assert.doesNotMatch(lmsPage, /<h1\b|acadlyx-page-title/, "LMS route title must b
 assert.doesNotMatch(studentRecord, /<h1\b/, "student record subviews must not introduce nested page-level H1 elements");
 assert.doesNotMatch(studentNotificationsPage, /<h1\b/, "notifications inbox title must remain a section heading");
 assert.doesNotMatch(studentFinance, /<h1\b/, "finance content must not repeat the route title in loading, error and success states");
+assert.doesNotMatch(studentTimetable, /blue-/, "student timetable must not retain a separate blue event accent");
+assert.doesNotMatch(studentPlacements, /blue-/, "student placement must use the institutional accent palette");
+assert.doesNotMatch(obePage, /blue-/, "OBE controls and actions must use the institutional accent palette");
 for (const [name, source] of [
   ["Director dashboard", directorDashboard],
   ["Chairman dashboard", chairmanDashboard],
@@ -170,7 +173,8 @@ assert.doesNotMatch(directorDashboard, /<h1\b/, "Director dashboard must use the
 assert.doesNotMatch(chairmanDashboard, /<h1\b/, "Chairman dashboard must use the shared page H1");
 assert.doesNotMatch(deanDashboard, /<h1\b/, "Dean dashboard must use the shared page H1");
 assert.doesNotMatch(importsPage, /<h1\b|Excel \\/ CSV Data Center/, "Data Import must not retain its custom title panel");
-assert.doesNotMatch(placementsPage, /<h1\b|Placement Command Center/, "Placement Command Center must not retain its bespoke title card");
+assert.doesNotMatch(placementsPage, /<h1\b/, "Placement Command Center must render its title through the shared header");
+assert.doesNotMatch(placementsPage, /blue-/, "Placement Command Center must not retain a separate blue accent theme");
 assert.doesNotMatch(superadminPage, /<h1\b|Super Admin<\/h1>/, "Super Admin must use the shared route title");
 assert.doesNotMatch(erpPage, /<h1\b|Operations Center<\/h1>/, "ERP Operations must use the shared route title");
 assert.doesNotMatch(siteContentPage, /<h1\b|Public website content<\/h1>/, "Website CMS must use the shared route title");
