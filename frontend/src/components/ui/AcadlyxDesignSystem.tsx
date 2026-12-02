@@ -22,12 +22,14 @@ export function PageHeader({
   breadcrumb?: ReactNode;
 }) {
   return (
-    <header className="acadlyx-page-header">
-      <div className="min-w-0">
-        {breadcrumb ? <div className="acadlyx-breadcrumb">{breadcrumb}</div> : null}
-        <h1 className="acadlyx-page-title">{title}</h1>
+    <header className="acadlyx-route-header">
+      <div className="acadlyx-route-header-main">
+        <div className="min-w-0">
+          {breadcrumb ? <nav aria-label="Breadcrumb" className="acadlyx-route-breadcrumbs">{breadcrumb}</nav> : null}
+          <h1 className="acadlyx-route-title">{title}</h1>
+        </div>
+        {actions ? <div className="acadlyx-route-actions">{actions}</div> : null}
       </div>
-      {actions ? <div className="acadlyx-page-actions">{actions}</div> : null}
     </header>
   );
 }
