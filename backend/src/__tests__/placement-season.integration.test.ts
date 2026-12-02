@@ -128,7 +128,8 @@ test(
         policy: { minCgpa: 6.5 },
       });
       assert.equal(season.batchLinks.length, 1);
-      assert.equal(season.policyRevisions[0]?.version, 1);
+      const initialPolicies = await listPlacementSeasonPolicies(institution.id, tpoActor, season.id);
+      assert.equal(initialPolicies[0]?.version, 1);
 
       const revision = await createPlacementSeasonPolicyRevision(institution.id, tpoActor, season.id, {
         policy: { minCgpa: 8.0, maxActiveApplications: 3 },
@@ -143,7 +144,6 @@ test(
         code: `BETA-${suffix.slice(0, 12)}`,
         academicYearId: academicYear.id,
         batchIds: [batch.id],
-        tpoUserId: tpo.id,
         registrationDeadline,
         applicationDeadline,
       });
