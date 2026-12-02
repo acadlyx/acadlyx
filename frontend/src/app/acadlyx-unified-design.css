@@ -994,3 +994,11 @@ a[href][class~="hover:bg-slate-900"]:hover,
   background: var(--acadlyx-primary-dark) !important;
   color: #ffffff !important;
 }
+
+
+/* Legacy focus-ring utilities use Tailwind blue on some portal buttons.
+   Keep keyboard focus visible, but use the same ACADLYX focus colour. */
+.acadlyx-dashboard-root :where(.focus-visible\:ring-blue-500:focus-visible, .focus-visible\:ring-indigo-500:focus-visible, .focus\:ring-blue-500:focus, .focus\:ring-indigo-500:focus),
+.acadlyx-app-shell :where(.focus-visible\:ring-blue-500:focus-visible, .focus-visible\:ring-indigo-500:focus-visible, .focus\:ring-blue-500:focus, .focus\:ring-indigo-500:focus) {
+  --tw-ring-color: rgba(49, 92, 74, 0.2) !important;
+}
