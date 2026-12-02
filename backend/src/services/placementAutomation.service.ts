@@ -148,8 +148,9 @@ async function eligibleStudentIds(institutionId: string, driveId: string, status
     return true;
   }).map((user) => user.id);
 
-  if (typeof seasonPolicy.maxActiveApplications === "number" &&
-      Number.isInteger(seasonPolicy.maxActiveApplications) && seasonPolicy.maxActiveApplications >= 0 && ids.length) {
+  const maxActiveApplications = seasonPolicy.maxActiveApplications;
+  if (typeof maxActiveApplications === "number" &&
+      Number.isInteger(maxActiveApplications) && maxActiveApplications >= 0 && ids.length) {
     const activeApplications = await prisma.application.groupBy({
       by: ["studentId"],
       where: {
@@ -160,7 +161,7 @@ async function eligibleStudentIds(institutionId: string, driveId: string, status
       _count: { _all: true },
     });
     const counts = new Map(activeApplications.map((row) => [row.studentId, row._count._all]));
-    ids = ids.filter((id) => (counts.get(id) ?? 0) < seasonPolicy.maxActiveApplications as number);
+    ids = ids.filter((id) => (counts.get(id) ?? 0) < maxActiveApplications);
   }
 
   if (status === "APPLICATION_OPEN" && ids.length) {
