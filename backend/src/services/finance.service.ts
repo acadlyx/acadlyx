@@ -5,6 +5,7 @@ import { AuthenticatedUser } from "../types/auth";
 import { recordAuditLog } from "./audit.service";
 import { ExportFormat, ExportType, makeFile } from "./export.service";
 import { getDirectorCampusIds, getManagedDepartmentIds, isDirectorScoped, isInstitutionWideFinance, getEffectiveWorkspaceRole } from "./accessScope.service";
+import { postFeeRefundProcessed } from "./accountingIntegration.service";
 
 type Scope={institutionId:string;studentIds?:string[];departmentIds?:string[];campusIds?:string[]};
 const has=(a:AuthenticatedUser,p:string)=>a.permissions.includes(p);
@@ -398,6 +399,10 @@ export async function processRefund(
     if(invoiceUpdated.count!==1)throw new AppError("Invoice is outside your financial scope",403);
     const refundUpdated=await tx.feeRefund.updateMany({where:{id,institutionId,status:"PROCESSING"},data:{status:"PROCESSED",processedById:a.id,processedAt:new Date(),reference:externalReference}});
     if(refundUpdated.count!==1)throw new AppError("Refund state changed while settlement was being recorded",409);
+    await postFeeRefundProcessed(tx, {
+      institutionId, actorId: a.id, refundId: r.id, amount: r.amount.toFixed(2),
+      reference: externalReference, eventDate: new Date(),
+    });
     await tx.feeTransaction.create({data:{institutionId,studentId:r.studentId,invoiceId:r.invoiceId,paymentId:r.paymentId,amount:r.amount.negated(),type:"REFUND",reference:externalReference,createdById:a.id}});
     return tx.feeRefund.findFirst({where:{id,institutionId,status:"PROCESSED"}});
   });
