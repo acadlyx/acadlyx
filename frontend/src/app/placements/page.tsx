@@ -25,6 +25,7 @@ type ScheduleItem = {
 };
 type AutomationFailure = { id: string; name: string; attempts: number; lastError: string | null; createdAt: string };
 type ApiList<T> = { data?: T[] };
+type SeasonOption = { id: string; name: string; code: string; status: string };
 
 async function listData<T>(path: string): Promise<T[]> {
   const response = await authedFetch<ApiList<T>>(path);
@@ -36,6 +37,8 @@ export default function PlacementTeamWorkspace() {
   const router = useRouter();
   const [metrics, setMetrics] = useState<Metrics | null>(null);
   const [companies, setCompanies] = useState<Company[]>([]);
+  const [seasons, setSeasons] = useState<SeasonOption[]>([]);
+  const [seasonId, setSeasonId] = useState("ALL");
   const [drives, setDrives] = useState<Drive[]>([]);
   const [applications, setApplications] = useState<Application[]>([]);
   const [schedule, setSchedule] = useState<ScheduleItem[]>([]);
@@ -57,16 +60,20 @@ export default function PlacementTeamWorkspace() {
     setLoading(true);
     setError("");
     try {
-      const [metricResponse, companyRows, driveRows, applicationRows] = await Promise.all([
-        authedFetch<{ data: Metrics }>("/placements/metrics"),
+      const seasonQuery = seasonId === "ALL" ? "" : "?seasonId=" + encodeURIComponent(seasonId);
+      const driveQuery = seasonId === "ALL" ? "?page=1&pageSize=100" : "?seasonId=" + encodeURIComponent(seasonId) + "&page=1&pageSize=100";
+      const [metricResponse, companyRows, driveRows, applicationRows, seasonRows] = await Promise.all([
+        authedFetch<{ data: Metrics }>("/placements/metrics" + seasonQuery),
         listData<Company>("/placements/companies"),
-        listData<Drive>("/placements/drives?page=1&pageSize=100"),
-        listData<Application>("/placements/applications"),
+        listData<Drive>("/placements/drives" + driveQuery),
+        listData<Application>("/placements/applications" + seasonQuery),
+        listData<SeasonOption>("/placements/seasons"),
       ]);
       setMetrics(metricResponse.data || null);
       setCompanies(companyRows);
       setDrives(driveRows);
       setApplications(applicationRows);
+      setSeasons(seasonRows);
 
       const [interviewResult, testResult, visitResult, failureResult] = await Promise.allSettled([
         listData<Record<string, unknown>>("/placements/interviews"),
@@ -129,7 +136,7 @@ export default function PlacementTeamWorkspace() {
     } finally {
       setLoading(false);
     }
-  }, [router]);
+  }, [router, seasonId]);
 
   useEffect(() => { void load(); }, [load]);
 
@@ -273,6 +280,12 @@ export default function PlacementTeamWorkspace() {
         </section>
 
         <section className="grid gap-4 rounded-2xl border bg-white p-4 md:grid-cols-2 lg:grid-cols-4">
+          <label className="flex flex-col gap-1 text-sm font-semibold text-slate-700">Placement season
+            <select value={seasonId} onChange={(event) => setSeasonId(event.target.value)} className="rounded-xl border bg-white px-3 py-3 font-normal">
+              <option value="ALL">All institutional activity</option>
+              {seasons.map((season) => <option key={season.id} value={season.id}>{season.name} · {season.status.replaceAll("_", " ")}</option>)}
+            </select>
+          </label>
           <label className="flex flex-col gap-1 text-sm font-semibold text-slate-700 lg:col-span-2">Search drives and candidates
             <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Company, drive, student, application status…" className="rounded-xl border px-3 py-3 font-normal" />
           </label>
