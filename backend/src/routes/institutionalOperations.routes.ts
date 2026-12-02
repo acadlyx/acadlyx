@@ -3,7 +3,7 @@ import { z } from "zod";
 import { authenticate } from "../middleware/authenticate";
 import { authorize } from "../middleware/authorize";
 import { requireFeature } from "../middleware/requireFeature";
-import { validateBody, validateParams, validateQuery } from "../middleware/validate";
+import { validateBody, validateParams } from "../middleware/validate";
 import { asyncHandler } from "../utils/asyncHandler";
 import { auditMeta, sendOk } from "../utils/http";
 import { requireAuthenticatedUser, requireInstitution } from "../utils/requireInstitution";
