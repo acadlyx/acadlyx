@@ -17,7 +17,7 @@ const FEATURE_DEPENDENCIES: Partial<Record<TenantFeature, readonly TenantFeature
   library: ["students"],
   leave: ["students"],
   certificates: ["students"],
-  accounting: ["fees"],
+  accounting: [],
   budgets: ["accounting"],
   procurement: ["accounting"],
   inventory: ["procurement"],
