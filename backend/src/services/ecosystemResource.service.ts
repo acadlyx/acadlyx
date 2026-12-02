@@ -4,7 +4,7 @@ import { AppError } from "../middleware/errorHandler";
 import { AuthenticatedUser } from "../types/auth";
 import { PaginationParams } from "../utils/pagination";
 import { recordAuditLog } from "./audit.service";
-import { hasPermission, PermissionKey } from "../config/rbac";
+import { PermissionKey } from "../config/rbac";
 import { assertTenantFeature } from "./entitlement.service";
 
 function hasRolePermission(actor: AuthenticatedUser, permission: string): boolean {
