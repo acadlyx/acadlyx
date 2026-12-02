@@ -70,8 +70,6 @@ async function eligibleStudentIds(institutionId: string, driveId: string, status
   const rules = drive.academicRequirements && typeof drive.academicRequirements === "object" && !Array.isArray(drive.academicRequirements)
     ? drive.academicRequirements as JsonObject
     : {};
-  const allowAcademicOverride = rules.allowIneligibleStudents === true;
-
   const users = await prisma.user.findMany({
     where: {
       institutionId,
@@ -104,15 +102,16 @@ async function eligibleStudentIds(institutionId: string, driveId: string, status
     take: 10000,
   });
 
+  // Drive-level JSON flags cannot bypass a student's academic eligibility.
+  // Exceptional eligibility overrides require a dedicated, audited, student-
+  // specific workflow; that workflow is intentionally not inferred here.
   let ids = users.filter((user) => {
     const academic = user.placementAcademicSnapshot;
-    if (!allowAcademicOverride) {
-      if (drive.cgpaRequirement != null && (academic?.cgpa == null || academic.cgpa < drive.cgpaRequirement)) return false;
-      if (drive.maxBacklogs != null && (academic?.backlogCount == null || academic.backlogCount > drive.maxBacklogs)) return false;
-      if (typeof rules.academicStatus === "string" && academic?.academicStatus !== rules.academicStatus) return false;
-      if (rules.graduationEligible === true && academic?.graduationEligible !== true) return false;
-      if (skillIds.some((skillId) => !user.studentSkills.some((skill) => skill.skillId === skillId))) return false;
-    }
+    if (drive.cgpaRequirement != null && (academic?.cgpa == null || academic.cgpa < drive.cgpaRequirement)) return false;
+    if (drive.maxBacklogs != null && (academic?.backlogCount == null || academic.backlogCount > drive.maxBacklogs)) return false;
+    if (typeof rules.academicStatus === "string" && academic?.academicStatus !== rules.academicStatus) return false;
+    if (rules.graduationEligible === true && academic?.graduationEligible !== true) return false;
+    if (skillIds.some((skillId) => !user.studentSkills.some((skill) => skill.skillId === skillId))) return false;
     return true;
   }).map((user) => user.id);
 
