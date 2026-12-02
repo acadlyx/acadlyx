@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { prisma } from "../lib/prisma";
 import { Prisma } from "@prisma/client";
 import { AppError } from "../middleware/errorHandler";
@@ -1361,6 +1362,59 @@ export async function transitionPlacementDrive(institutionId: string, actor: Aut
   });
   await recordAuditLog({ institutionId, userId: actor.id, action: "placements.drive.status_changed", entityType: "PlacementDrive", entityId: id, metadata: { from: drive.status, to: next } });
   return updated;
+}
+
+const NON_OVERRIDEABLE_ELIGIBILITY_KEYS = new Set([
+  "active_enrollment",
+  "placement_season",
+  "campus",
+  "not_already_applied",
+  "drive_open",
+  "application_deadline",
+]);
+
+async function persistPlacementEligibilityDecision(input: {
+  institutionId: string;
+  driveId: string;
+  studentId: string;
+  policyVersion: string;
+  sourceVersion: string;
+  eligible: boolean;
+  overrideApplied: boolean;
+  criteriaEvaluated: Array<{ key: string; passed: boolean; explanation?: string }>;
+  reasons: string[];
+  evaluatedAt: Date;
+}) {
+  return prisma.placementEligibilityDecision.upsert({
+    where: {
+      institutionId_driveId_studentId_policyVersion_sourceVersion: {
+        institutionId: input.institutionId,
+        driveId: input.driveId,
+        studentId: input.studentId,
+        policyVersion: input.policyVersion,
+        sourceVersion: input.sourceVersion,
+      },
+    },
+    create: {
+      institutionId: input.institutionId,
+      driveId: input.driveId,
+      studentId: input.studentId,
+      policyVersion: input.policyVersion,
+      sourceVersion: input.sourceVersion,
+      eligible: input.eligible,
+      overrideApplied: input.overrideApplied,
+      criteria: input.criteriaEvaluated as unknown as Prisma.InputJsonValue,
+      reasons: input.reasons as unknown as Prisma.InputJsonValue,
+      evaluatedAt: input.evaluatedAt,
+    },
+    update: {
+      eligible: input.eligible,
+      overrideApplied: input.overrideApplied,
+      criteria: input.criteriaEvaluated as unknown as Prisma.InputJsonValue,
+      reasons: input.reasons as unknown as Prisma.InputJsonValue,
+      evaluatedAt: input.evaluatedAt,
+    },
+  });
 }
 
 export async function checkDriveEligibility(institutionId: string, actor: AuthenticatedUser, driveId: string, studentId?: string) {
