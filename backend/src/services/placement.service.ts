@@ -665,43 +665,69 @@ export async function placementMetrics(institutionId: string, actor: Authenticat
     statusRows,
     offers,
     acceptedOffers,
+    joinedOfferCount,
     joinedOfferStudents,
-    packageStats,
+    verifiedPackageRows,
     companies,
-    eligibleStudents,
+    activeStudents,
   ] = await Promise.all([
     prisma.placementDrive.count({ where: scopedDriveWhere }),
-    prisma.placementDrive.count({ where: { ...scopedDriveWhere, status: { in: ["PUBLISHED","APPLICATION_OPEN","SHORTLISTING","TEST","INTERVIEW"] } } }),
+    prisma.placementDrive.count({ where: { ...scopedDriveWhere, status: { in: ["PUBLISHED","APPLICATION_OPEN","APPLICATION_CLOSED","SHORTLISTING","TEST","INTERVIEW","OFFERED"] } } }),
     prisma.application.count({ where: applicationWhere }),
     prisma.application.groupBy({ by: ["status"], where: applicationWhere, _count: { _all: true } }),
     prisma.placementOffer.count({ where: offerWhere }),
-    prisma.placementOffer.count({ where: { ...offerWhere, status: "ACCEPTED" } }),
+    prisma.placementOffer.count({ where: { ...offerWhere, status: { in: ["ACCEPTED", "JOINING_PENDING", "JOINED"] } } }),
+    prisma.placementOffer.count({ where: { ...offerWhere, status: "JOINED", joiningStatus: "VERIFIED" } }),
     prisma.placementOffer.groupBy({
       by: ["studentId"],
-      where: { ...offerWhere, status: "JOINED" },
+      where: { ...offerWhere, status: "JOINED", joiningStatus: "VERIFIED" },
     }),
-    prisma.placementOffer.aggregate({ where: offerWhere, _avg: { totalCtc: true }, _max: { totalCtc: true }, _min: { totalCtc: true } }),
+    prisma.placementOffer.findMany({
+      where: { ...offerWhere, status: "JOINED", joiningStatus: "VERIFIED", totalCtc: { not: null } },
+      select: { totalCtc: true },
+    }),
     prisma.placementCompany.count({ where: scopedCompanyWhere }),
     prisma.user.count({ where: { institutionId, ...studentBaseWhere } }),
   ]);
 
   const status = Object.fromEntries(statusRows.map((row) => [row.status, row._count._all]));
-  // Placement rate counts distinct students, not offers: one student may receive
-  // multiple offers but must contribute only once to the placed-student total.
-  const joinedOffers = joinedOfferStudents.length;
-  const placedStudents = joinedOffers;
+  // A placement outcome is counted only after joining evidence has been
+  // verified. Multiple verified offers for one person count as one placed
+  // student, while package statistics remain offer-level.
+  const joinedOffers = joinedOfferCount;
+  const placedStudents = joinedOfferStudents.length;
+  const verifiedPackages = verifiedPackageRows
+    .map((row) => Number(row.totalCtc))
+    .filter((value) => Number.isFinite(value) && value >= 0)
+    .sort((a, b) => a - b);
+  const averagePackage = verifiedPackages.length
+    ? verifiedPackages.reduce((sum, value) => sum + value, 0) / verifiedPackages.length
+    : 0;
+  const middle = Math.floor(verifiedPackages.length / 2);
+  const medianPackage = verifiedPackages.length === 0
+    ? 0
+    : verifiedPackages.length % 2 === 0
+      ? (verifiedPackages[middle - 1] + verifiedPackages[middle]) / 2
+      : verifiedPackages[middle];
+  const highestPackage = verifiedPackages.length ? verifiedPackages[verifiedPackages.length - 1] : 0;
+  const lowestPackage = verifiedPackages.length ? verifiedPackages[0] : 0;
   return {
     drives, openDrives, companies, applications, offers, acceptedOffers, joinedOffers, placedStudents,
-    eligibleStudents,
-    unplacedStudents: Math.max(eligibleStudents - placedStudents, 0),
+    activeStudents,
+    // The current schema has no institution-configured graduating cohort/season
+    // denominator. Report the denominator explicitly rather than calling every
+    // active enrollee "eligible".
+    placementDenominator: "ACTIVE_ENROLLED_STUDENTS",
+    unplacedStudents: Math.max(activeStudents - placedStudents, 0),
     status,
-    placementRate: eligibleStudents ? Math.round((placedStudents / eligibleStudents) * 1000) / 10 : 0,
+    placementRate: activeStudents ? Math.round((placedStudents / activeStudents) * 1000) / 10 : 0,
     applicationSuccessRate: applications ? Math.round(((status.SELECTED ?? 0) + (status.OFFERED ?? 0) + (status.ACCEPTED ?? 0) + (status.JOINED ?? 0)) / applications * 1000) / 10 : 0,
     offerAcceptanceRate: offers ? Math.round((acceptedOffers / offers) * 1000) / 10 : 0,
     joiningRate: acceptedOffers ? Math.round((joinedOffers / acceptedOffers) * 1000) / 10 : 0,
-    averagePackage: packageStats._avg.totalCtc ? Number(packageStats._avg.totalCtc) : 0,
-    highestPackage: packageStats._max.totalCtc ? Number(packageStats._max.totalCtc) : 0,
-    lowestPackage: packageStats._min.totalCtc ? Number(packageStats._min.totalCtc) : 0,
+    averagePackage,
+    medianPackage,
+    highestPackage,
+    lowestPackage,
   };
 }
 
@@ -1545,12 +1571,15 @@ export async function transitionPlacementOffer(institutionId: string, actor: Aut
   const next = status.toUpperCase();
   const allowed: Record<string, string[]> = {
     OFFERED: ["ACCEPTED", "REJECTED", "WITHDRAWN"],
-    ACCEPTED: ["JOINING_PENDING", "JOINED", "WITHDRAWN"],
-    JOINING_PENDING: ["JOINED", "WITHDRAWN"],
+    ACCEPTED: ["JOINING_PENDING", "WITHDRAWN"],
+    JOINING_PENDING: ["WITHDRAWN"],
     REJECTED: [],
     JOINED: [],
     WITHDRAWN: [],
   };
+  if (next === "JOINED") {
+    throw new AppError("A candidate can only be marked JOINED after the joining verification workflow records and verifies the actual joining.", 409);
+  }
   if (activeWorkspace(actor) === "STUDENT") {
     if (offer.studentId !== actor.id) throw new AppError("This offer is outside your scope.", 403);
     if (!["ACCEPTED", "REJECTED"].includes(next) || offer.status !== "OFFERED") {
@@ -1576,7 +1605,7 @@ export async function transitionPlacementOffer(institutionId: string, actor: Aut
     if (changed.count !== 1) throw new AppError("The offer was updated by another user. Refresh and try again.", 409);
 
     // Keep the application pipeline consistent with the student's actual offer decision.
-    if (offer.applicationId && ["ACCEPTED", "REJECTED", "WITHDRAWN", "JOINED"].includes(next)) {
+    if (offer.applicationId && ["ACCEPTED", "REJECTED", "WITHDRAWN"].includes(next)) {
       const application = await tx.application.findFirst({
         where: { id: offer.applicationId, institutionId },
         select: { id: true, status: true },
@@ -1627,8 +1656,11 @@ export async function verifyPlacementJoining(
   if (actualJoiningDate && Number.isNaN(actualJoiningDate.getTime())) {
     throw new AppError("The actual joining date is invalid.", 422);
   }
-  if (input.status === "VERIFIED" && !["ACCEPTED", "JOINING_PENDING", "JOINED"].includes(offer.status)) {
-    throw new AppError("Only an accepted offer can have its joining verified.", 409);
+  if (!["ACCEPTED", "JOINING_PENDING", "JOINED"].includes(offer.status)) {
+    throw new AppError("Joining evidence can only be reviewed after the candidate has accepted the offer.", 409);
+  }
+  if (input.status === "VERIFIED" && !actualJoiningDate) {
+    throw new AppError("Enter the actual joining date before verifying a placement.", 422);
   }
 
   const result = await prisma.$transaction(async (tx) => {
@@ -1700,9 +1732,19 @@ export async function verifyPlacementJoining(
       joinedStatusChanged = true;
     }
 
+    if (input.status === "REJECTED") {
+      const changed = await tx.placementOffer.updateMany({
+        where: { id: offerId, institutionId, status: offer.status, updatedAt: offer.updatedAt },
+        data: { joiningStatus: "REJECTED" },
+      });
+      if (changed.count !== 1) {
+        throw new AppError("The offer changed while joining evidence was being reviewed. Refresh and try again.", 409);
+      }
+    }
+
     if (input.status === "VERIFIED" && previousVerification?.status !== "VERIFIED" && offer.status !== "JOINED") {
       const aggregate = await tx.placementOffer.aggregate({
-        where: { institutionId, companyId: offer.companyId, status: "JOINED" },
+        where: { institutionId, companyId: offer.companyId, status: "JOINED", joiningStatus: "VERIFIED" },
         _avg: { totalCtc: true }, _max: { totalCtc: true },
       });
       await tx.placementCompanyHistory.upsert({
