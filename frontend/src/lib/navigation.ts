@@ -1059,6 +1059,15 @@ export const ROLE_NAVIGATION: NavigationItem[] = [
     activeMatch: "nested",
   },
   {
+    label: "People Operations",
+    href: "/hr/people-operations",
+    icon: "▤",
+    roles: ["HR"],
+    permissions: ["hr.onboarding.read"],
+    group: "People",
+    activeMatch: "nested",
+  },
+  {
     label: "Leave management",
     href: "/leave-management",
     icon: "◫",
