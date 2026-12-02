@@ -2968,7 +2968,10 @@ export async function updatePlacementInterviewParticipant(
   await assertCanViewStudent(institutionId, actor, studentId);
   const participant = await prisma.placementInterviewParticipant.findFirst({
     where: { interviewId, studentId, interview: { institutionId } },
-    select: { interviewId: true, studentId: true },
+    select: {
+      interviewId: true, studentId: true,
+      interview: { select: { evaluationCriteria: true } },
+    },
   });
   if (!participant) throw new AppError("Interview participant not found.", 404);
   if (input.rating != null && (input.rating < 0 || input.rating > 5)) {
@@ -2977,6 +2980,7 @@ export async function updatePlacementInterviewParticipant(
   if (input.evaluationCriteria?.some((item) => item.score > item.maxScore)) {
     throw new AppError("A criterion score cannot exceed its configured maximum.", 422);
   }
+  validateParticipantScorecard(test.evaluationCriteria, input.evaluationCriteria);
   const hasEvaluation = input.score !== undefined ||
     input.rating !== undefined ||
     input.evaluationCriteria !== undefined ||
@@ -3797,7 +3801,7 @@ export async function updatePlacementTestParticipant(
     }),
     prisma.placementTest.findFirst({
       where: { id: testId, institutionId },
-      select: { maxScore: true },
+      select: { maxScore: true, evaluationCriteria: true },
     }),
   ]);
   if (!participant || !test) throw new AppError("Assessment participant not found.", 404);
@@ -3807,6 +3811,7 @@ export async function updatePlacementTestParticipant(
   if (input.evaluationCriteria?.some((item) => item.score > item.maxScore)) {
     throw new AppError("A criterion score cannot exceed its configured maximum.", 422);
   }
+  validateParticipantScorecard(participant.interview.evaluationCriteria, input.evaluationCriteria);
   const hasEvaluation = input.score !== undefined ||
     input.evaluationCriteria !== undefined ||
     input.feedback !== undefined ||
