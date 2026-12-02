@@ -382,6 +382,8 @@ model User {
   placementEligibilityOverridesRevoked PlacementEligibilityOverride[] @relation("PlacementEligibilityOverrideRevokedBy")
   placementSeasonRegistrations PlacementSeasonRegistration[] @relation("PlacementSeasonRegistrationStudent")
   placementSeasonRegistrationsReviewed PlacementSeasonRegistration[] @relation("PlacementSeasonRegistrationReviewer")
+  placementInterviewEvaluations PlacementInterviewParticipant[] @relation("PlacementInterviewEvaluator")
+  placementTestEvaluations PlacementTestParticipant[] @relation("PlacementTestEvaluator")
   placementInterviews        PlacementInterviewParticipant[]
   placementOffers             PlacementOffer[]
   placementJoiningAsStudent PlacementJoiningVerification[] @relation("PlacementJoiningStudent")
@@ -1813,6 +1815,10 @@ model PlacementTestParticipant {
   resultStatus String @default("PENDING")
   score Float?
   feedback String?
+  evaluationCriteria Json?
+  evaluatedById String?
+  evaluatedBy User? @relation("PlacementTestEvaluator", fields: [evaluatedById], references: [id], onDelete: SetNull)
+  evaluatedAt DateTime?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   @@id([testId, studentId])
@@ -1875,7 +1881,13 @@ model PlacementInterviewParticipant {
   student User @relation(fields:[studentId], references:[id], onDelete:Cascade)
   attendanceStatus String @default("PENDING")
   resultStatus String @default("PENDING")
+  score Float?
+  rating Float?
+  evaluationCriteria Json?
   feedback String?
+  evaluatedById String?
+  evaluatedBy User? @relation("PlacementInterviewEvaluator", fields: [evaluatedById], references: [id], onDelete: SetNull)
+  evaluatedAt DateTime?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   @@id([interviewId, studentId])
