@@ -3,6 +3,7 @@
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { DashboardShell } from "@/components/dashboard/DashboardShell";
+import { DashboardPageHeader } from "@/components/dashboard/DashboardPageHeader";
 import { ModalPortal } from "@/components/ui/ModalPortal";
 import { getPrimaryRole } from "@/lib/authority";
 import {
@@ -832,34 +833,15 @@ export default function SuperAdminPage() {
             </div>
           )}
 
-          <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-            <div>
-              <h1 className="mt-2 text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl">
-                Super Admin
-              </h1>
-
-            </div>
-
-            <div className="flex flex-wrap gap-2">
-              <button
-                type="button"
-                onClick={openCreateInstitution}
-                className="rounded-xl bg-slate-950 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-slate-800"
-              >
-                New institution
-              </button>
-
-              <button
-                type="button"
-                onClick={() =>
-                  setShowUserModal(true)
-                }
-                className="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition hover:border-slate-300 hover:bg-slate-50"
-              >
-                New platform user
-              </button>
-            </div>
-          </div>
+          <DashboardPageHeader
+            title="Platform Administration"
+            actions={(
+              <div className="flex flex-wrap gap-2">
+                <button type="button" onClick={openCreateInstitution} className="acadlyx-button acadlyx-button-primary">New institution</button>
+                <button type="button" onClick={() => setShowUserModal(true)} className="acadlyx-button acadlyx-button-secondary">New platform user</button>
+              </div>
+            )}
+          />
 
           <div className="flex flex-wrap gap-2 rounded-2xl border border-slate-200 bg-white p-2 shadow-sm">
             {(
