@@ -7,6 +7,14 @@ export const createSessionSchema = z.object({
 
 const recordStatusEnum = z.enum(["PRESENT", "ABSENT", "LATE"]);
 
+export const updateSuspensionSchema = z.object({
+  isSuspended: z.boolean(),
+  reason: z.string().trim().min(3).max(250).optional(),
+}).refine((value) => !value.isSuspended || Boolean(value.reason), {
+  path: ["reason"],
+  message: "Provide a short reason for suspending this class",
+});
+
 export const updateRecordsSchema = z.object({
   records: z
     .array(
@@ -31,4 +39,5 @@ export const listSessionsQuerySchema = z.object({
 
 export type CreateSessionInput = z.infer<typeof createSessionSchema>;
 export type UpdateRecordsInput = z.infer<typeof updateRecordsSchema>;
+export type UpdateSuspensionInput = z.infer<typeof updateSuspensionSchema>;
 export type RecordStatus = z.infer<typeof recordStatusEnum>;
