@@ -119,10 +119,10 @@ assert.match(unifiedCss, /\.acadlyx-ai-workspace/, "the intelligence workspace m
 assert.match(unifiedCss, /\.acadlyx-form-control/, "shared form control tokens must be defined");
 assert.match(unifiedCss, /\.acadlyx-metric-card/, "shared metric-card tokens must be defined");
 assert.match(unifiedCss, /--acadlyx-primary: #315c4a/, "the brand primary must remain the institutional green");
-assert.match(unifiedCss, /:has\\(> div > h1\\)/, "legacy title panels must be normalized to the shared route-header treatment");
-assert.match(unifiedCss, /:has\\(> h1\\)/, "direct route title wrappers must be normalized");
+assert.ok(unifiedCss.includes(":has(> div > h1)"), "legacy title panels must be normalized to the shared route-header treatment");
+assert.ok(unifiedCss.includes(":has(> h1)"), "direct route title wrappers must be normalized");
 assert.match(unifiedCss, /Route title normalization/, "the route-title normalization layer must remain present");
-assert.match(unifiedCss, /h1, h2, h3, h4, h5, h6\\) \\{[\\s\\S]*?color: var\\(--acadlyx-text\\) !important/, "authenticated headings must not preserve route-specific white title colours");
+assert.ok(unifiedCss.includes(".acadlyx-dashboard-root :is(h1, h2, h3, h4, h5, h6) {") && unifiedCss.includes("color: var(--acadlyx-text) !important"), "authenticated headings must not preserve route-specific white title colours");
 assert.match(unifiedCss, /focus-visible\\:ring-blue-500/, "legacy keyboard focus rings must be mapped to the shared green focus colour");
 
 assert.match(routeHeader, /<h1 className="acadlyx-route-title">\{title\}<\/h1>/, "every route header must render the canonical page-level H1");
