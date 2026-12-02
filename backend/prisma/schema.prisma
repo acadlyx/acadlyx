@@ -95,6 +95,8 @@ model Institution {
   studentSkills         StudentSkill[]
   applications          Application[]
   placementApplicationEvents PlacementApplicationEvent[]
+  placementEligibilityDecisions PlacementEligibilityDecision[]
+  placementEligibilityOverrides PlacementEligibilityOverride[]
   placementCompanies        PlacementCompany[]
   placementCompanyContacts  PlacementCompanyContact[]
   placementCompanyHistory    PlacementCompanyHistory[]
@@ -373,6 +375,10 @@ model User {
   careerPaths             CareerPath[]
   placementApplicationsOwned Application[] @relation("PlacementApplicationStudent")
   placementApplicationEventsCreated PlacementApplicationEvent[] @relation("PlacementApplicationEventActor")
+  placementEligibilityDecisions PlacementEligibilityDecision[] @relation("PlacementEligibilityDecisionStudent")
+  placementEligibilityOverrides PlacementEligibilityOverride[] @relation("PlacementEligibilityOverrideStudent")
+  placementEligibilityOverridesCreated PlacementEligibilityOverride[] @relation("PlacementEligibilityOverrideCreatedBy")
+  placementEligibilityOverridesRevoked PlacementEligibilityOverride[] @relation("PlacementEligibilityOverrideRevokedBy")
   placementInterviews        PlacementInterviewParticipant[]
   placementOffers             PlacementOffer[]
   placementJoiningAsStudent PlacementJoiningVerification[] @relation("PlacementJoiningStudent")
@@ -1432,6 +1438,50 @@ model Application {
   @@map("applications")
 }
 
+model PlacementEligibilityDecision {
+  id String @id @default(uuid())
+  institutionId String
+  institution Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  driveId String
+  drive PlacementDrive @relation(fields: [driveId], references: [id], onDelete: Cascade)
+  studentId String
+  student User @relation("PlacementEligibilityDecisionStudent", fields: [studentId], references: [id], onDelete: Cascade)
+  policyVersion String
+  eligible Boolean
+  overrideApplied Boolean @default(false)
+  criteria Json
+  reasons Json
+  evaluatedAt DateTime @default(now())
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@unique([institutionId, driveId, studentId, policyVersion])
+  @@index([institutionId, driveId, eligible, evaluatedAt])
+  @@index([institutionId, studentId, evaluatedAt])
+  @@map("placement_eligibility_decisions")
+}
+
+model PlacementEligibilityOverride {
+  id String @id @default(uuid())
+  institutionId String
+  institution Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  driveId String
+  drive PlacementDrive @relation(fields: [driveId], references: [id], onDelete: Cascade)
+  studentId String
+  student User @relation("PlacementEligibilityOverrideStudent", fields: [studentId], references: [id], onDelete: Cascade)
+  policyVersion String
+  reason String
+  createdById String
+  createdBy User @relation("PlacementEligibilityOverrideCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  revokedAt DateTime?
+  revokedById String?
+  revokedBy User? @relation("PlacementEligibilityOverrideRevokedBy", fields: [revokedById], references: [id], onDelete: SetNull)
+  revocationReason String?
+  createdAt DateTime @default(now())
+  @@index([institutionId, driveId, studentId, revokedAt])
+  @@index([institutionId, createdAt])
+  @@map("placement_eligibility_overrides")
+}
+
 model PlacementApplicationEvent {
   id String @id @default(uuid())
   institutionId String
@@ -1639,6 +1689,8 @@ model PlacementDrive {
   recruiterId String?
   notes String?
   applications Application[]
+  eligibilityDecisions PlacementEligibilityDecision[]
+  eligibilityOverrides PlacementEligibilityOverride[]
   interviews PlacementInterview[]
   tests PlacementTest[]
   visits PlacementVisit[]
