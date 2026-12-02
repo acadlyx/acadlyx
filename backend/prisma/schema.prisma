@@ -174,6 +174,8 @@ model Institution {
   accreditationSubmissions AccreditationSubmission[]
   regulatoryReports RegulatoryReport[]
   regulatoryReportEvents RegulatoryReportEvent[]
+  complianceRegisterItems ComplianceRegisterItem[]
+  complianceRegisterEvents ComplianceRegisterEvent[]
   hrRequisitions HrRequisition[]
   hrApplicants HrApplicant[]
   hrApplicantEvents HrApplicantEvent[]
@@ -399,6 +401,11 @@ model User {
   regulatoryReportsMappingConfirmed RegulatoryReport[] @relation("RegulatoryReportMappingConfirmer")
   regulatoryReportsSubmitted RegulatoryReport[] @relation("RegulatoryReportSubmitter")
   regulatoryReportEventsChanged RegulatoryReportEvent[] @relation("RegulatoryReportEventChanger")
+  complianceItemsOwned ComplianceRegisterItem[] @relation("ComplianceItemOwner")
+  complianceItemsCreated ComplianceRegisterItem[] @relation("ComplianceItemCreator")
+  complianceItemsReviewed ComplianceRegisterItem[] @relation("ComplianceItemReviewer")
+  complianceItemsApproved ComplianceRegisterItem[] @relation("ComplianceItemApprover")
+  complianceEventsChanged ComplianceRegisterEvent[] @relation("ComplianceEventChanger")
   hrRequisitionsCreated HrRequisition[] @relation("HrRequisitionCreatedBy")
   hrRequisitionsApproved HrRequisition[] @relation("HrRequisitionApprovedBy")
   hrApplicantEvents HrApplicantEvent[] @relation("HrApplicantEventChangedBy")
@@ -3368,6 +3375,66 @@ model RegulatoryReportEvent {
   @@unique([institutionId, id])
   @@index([institutionId, reportId, createdAt])
   @@map("regulatory_report_events")
+}
+
+model ComplianceRegisterItem {
+  id                 String      @id @default(uuid())
+  institutionId      String
+  institution        Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  referenceCode      String
+  title              String
+  category           String
+  authority          String
+  description        String?
+  requirement        String
+  frequency          String      @default("ANNUAL")
+  riskLevel          String      @default("MEDIUM")
+  dueDate            DateTime?   @db.Date
+  ownerId            String
+  owner              User        @relation("ComplianceItemOwner", fields: [institutionId, ownerId], references: [institutionId, id], onDelete: Restrict)
+  evidenceFileAssetId String?
+  evidenceReference  String?
+  status             String      @default("DRAFT")
+  submittedAt        DateTime?
+  reviewNote         String?
+  reviewedById       String?
+  reviewedBy         User?       @relation("ComplianceItemReviewer", fields: [institutionId, reviewedById], references: [institutionId, id], onDelete: Restrict)
+  reviewedAt         DateTime?
+  approvedById       String?
+  approvedBy         User?       @relation("ComplianceItemApprover", fields: [institutionId, approvedById], references: [institutionId, id], onDelete: Restrict)
+  approvedAt         DateTime?
+  attestedAt         DateTime?
+  attestationNote    String?
+  createdById        String
+  createdBy          User        @relation("ComplianceItemCreator", fields: [institutionId, createdById], references: [institutionId, id], onDelete: Restrict)
+  createdAt          DateTime    @default(now())
+  updatedAt          DateTime    @updatedAt
+  events             ComplianceRegisterEvent[]
+
+  @@unique([institutionId, id])
+  @@unique([institutionId, referenceCode])
+  @@index([institutionId, status, dueDate])
+  @@index([institutionId, ownerId, status])
+  @@index([institutionId, category, riskLevel])
+  @@map("compliance_register_items")
+}
+
+model ComplianceRegisterEvent {
+  id            String               @id @default(uuid())
+  institutionId String
+  institution   Institution          @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  itemId        String
+  item          ComplianceRegisterItem @relation(fields: [institutionId, itemId], references: [institutionId, id], onDelete: Cascade)
+  fromStatus    String?
+  toStatus      String
+  changedById   String
+  changedBy     User                 @relation("ComplianceEventChanger", fields: [institutionId, changedById], references: [institutionId, id], onDelete: Restrict)
+  note          String?
+  createdAt     DateTime             @default(now())
+
+  @@unique([institutionId, id])
+  @@index([institutionId, itemId, createdAt])
+  @@map("compliance_register_events")
 }
 
 model HrRequisition {
