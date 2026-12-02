@@ -21,6 +21,25 @@ const login = read("src/app/login/page.tsx");
 const forgotPassword = read("src/app/forgot-password/page.tsx");
 const resetPassword = read("src/app/reset-password/page.tsx");
 const accountMenu = read("src/components/auth/AccountMenu.tsx");
+const routeHeader = read("src/components/dashboard/DashboardPageHeader.tsx");
+const sectionHeader = read("src/components/dashboard/SectionHeader.tsx");
+const designSystem = read("src/components/ui/AcadlyxDesignSystem.tsx");
+const studentDocuments = read("src/app/student/documents/page.tsx");
+const studentAssignments = read("src/app/student/assignments/page.tsx");
+const studentAcademic = read("src/app/student/academic/page.tsx");
+const studentAttendance = read("src/app/student/attendance/page.tsx");
+const studentEnrollment = read("src/app/student/enrollment/page.tsx");
+const studentTimetable = read("src/app/student/timetable/page.tsx");
+const studentAssignmentDetail = read("src/app/student/assignments/[id]/page.tsx");
+const studentFinance = read("src/components/student/StudentFinancePage.tsx");
+const studentRecord = read("src/components/student/StudentRecordPage.tsx");
+const studentPlacements = read("src/app/student/placements/page.tsx");
+const studentPlacementProfile = read("src/app/student/placements/profile/page.tsx");
+const studentNotificationsPage = read("src/components/student/StudentNotificationsPage.tsx");
+const obePage = read("src/app/obe/page.tsx");
+const lmsPage = read("src/app/lms/page.tsx");
+const certificatePage = read("src/app/certificates/page.tsx");
+const noticesPage = read("src/app/notices/page.tsx");
 
 assert.ok(
   layout.indexOf('import "./acadlyx-unified-design.css";') >
@@ -86,4 +105,43 @@ assert.match(unifiedCss, /\.acadlyx-metric-card/, "shared metric-card tokens mus
 assert.match(unifiedCss, /--acadlyx-primary: #315c4a/, "the brand primary must remain the institutional green");
 assert.match(unifiedCss, /focus-visible\\:ring-blue-500/, "legacy keyboard focus rings must be mapped to the shared green focus colour");
 
+assert.match(routeHeader, /<h1 className="acadlyx-route-title">\{title\}<\/h1>/, "every route header must render the canonical page-level H1");
+assert.match(routeHeader, /acadlyx-route-header-main/, "route title and actions must share one aligned header row");
+assert.match(unifiedCss, /\.acadlyx-route-header-main\s*\{[\s\S]*?justify-content:\s*space-between/, "route title actions must use consistent right-aligned layout");
+assert.match(designSystem, /acadlyx-route-title/, "design-system PageHeader must share the route title typography");
+assert.match(sectionHeader, /<h2 className="text-lg font-semibold/, "section headers must use H2 hierarchy rather than introducing another page H1");
+
+for (const [name, source] of [
+  ["student documents", studentDocuments],
+  ["student assignments", studentAssignments],
+  ["student academic record", studentAcademic],
+  ["student attendance", studentAttendance],
+  ["student enrollment", studentEnrollment],
+  ["student timetable", studentTimetable],
+  ["student assignment detail", studentAssignmentDetail],
+  ["student finance", studentFinance],
+  ["student record", studentRecord],
+  ["student placement", studentPlacements],
+  ["student placement profile", studentPlacementProfile],
+  ["student notifications", studentNotificationsPage],
+  ["OBE", obePage],
+  ["LMS", lmsPage],
+  ["certificates", certificatePage],
+  ["notices", noticesPage],
+]) {
+  assert.match(source, /DashboardPageHeader/, `${name} must use the shared route title component`);
+}
+
+assert.doesNotMatch(studentDocuments, /<h1\b|No documents available<\/h1>/, "student documents must not hide the route title inside an empty-state card");
+assert.doesNotMatch(studentAssignments, /<h1\b|bg-blue-|text-blue-|rounded-2xl border border-slate-200 bg-white p-6 shadow-sm/, "student assignments must not use a bespoke title card or blue actions");
+assert.doesNotMatch(studentAcademic, /<h1\b|uppercase tracking-\[0\.16em\].*Current enrollment/, "student academic record must not use a bespoke title or eyebrow");
+assert.doesNotMatch(studentAttendance, /<h1\b|My attendance/, "student attendance must not add a second custom title panel");
+assert.doesNotMatch(studentEnrollment, /<h1\b|uppercase tracking-\[0\.16em\]/, "student enrollment status must not become a competing route title");
+assert.doesNotMatch(studentTimetable, /<h1\b|My weekly timetable/, "student timetable must not render its own competing title panel");
+assert.doesNotMatch(studentAssignmentDetail, /<h1\b|uppercase tracking-\[0\.18em\].*Assignment/, "assignment details must use the shared route header");
+assert.doesNotMatch(obePage, /Academic outcomes|OBE workspace|<h1\b/, "OBE must not retain the bespoke hero heading and eyebrow");
+assert.doesNotMatch(lmsPage, /<h1\b|acadlyx-page-title/, "LMS route title must be rendered only by the shared route header");
+assert.doesNotMatch(studentRecord, /<h1\b/, "student record subviews must not introduce nested page-level H1 elements");
+assert.doesNotMatch(studentNotificationsPage, /<h1\b/, "notifications inbox title must remain a section heading");
+assert.doesNotMatch(studentFinance, /<h1\b/, "finance content must not repeat the route title in loading, error and success states");
 process.stdout.write("Frontend design consistency source checks passed.\n");
