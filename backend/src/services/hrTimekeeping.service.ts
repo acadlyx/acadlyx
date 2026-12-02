@@ -252,18 +252,32 @@ export async function getMyAttendance(
     institutionId, employeeProfileId: employee.id,
     ...(filters.fromDate || filters.toDate ? { workDate: { ...(filters.fromDate ? { gte: dateOnly(filters.fromDate) } : {}), ...(filters.toDate ? { lte: dateOnly(filters.toDate) } : {}) } } : {}),
   };
-  const [items, total, activeAssignment] = await Promise.all([
+  const [items, total] = await Promise.all([
     prisma.employeeAttendanceDay.findMany({
       where, include: { shift: { select: { name: true, code: true, startTime: true, endTime: true, timeZone: true } } },
       orderBy: { workDate: "desc" }, skip: pagination.skip, take: pagination.take,
     }),
     prisma.employeeAttendanceDay.count({ where }),
-    prisma.employeeShiftAssignment.findFirst({
-      where: { institutionId, employeeProfileId: employee.id, isActive: true, effectiveTo: null },
-      include: { shift: true }, orderBy: { effectiveFrom: "desc" },
-    }),
   ]);
-  return { employee, items, total, activeAssignment };
+  let activeAssignment: Awaited<ReturnType<typeof getCurrentAssignment>> | null = null;
+  let todayEvents: Array<{ id: string; eventType: string; recordedAt: Date; source: string }> = [];
+  try {
+    activeAssignment = await getCurrentAssignment(institutionId, employee.id, new Date());
+    const todayWorkDate = resolveWorkDate(new Date(), activeAssignment.shift);
+    todayEvents = await prisma.employeeAttendanceEvent.findMany({
+      where: { institutionId, employeeProfileId: employee.id, workDate: dateOnly(todayWorkDate) },
+      orderBy: [{ recordedAt: "asc" }, { id: "asc" }],
+      select: { id: true, eventType: true, recordedAt: true, source: true },
+    });
+  } catch (error) {
+    if (!(error instanceof AppError) || error.statusCode !== 409) throw error;
+  }
+  const last = todayEvents[todayEvents.length - 1];
+  const nextPunch = canAcceptPunch((last?.eventType as AttendanceEventType | undefined) ?? null, "IN") ? "IN"
+    : canAcceptPunch((last?.eventType as AttendanceEventType | undefined) ?? null, "BREAK_START") ? "BREAK_START"
+    : canAcceptPunch((last?.eventType as AttendanceEventType | undefined) ?? null, "BREAK_END") ? "BREAK_END"
+    : canAcceptPunch((last?.eventType as AttendanceEventType | undefined) ?? null, "OUT") ? "OUT" : null;
+  return { employee, items, total, activeAssignment, todayEvents, nextPunch };
 }
 
 export async function listAttendanceDays(

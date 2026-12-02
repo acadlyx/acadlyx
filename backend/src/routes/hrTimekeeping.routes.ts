@@ -14,12 +14,12 @@ import { attendanceQuery, overtimeCreateSchema, overtimeQuery, overtimeReviewSch
 const router = Router();
 router.use(authenticate, requireFeature("hr"));
 
-router.get("/me", asyncHandler(async (req, res) => {
+router.get("/me", validateQuery(attendanceQuery), asyncHandler(async (req, res) => {
   const result = await service.getMyAttendance(requireInstitution(req), requireAuthenticatedUser(req), parsePagination(req), {
     fromDate: typeof req.query.fromDate === "string" ? req.query.fromDate : undefined,
     toDate: typeof req.query.toDate === "string" ? req.query.toDate : undefined,
   });
-  sendPage(res, result.items, result.total, parsePagination(req));
+  sendOk(res, result);
 }));
 router.post("/punch", validateBody(punchSchema), asyncHandler(async (req, res) =>
   sendOk(res, await service.recordOwnPunch(requireInstitution(req), requireAuthenticatedUser(req), req.body.eventType, req.body.idempotencyKey, req.body.note, auditMeta(req)), 201),
