@@ -1889,6 +1889,14 @@ export const ROLE_NAVIGATION: NavigationItem[] = [
     group: "Institution",
     activeMatch: "nested",
   },
+  {
+    label: "Communication Preferences",
+    href: "/communications",
+    icon: "◉",
+    roles: ["SUPER_ADMIN","INSTITUTION_ADMIN","CHAIRMAN","MANAGEMENT","DIRECTOR","DEAN","REGISTRAR","HOD","FACULTY","ACCOUNTS","HR","ADMISSIONS","EXAMINATION","LIBRARIAN","PLACEMENT","IT","CMS","STUDENT","PARENT","CLUB_PRESIDENT"],
+    group: "Personal",
+    activeMatch: "nested",
+  },
 ].filter((item): item is NavigationItem => Boolean(item));
 
 const NAMESPACE_OWNERS: Array<[string, string[]]> = [
