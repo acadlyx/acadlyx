@@ -6,12 +6,15 @@ import { prisma } from "../lib/prisma";
 import {
   assignPlacementSeasonCoordinator,
   checkDriveEligibility,
+  createPlacementEligibilityOverride,
   createPlacementDrive,
   createPlacementSeason,
   createPlacementSeasonPolicyRevision,
   listPlacementSeasons,
   listPlacementSeasonPolicies,
+  listPlacementEligibilityDecisions,
   placementMetrics,
+  revokePlacementEligibilityOverride,
   transitionPlacementDrive,
   transitionPlacementSeason,
 } from "../services/placement.service";
@@ -198,8 +201,37 @@ test(
       const eligibility = await checkDriveEligibility(institution.id, candidateActor, drive.id);
       assert.equal(eligibility.eligible, false);
       assert.ok(eligibility.policyVersion.includes(":v2;"));
+      assert.ok(eligibility.sourceVersion);
       assert.ok(eligibility.failedConditions.some((item) => item.key === "cgpa" && /8.00/.test(item.explanation || "")));
       assert.equal(eligibility.overrideApplied, false);
+
+      await assert.rejects(
+        createPlacementEligibilityOverride(institution.id, coordinatorActor, drive.id, candidate.id, "Department requests an exception."),
+        /override authority/i,
+        "department read-only staff cannot approve eligibility overrides",
+      );
+      const exception = await createPlacementEligibilityOverride(
+        institution.id, tpoActor, drive.id, candidate.id,
+        "Approved by the placement committee after verifying equivalent academic evidence.",
+      );
+      assert.equal(exception.eligibility.eligible, true);
+      assert.equal(exception.eligibility.overrideApplied, true);
+      assert.ok(exception.eligibility.criteriaEvaluated.some((item) => item.key === "manual_override"));
+
+      const history = await listPlacementEligibilityDecisions(institution.id, tpoActor, drive.id, candidate.id);
+      assert.equal(history.decisions.length, 1, "same policy and same student source snapshot are upserted idempotently");
+      assert.equal(history.decisions[0]?.eligible, true);
+      assert.equal(history.overrides.length, 1);
+      assert.equal(history.overrides[0]?.revokedAt, null);
+
+      const revoked = await revokePlacementEligibilityOverride(
+        institution.id, tpoActor, exception.override.id,
+        "Academic source evidence was updated and the temporary exception is no longer required.",
+      );
+      assert.equal(revoked.eligibility.eligible, false);
+      assert.equal(revoked.eligibility.overrideApplied, false);
+      const afterRevocation = await listPlacementEligibilityDecisions(institution.id, tpoActor, drive.id, candidate.id);
+      assert.ok(afterRevocation.overrides[0]?.revokedAt);
     } finally {
       await prisma.domainEventOutbox.deleteMany({ where: { institutionId: institution.id } });
       await prisma.placementDrive.deleteMany({ where: { institutionId: institution.id } });
