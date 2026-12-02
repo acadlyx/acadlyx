@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { DashboardShell } from "@/components/dashboard/DashboardShell";
+import { DashboardPageHeader } from "@/components/dashboard/DashboardPageHeader";
 import DataExportActions from "@/components/dashboard/DataExportActions";
 import { WorkflowStatus } from "@/components/workflow/WorkflowState";
 import { getWorkflowStates, type WorkflowStateResult } from "@/lib/workflowApi";
@@ -27,7 +28,7 @@ const STATUS_STYLES: Record<AdmissionStatus, string> = {
   DOCUMENTS_PENDING: "bg-orange-100 text-orange-700",
   SELECTED: "bg-emerald-100 text-emerald-700",
   REJECTED: "bg-red-100 text-red-700",
-  ENROLLED: "bg-indigo-100 text-indigo-700",
+  ENROLLED: "bg-emerald-100 text-emerald-700",
   WITHDRAWN: "bg-slate-100 text-slate-500",
 };
 
@@ -207,23 +208,23 @@ export default function AdmissionsPage() {
   return (
     <DashboardShell title="Admission Management" subtitle="Applications, review and selection">
       <main className="mx-auto w-full max-w-7xl space-y-6 p-4 sm:p-6 lg:p-8">
-        <DataExportActions type="admission-applications" filters={{ ...(search.trim() ? { search: search.trim() } : {}), ...(status ? { status } : {}), ...(programFilter ? { programId: programFilter } : {}), ...(yearFilter ? { academicYearId: yearFilter } : {}) }} compact />
-        <section className="flex flex-col gap-5 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8 lg:flex-row lg:items-end lg:justify-between">
-          <div>
-            <h1 className="text-3xl font-black tracking-tight text-slate-950 sm:text-4xl">
-              Admission Management
-            </h1>
-          </div>
-          {userPermissions.includes("admissions.manage") ? (
-            <button
-              type="button"
-              onClick={handleNew}
-              className="rounded-2xl bg-slate-950 px-5 py-3 text-sm font-bold text-white transition hover:bg-slate-800"
-            >
-              {showForm ? "Close" : "New admission"}
-            </button>
-          ) : null}
-        </section>
+        <DashboardPageHeader
+          title="Admission Management"
+          actions={
+            <div className="flex flex-wrap items-center gap-2">
+              <DataExportActions type="admission-applications" filters={{ ...(search.trim() ? { search: search.trim() } : {}), ...(status ? { status } : {}), ...(programFilter ? { programId: programFilter } : {}), ...(yearFilter ? { academicYearId: yearFilter } : {}) }} compact />
+              {userPermissions.includes("admissions.manage") ? (
+                <button
+                  type="button"
+                  onClick={handleNew}
+                  className="acadlyx-button acadlyx-button-primary"
+                >
+                  {showForm ? "Close" : "New admission"}
+                </button>
+              ) : null}
+            </div>
+          }
+        />
 
         {state === "loading" && (
           <p className="text-sm text-slate-400">Loading admissions…</p>
@@ -254,7 +255,7 @@ export default function AdmissionsPage() {
             </section>
 
             {showForm && (
-              <section className="rounded-3xl border border-indigo-200 bg-indigo-50 p-6 sm:p-8">
+              <section className="acadlyx-card p-6 sm:p-8">
                 <h2 className="text-2xl font-black text-slate-950">{editingId ? "Edit admission application" : "New admission application"}</h2>
                 {formError && (
                   <p className="mt-3 rounded-xl bg-red-100 px-3 py-2 text-sm font-semibold text-red-700">

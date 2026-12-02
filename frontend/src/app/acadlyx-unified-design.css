@@ -1014,3 +1014,80 @@ a[href][class~="hover:bg-slate-900"]:hover,
 .acadlyx-app-shell :where(.focus-visible\:ring-blue-500:focus-visible, .focus-visible\:ring-indigo-500:focus-visible, .focus\:ring-blue-500:focus, .focus\:ring-indigo-500:focus) {
   --tw-ring-color: rgba(49, 92, 74, 0.2) !important;
 }
+
+
+/* -------------------------------------------------------------------------- */
+/* Route title normalization                                                  */
+/* -------------------------------------------------------------------------- */
+/* Legacy routes used to wrap their H1 in bespoke dark, tinted or elevated
+   hero panels. Keep the content and actions, but give those route headers the
+   same quiet, flat treatment as DashboardPageHeader. */
+.acadlyx-dashboard-root :is(h1, h2, h3, h4, h5, h6) {
+  color: var(--acadlyx-text) !important;
+  font-family: var(--acadlyx-font-sans) !important;
+  font-style: normal !important;
+}
+
+.acadlyx-dashboard-root :is(header, section):has(> h1),
+.acadlyx-dashboard-root :is(header, section):has(> div > h1),
+.acadlyx-dashboard-root :is(header, section):has(> div > div > h1),
+.acadlyx-dashboard-root main > div:has(> h1) {
+  display: flex !important;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 0 0 var(--acadlyx-ui-content-gap) !important;
+  border: 0 !important;
+  border-bottom: 1px solid var(--acadlyx-border) !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  padding: 0 0 18px !important;
+}
+
+/* The inner title wrapper must not carry its own second card or second rule. */
+.acadlyx-dashboard-root :is(header, section):has(> div > h1) > div:has(> h1),
+.acadlyx-dashboard-root :is(header, section):has(> div > div > h1) > div:has(> div > h1) {
+  margin: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+}
+
+/* Authenticated route titles never use marketing-style eyebrows or subtitles. */
+.acadlyx-dashboard-root :is(header, section):has(> h1) > p,
+.acadlyx-dashboard-root :is(header, section):has(> div > h1) > div:has(> h1) > p,
+.acadlyx-dashboard-root :is(header, section):has(> div > div > h1) > div:has(> div > h1) > p {
+  display: none !important;
+}
+
+/* Old primary actions are brought onto the same institutional action colour. */
+.acadlyx-dashboard-root main :where(button, a[role="button"])[class*="bg-slate-950"] {
+  border-color: var(--acadlyx-primary) !important;
+  background: var(--acadlyx-primary) !important;
+  color: var(--acadlyx-on-primary) !important;
+}
+.acadlyx-dashboard-root main :where(button, a[role="button"])[class*="bg-slate-950"]:hover {
+  border-color: var(--acadlyx-primary-dark) !important;
+  background: var(--acadlyx-primary-dark) !important;
+  color: #ffffff !important;
+}
+
+/* Tinted legacy form panels should use the same neutral surface as other
+   authenticated workspace cards; semantic status chips remain untouched. */
+.acadlyx-dashboard-root main :where(section, div)[class*="bg-indigo-50"][class*="border"] {
+  border-color: var(--acadlyx-border) !important;
+  background: var(--acadlyx-surface) !important;
+}
+
+@media (max-width: 640px) {
+  .acadlyx-dashboard-root :is(header, section):has(> h1),
+  .acadlyx-dashboard-root :is(header, section):has(> div > h1),
+  .acadlyx-dashboard-root :is(header, section):has(> div > div > h1),
+  .acadlyx-dashboard-root main > div:has(> h1) {
+    align-items: flex-start;
+  }
+}

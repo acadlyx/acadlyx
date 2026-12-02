@@ -12,6 +12,7 @@ import { ProgressCard } from "@/components/dashboard/ProgressCard";
 import { RecommendationCard } from "@/components/dashboard/RecommendationCard";
 import { SectionHeader } from "@/components/dashboard/SectionHeader";
 import { DashboardShell } from "@/components/dashboard/DashboardShell";
+import { DashboardPageHeader } from "@/components/dashboard/DashboardPageHeader";
 import { ErrorState as SharedErrorState, LoadingState } from "@/components/ui/AcadlyxDesignSystem";
 import { riskTone, StatusBadge } from "@/components/dashboard/StatusBadge";
 import { AuthRequiredError, isAuthenticated } from "@/lib/auth";
@@ -84,18 +85,18 @@ export default function StudentDashboardPage() {
 }
 
 function StudentDashboardContent({ data, workflow }: { data: StudentDashboardData; workflow: (MyEnrollmentWorkflow & { registrations: MyRegistrationSummary }) | null }) {
-  const { student, program, section, todaysClasses, assignments, announcements, upcomingEvents, academicHealth, academicRisk, recommendations, attendancePercentage } = data;
+  const { student, todaysClasses, assignments, announcements, upcomingEvents, academicHealth, academicRisk, recommendations, attendancePercentage } = data;
 
   return <div className="acadlyx-content-dashboard space-y-6">
-    <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-      <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
-        <div><h1 className="text-3xl font-bold tracking-tight text-slate-950">{greeting()}, {student.firstName}</h1><p className="mt-2 text-sm text-slate-500">{program?.name || "No program on record"}{section ? ` · Semester ${section.semester.number} · Section ${section.name}` : ""}</p></div>
+    <DashboardPageHeader
+      title={`${greeting()}, ${student.firstName}`}
+      actions={
         <div className="flex flex-wrap gap-2">
-          <Link href="/student/admit-cards" className="acadlyx-button acadlyx-button-primary w-fit">Admit Cards</Link>
-          <Link href="/student/timetable" className="acadlyx-button acadlyx-button-secondary w-fit">View my week →</Link>
+          <Link href="/student/admit-cards" className="acadlyx-button acadlyx-button-primary">Admit Cards</Link>
+          <Link href="/student/timetable" className="acadlyx-button acadlyx-button-secondary">View my week</Link>
         </div>
-      </div>
-    </section>
+      }
+    />
 
     {workflow ? <div className="grid gap-4 lg:grid-cols-2">
       <Link href="/student/enrollment" className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm hover:border-[#c8dfcf]">

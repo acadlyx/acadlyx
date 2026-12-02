@@ -9,6 +9,7 @@ const unifiedCss = read("src/app/acadlyx-unified-design.css");
 const phase1 = read("src/components/phase1/Phase1ModulePage.tsx");
 const phase2 = read("src/components/phase2/Phase2ModulePage.tsx");
 const student = read("src/app/student/page.tsx");
+const admissions = read("src/app/admissions/page.tsx");
 const studentCalendar = read("src/app/student/calendar/page.tsx");
 const studentNotifications = read("src/components/student/StudentNotificationsPage.tsx");
 const studentManagement = read("src/components/dashboard/StudentManagement.tsx");
@@ -66,6 +67,10 @@ for (const [name, source] of [["Phase 1", phase1], ["Phase 2", phase2]]) {
 }
 
 assert.match(student, /LoadingState/, "student loading must use the shared loading component");
+assert.match(student, /DashboardPageHeader/, "student dashboard must use the shared route title");
+assert.doesNotMatch(student, /<h1\b|rounded-2xl border border-slate-200 bg-white p-6 shadow-sm/, "student dashboard must not wrap its route title in a bespoke hero card");
+assert.match(admissions, /DashboardPageHeader/, "Admissions must use the shared route title");
+assert.doesNotMatch(admissions, /<h1\b|rounded-3xl border border-slate-200 bg-white p-6 shadow-sm/, "Admissions must not render a bespoke page title card");
 assert.match(student, /SharedErrorState/, "student errors must use the shared error component");
 assert.doesNotMatch(student, /\b(?:bg|text|border)-blue-\d{2,3}\b|hover:(?:bg|text|border)-blue-\d{2,3}\b/, "student page must not retain page-specific blue utility styles");
 assert.doesNotMatch(studentCalendar, /indigo-/, "student calendar must use the shared brand selection and event colours");
@@ -76,6 +81,8 @@ assert.match(studentManagement, /acadlyx-form-control/, "student management fiel
 assert.doesNotMatch(studentManagement, /blue-|bg-amber-600/, "student management actions must use the shared primary style; status chips remain semantic");
 
 assert.match(parent, /DashboardPageHeader/, "parent portal must use the shared page header");
+assert.match(parent, /SectionHeader/, "parent page sections must use the shared section header");
+assert.equal((parent.match(/<DashboardPageHeader\b/g) || []).length, 1, "parent portal must have exactly one route-level H1 header");
 assert.match(parent, /LoadingState/, "parent portal must use the shared loading component");
 assert.match(parent, /SharedErrorState/, "parent portal must use the shared error component");
 assert.doesNotMatch(parent, /handleLogout|bg-slate-950 p-6 text-white|Parent Portal<\/h1>/, "parent portal must not duplicate shell controls or its old dark hero");
@@ -112,6 +119,10 @@ assert.match(unifiedCss, /\.acadlyx-ai-workspace/, "the intelligence workspace m
 assert.match(unifiedCss, /\.acadlyx-form-control/, "shared form control tokens must be defined");
 assert.match(unifiedCss, /\.acadlyx-metric-card/, "shared metric-card tokens must be defined");
 assert.match(unifiedCss, /--acadlyx-primary: #315c4a/, "the brand primary must remain the institutional green");
+assert.ok(unifiedCss.includes(":has(> div > h1)"), "legacy title panels must be normalized to the shared route-header treatment");
+assert.ok(unifiedCss.includes(":has(> h1)"), "direct route title wrappers must be normalized");
+assert.match(unifiedCss, /Route title normalization/, "the route-title normalization layer must remain present");
+assert.ok(unifiedCss.includes(".acadlyx-dashboard-root :is(h1, h2, h3, h4, h5, h6) {") && unifiedCss.includes("color: var(--acadlyx-text) !important"), "authenticated headings must not preserve route-specific white title colours");
 assert.match(unifiedCss, /focus-visible\\:ring-blue-500/, "legacy keyboard focus rings must be mapped to the shared green focus colour");
 
 assert.match(routeHeader, /<h1 className="acadlyx-route-title">\{title\}<\/h1>/, "every route header must render the canonical page-level H1");
