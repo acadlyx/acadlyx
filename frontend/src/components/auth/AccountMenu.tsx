@@ -87,7 +87,7 @@ function Avatar({
 
   return (
     <span
-      className={`${sizeClass} grid place-items-center rounded-2xl bg-slate-950 font-black text-white shadow-sm`}
+      className={`${sizeClass} grid place-items-center rounded-2xl bg-[#315c4a] font-semibold text-white shadow-sm`}
     >
       {initials(account)}
     </span>
