@@ -3702,11 +3702,11 @@ export async function updatePlacementTestParticipant(institutionId: string, acto
 export async function listPlacementCriteriaOptions(institutionId: string, actor: AuthenticatedUser) {
   assertInstitution(actor, institutionId);
   await assertPlacementEntitlement(institutionId);
-  if (!isPlacementManager(actor) || !actor.permissions.includes("placements.read")) {
+  const workspace = activeWorkspace(actor);
+  const scopedAcademicWorkspace = ["DIRECTOR", "DEAN", "HOD", "FACULTY"].includes(workspace);
+  if ((!isPlacementManager(actor) && !scopedAcademicWorkspace) || !actor.permissions.includes("placements.read")) {
     throw new AppError("Placement criteria access is not permitted.", 403);
   }
-
-  const workspace = activeWorkspace(actor);
   const directorScope = workspace === "DIRECTOR";
   const departmentScope = ["DEAN", "HOD", "FACULTY"].includes(workspace);
   const assignedCampusIds = directorScope ? await getDirectorCampusIds(institutionId, actor.id) : [];
