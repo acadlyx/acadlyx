@@ -33,10 +33,10 @@ export default function HrEmployeeFinancePage(){
   try{
    const user=await getCurrentUser();const granted=user?.permissions??[];setPermissions(granted);
    const requests:Promise<unknown>[]=[];
-   if(granted.includes("hr.expenses.self"))requests.push(listMyExpenseClaims().then(r=>setClaims(r.items)));
-   if(granted.includes("hr.advances.self"))requests.push(listMyAdvanceRequests().then(r=>setAdvances(r.items)));
    if(granted.includes("hr.expenses.read"))requests.push(listExpenseClaims(filterStatus||undefined).then(r=>setClaims(r.items)));
+   else if(granted.includes("hr.expenses.self"))requests.push(listMyExpenseClaims().then(r=>setClaims(r.items)));
    if(granted.includes("hr.advances.read"))requests.push(listAdvanceRequests(filterStatus||undefined).then(r=>setAdvances(r.items)));
+   else if(granted.includes("hr.advances.self"))requests.push(listMyAdvanceRequests().then(r=>setAdvances(r.items)));
    await Promise.all(requests);
   }catch(err){setError(err instanceof Error?err.message:"Unable to load expense and advance records");}
   finally{setLoading(false);}

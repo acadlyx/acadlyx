@@ -6,7 +6,7 @@ import { AuthenticatedUser } from "../types/auth";
 import { PaginationParams } from "../utils/pagination";
 import { recordAuditLog } from "./audit.service";
 import {
-  AdvanceStatus, ExpenseStatus, calculateAdvanceRepayment, canTransitionAdvance,
+  calculateAdvanceRepayment, canTransitionAdvance,
   canTransitionExpense, validateCurrencyCode,
 } from "./hrEmployeeFinance.domain";
 import { parseDateKey } from "./hrTimekeeping.domain";
@@ -14,7 +14,6 @@ import { parseDateKey } from "./hrTimekeeping.domain";
 type Meta = { ipAddress?: string; userAgent?: string };
 const dateOnly = (value: string) => new Date(value + "T00:00:00.000Z");
 const money = (value: number) => new Prisma.Decimal(value.toFixed(2));
-const dateKey = (value: Date) => value.toISOString().slice(0,10);
 
 async function requireOwnEmployee(institutionId: string, actorId: string) {
   const employee = await prisma.employeeProfile.findFirst({
@@ -29,7 +28,7 @@ function makeNumber(prefix: "EXP" | "ADV") {
   return prefix + "-" + date + "-" + randomUUID().slice(0,8).toUpperCase();
 }
 function validateAmount(amount: number, label: string) {
-  if (!Number.isFinite(amount) || amount <= 0 || amount > 100000000) throw new AppError(label + " must be greater than zero and within the supported limit", 422);
+  if (!Number.isFinite(amount) || Math.round(amount * 100) <= 0 || amount > 100000000) throw new AppError(label + " must be greater than zero and within the supported limit", 422);
 }
 
 export async function createOwnExpenseClaim(
