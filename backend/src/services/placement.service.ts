@@ -847,7 +847,7 @@ export async function updatePlacementCompany(institutionId: string, actor: Authe
   return updated;
 }
 
-export async function listPlacementDrives(institutionId: string, actor: AuthenticatedUser, options: { status?: string; search?: string; page?: number; pageSize?: number } = {}) {
+export async function listPlacementDrives(institutionId: string, actor: AuthenticatedUser, options: { status?: string; seasonId?: string; search?: string; page?: number; pageSize?: number } = {}) {
   assertInstitution(actor, institutionId);
   await assertPlacementEntitlement(institutionId);
   if (!actor.permissions.includes("placements.read")) throw new AppError("Placement access is not permitted.", 403);
@@ -861,6 +861,7 @@ export async function listPlacementDrives(institutionId: string, actor: Authenti
   if (driveScope.OR) and.push({ OR: driveScope.OR });
   if (driveScope.id) and.push({ id: driveScope.id });
   if (options.status) and.push({ status: options.status });
+  if (options.seasonId) and.push({ seasonId: options.seasonId });
   if (workspace === "STUDENT") and.push({ status: { in: allowedStudentDriveStatuses } });
   if (options.search) {
     and.push({
