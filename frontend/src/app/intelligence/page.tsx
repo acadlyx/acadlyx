@@ -435,7 +435,7 @@ function RecommendedActions({
                 key={`${action}-${index}`}
                 className="flex items-start gap-3 rounded-xl border border-slate-100 bg-slate-50 p-4"
               >
-                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-violet-50 text-xs font-black text-violet-600">
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-xs font-semibold text-emerald-700">
                   {index + 1}
                 </span>
 
