@@ -313,6 +313,10 @@ export const PERMISSIONS = [
   { key: "regulatory.manage", module: "regulatory", description: "Create and revise statutory reporting datasets" },
   { key: "regulatory.validate", module: "regulatory", description: "Validate regulatory report data and template mapping" },
   { key: "regulatory.submit", module: "regulatory", description: "Record external regulatory report submissions" },
+  { key: "compliance.read", module: "compliance", description: "View institutional compliance obligations and evidence" },
+  { key: "compliance.manage", module: "compliance", description: "Create and maintain institutional compliance register items" },
+  { key: "compliance.review", module: "compliance", description: "Review submitted compliance obligations" },
+  { key: "compliance.approve", module: "compliance", description: "Approve, waive and close compliance obligations" },
 
   { key: "leave.apply", module: "leave", description: "Apply for leave" },
   { key: "leave.read", module: "leave", description: "View leave requests within scope" },
@@ -736,6 +740,10 @@ export const ROLE_PERMISSIONS: Record<
     "regulatory.manage",
     "regulatory.validate",
     "regulatory.submit",
+    "compliance.read",
+    "compliance.manage",
+    "compliance.review",
+    "compliance.approve",
   ],
 
   CHAIRMAN: [
@@ -781,6 +789,7 @@ export const ROLE_PERMISSIONS: Record<
     "accreditation.evidence.read",
     "accreditation.reports.manage",
     "regulatory.read",
+    "compliance.read",
   ],
 
   MANAGEMENT: [
@@ -818,6 +827,7 @@ export const ROLE_PERMISSIONS: Record<
     "accreditation.evidence.read",
     "accreditation.reports.manage",
     "regulatory.read",
+    "compliance.read",
   ],
 
   DIRECTOR: [
@@ -880,6 +890,10 @@ export const ROLE_PERMISSIONS: Record<
     "regulatory.manage",
     "regulatory.validate",
     "regulatory.submit",
+    "compliance.read",
+    "compliance.manage",
+    "compliance.review",
+    "compliance.approve",
   ],
 
   DEAN: [
@@ -951,6 +965,8 @@ export const ROLE_PERMISSIONS: Record<
     "regulatory.read",
     "regulatory.manage",
     "regulatory.validate",
+    "compliance.read",
+    "compliance.review",
   ],
 
 
@@ -1036,6 +1052,9 @@ export const ROLE_PERMISSIONS: Record<
     "regulatory.manage",
     "regulatory.validate",
     "regulatory.submit",
+    "compliance.read",
+    "compliance.manage",
+    "compliance.review",
   ],
 
   HOD: [
@@ -1123,6 +1142,8 @@ export const ROLE_PERMISSIONS: Record<
     "accreditation.review",
     "accreditation.atr.manage",
     "regulatory.read",
+    "compliance.read",
+    "compliance.review",
   ],
 
   FACULTY: [
@@ -1242,6 +1263,7 @@ export const ROLE_PERMISSIONS: Record<
     "hr.exit.read",
     "hr.exit.settle",
     "hr.exit.pay",
+    "compliance.read",
   ],
 
   HR: [
@@ -1306,6 +1328,9 @@ export const ROLE_PERMISSIONS: Record<
     "hr.exit.manage",
     "hr.exit.settle",
     "hr.exit.pay",
+    "compliance.read",
+    "compliance.manage",
+    "compliance.review",
   ],
 
   ADMISSIONS: [
@@ -1484,6 +1509,8 @@ export const ROLE_PERMISSIONS: Record<
     "hr.workload.self",
     "hr.benefits.self",
     "hr.exit.self",
+    "compliance.read",
+    "compliance.review",
   ],
 
   CMS: [
