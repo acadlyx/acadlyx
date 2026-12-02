@@ -360,6 +360,7 @@ export default function PlacementTeamWorkspace() {
 
         <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {[
+            ["/placements/seasons", "Placement seasons", "Academic cohorts, TPO assignment and season policies"],
             ["/placements/companies", "Company & recruiter master", "Employers, contacts and relationship history"],
             ["/placements/openings", "Job openings", "Role, package and eligibility"],
             ["/placements/students", "Placement students", "Profiles, readiness and student scope"],
