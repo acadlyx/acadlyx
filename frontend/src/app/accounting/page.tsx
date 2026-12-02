@@ -45,7 +45,6 @@ export default function AccountingPage() {
   const [lines,setLines] = useState<EntryLineDraft[]>([emptyLine(),emptyLine()]);
 
   const has = (key:string) => permissions.includes(key);
-  const canRead = has("accounting.read");
   const canManageAccounts = has("accounting.accounts.manage");
   const canManageJournals = has("accounting.journals.manage");
   const canSubmitJournals = has("accounting.journals.submit");
