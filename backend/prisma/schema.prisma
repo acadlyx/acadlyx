@@ -1447,6 +1447,7 @@ model PlacementEligibilityDecision {
   studentId String
   student User @relation("PlacementEligibilityDecisionStudent", fields: [studentId], references: [id], onDelete: Cascade)
   policyVersion String
+  sourceVersion String
   eligible Boolean
   overrideApplied Boolean @default(false)
   criteria Json
@@ -1454,7 +1455,7 @@ model PlacementEligibilityDecision {
   evaluatedAt DateTime @default(now())
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
-  @@unique([institutionId, driveId, studentId, policyVersion])
+  @@unique([institutionId, driveId, studentId, policyVersion, sourceVersion])
   @@index([institutionId, driveId, eligible, evaluatedAt])
   @@index([institutionId, studentId, evaluatedAt])
   @@map("placement_eligibility_decisions")
