@@ -1,4 +1,5 @@
 import { randomUUID } from "crypto";
+import { Prisma } from "@prisma/client";
 import { prisma } from "../lib/prisma";
 import { logger } from "../utils/logger";
 
@@ -32,6 +33,13 @@ export interface OutboxDrainResult {
 }
 
 async function claimOutboxEvent() {
+  const hasWildcardHandler = handlers.has("*");
+  const supportedNames = [...handlers.keys()].filter((name) => name !== "*");
+  if (!hasWildcardHandler && supportedNames.length === 0) return null;
+  const supportedEventFilter = hasWildcardHandler
+    ? Prisma.empty
+    : Prisma.sql`AND "name" IN (${Prisma.join(supportedNames)})`;
+
   const lockToken = randomUUID();
   const rows = await prisma.$queryRaw<Array<{
     id: string;
@@ -56,6 +64,7 @@ async function claimOutboxEvent() {
         AND "attempts" < 10
         AND ("nextAttemptAt" IS NULL OR "nextAttemptAt" <= CURRENT_TIMESTAMP)
         AND ("lockedAt" IS NULL OR "lockedAt" < CURRENT_TIMESTAMP - INTERVAL '15 minutes')
+        ${supportedEventFilter}
       ORDER BY "nextAttemptAt" NULLS FIRST, "createdAt" ASC
       FOR UPDATE SKIP LOCKED
       LIMIT 1

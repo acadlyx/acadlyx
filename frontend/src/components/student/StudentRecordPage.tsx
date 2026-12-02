@@ -430,7 +430,7 @@ function List({
       <header className="border-b border-slate-100 px-5 py-4">
         <h2 className="font-semibold text-slate-950">
           {title}
-        </h1>
+        </h2>
       </header>
 
       {items.length > 0 ? (

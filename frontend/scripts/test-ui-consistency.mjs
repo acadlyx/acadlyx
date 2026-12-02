@@ -50,6 +50,11 @@ const superadminPage = read("src/app/superadmin/page.tsx");
 const erpPage = read("src/app/erp/page.tsx");
 const siteContentPage = read("src/app/site-content/page.tsx");
 const workspaceProfilePage = read("src/components/profile/WorkspaceProfilePage.tsx");
+const facultyAssignments = read("src/app/faculty/assignments/page.tsx");
+const facultyAssignmentDetail = read("src/app/faculty/assignments/[id]/page.tsx");
+const facultyMarksEntry = read("src/app/faculty/marks/[courseOfferingId]/page.tsx");
+const facultyAttendanceEntry = read("src/app/faculty/attendance/[courseOfferingId]/page.tsx");
+const parentStudentDetail = read("src/app/parent/students/[studentId]/page.tsx");
 
 assert.ok(
   layout.indexOf('import "./acadlyx-unified-design.css";') >
@@ -160,6 +165,7 @@ assert.doesNotMatch(studentEnrollment, /<h1\b|uppercase tracking-\[0\.16em\]/, "
 assert.doesNotMatch(studentTimetable, /<h1\b|My weekly timetable/, "student timetable must not render its own competing title panel");
 assert.doesNotMatch(studentAssignmentDetail, /<h1\b|uppercase tracking-\[0\.18em\].*Assignment/, "assignment details must use the shared route header");
 assert.doesNotMatch(obePage, /Academic outcomes|OBE workspace|<h1\b/, "OBE must not retain the bespoke hero heading and eyebrow");
+assert.match(obePage, /LoadingState/, "OBE must use the shared loading state");
 assert.doesNotMatch(lmsPage, /<h1\b|acadlyx-page-title/, "LMS route title must be rendered only by the shared route header");
 assert.doesNotMatch(studentRecord, /<h1\b/, "student record subviews must not introduce nested page-level H1 elements");
 assert.doesNotMatch(studentNotificationsPage, /<h1\b/, "notifications inbox title must remain a section heading");
@@ -183,11 +189,25 @@ for (const [name, source] of [
 assert.doesNotMatch(directorDashboard, /<h1\b/, "Director dashboard must use the shared page H1");
 assert.doesNotMatch(chairmanDashboard, /<h1\b/, "Chairman dashboard must use the shared page H1");
 assert.doesNotMatch(deanDashboard, /<h1\b/, "Dean dashboard must use the shared page H1");
-assert.doesNotMatch(importsPage, /<h1\b|Excel \\/ CSV Data Center/, "Data Import must not retain its custom title panel");
+assert.doesNotMatch(importsPage, /<h1\b|Excel\s+\/\s+CSV Data Center/, "Data Import must not retain its custom title panel");
 assert.doesNotMatch(placementsPage, /<h1\b/, "Placement Command Center must render its title through the shared header");
 assert.doesNotMatch(placementsPage, /blue-/, "Placement Command Center must not retain a separate blue accent theme");
 assert.doesNotMatch(superadminPage, /<h1\b|Super Admin<\/h1>/, "Super Admin must use the shared route title");
 assert.doesNotMatch(erpPage, /<h1\b|Operations Center<\/h1>/, "ERP Operations must use the shared route title");
 assert.doesNotMatch(siteContentPage, /<h1\b|Public website content<\/h1>/, "Website CMS must use the shared route title");
 assert.doesNotMatch(workspaceProfilePage, /<h1\b/, "Faculty and Parent profiles must not repeat a page-level heading within the profile card");
+
+for (const [name, source] of [
+  ["faculty assignments", facultyAssignments],
+  ["faculty assignment review", facultyAssignmentDetail],
+  ["faculty internal marks", facultyMarksEntry],
+  ["faculty attendance entry", facultyAttendanceEntry],
+  ["parent student detail", parentStudentDetail],
+]) {
+  assert.match(source, /DashboardShell/, `${name} must use the authenticated workspace shell`);
+  assert.match(source, /DashboardPageHeader/, `${name} must use the canonical route title`);
+  assert.doesNotMatch(source, /<h1\b/, `${name} must not render a page-specific H1 outside the shared header`);
+}
+assert.doesNotMatch(parentStudentDetail, /bg-slate-950 p-6 text-white|uppercase tracking-\[0\.2em\]/, "parent student detail must not retain its bespoke dark hero and eyebrow");
+
 process.stdout.write("Frontend design consistency source checks passed.\n");

@@ -1,10 +1,12 @@
 "use client";
 
-import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 
 import { DashboardCard } from "@/components/dashboard/DashboardCard";
+import { DashboardShell } from "@/components/dashboard/DashboardShell";
+import { DashboardPageHeader } from "@/components/dashboard/DashboardPageHeader";
+import { ErrorState, LoadingState } from "@/components/ui/AcadlyxDesignSystem";
 import {
   AuthRequiredError,
   isAuthenticated,
@@ -145,34 +147,23 @@ export default function ParentStudentPortalPage() {
 
   if (state === "loading") {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-slate-50">
-        <p className="text-sm text-slate-500">
-          Loading student portal…
-        </p>
-      </main>
+      <DashboardShell title="Student Profile" subtitle="Academic progress and records for your linked student" allowedRoles={["PARENT"]}>
+        <div className="acadlyx-content-standard space-y-5">
+          <DashboardPageHeader title="Student Profile" breadcrumbs={[{ label: "Parent dashboard", href: "/parent" }, { label: "Student profile" }]} />
+          <LoadingState label="Loading student records" />
+        </div>
+      </DashboardShell>
     );
   }
 
   if (state === "error" || !data) {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-slate-50 px-4">
-        <div className="w-full max-w-lg rounded-2xl border border-red-200 bg-white p-6 text-center">
-          <p className="font-semibold text-red-600">
-            Unable to open student portal
-          </p>
-
-          <p className="mt-2 text-sm text-slate-500">
-            {errorMessage}
-          </p>
-
-          <Link
-            href="/parent"
-            className="mt-5 inline-flex rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white"
-          >
-            Back to Parent Portal
-          </Link>
+      <DashboardShell title="Student Profile" subtitle="Academic progress and records for your linked student" allowedRoles={["PARENT"]}>
+        <div className="acadlyx-content-standard space-y-5">
+          <DashboardPageHeader title="Student Profile" breadcrumbs={[{ label: "Parent dashboard", href: "/parent" }, { label: "Student profile" }]} />
+          <ErrorState title="Student records could not be loaded" description={errorMessage || "The selected student profile is unavailable."} />
         </div>
-      </main>
+      </DashboardShell>
     );
   }
 
@@ -189,81 +180,31 @@ export default function ParentStudentPortalPage() {
   } = data;
 
   return (
-    <main className="acadlyx-page-container">
-      <header className="border-b border-slate-200 bg-white">
-        <div className="mx-auto max-w-7xl px-4 py-4 sm:px-6 lg:px-8">
-          <Link
-            href="/parent"
-            className="text-xs font-semibold text-slate-500 hover:text-slate-900"
-          >
-            ← Back to Parent Portal
-          </Link>
-        </div>
-      </header>
-
-      <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
-        <section className="rounded-3xl bg-slate-950 p-6 text-white sm:p-8">
-          <div className="flex flex-col justify-between gap-6 lg:flex-row">
-            <div>
-              <p className="text-xs font-bold uppercase tracking-[0.2em] text-slate-400">
-                Student Academic Profile
-              </p>
-
-              <h1 className="mt-2 text-3xl font-bold">
-                {student.firstName}{" "}
-                {student.lastName}
-              </h1>
-
-              <p className="mt-2 text-sm text-slate-400">
-                {student.email}
-              </p>
-
-              {student.profile
-                ?.admissionNumber && (
-                <p className="mt-2 text-xs font-medium text-slate-400">
-                  Admission No:{" "}
-                  {student.profile.admissionNumber}
-                </p>
-              )}
-            </div>
-
+    <DashboardShell title="Student Profile" subtitle="Academic progress and records for your linked student" allowedRoles={["PARENT"]}>
+      <div className="acadlyx-content-standard space-y-6">
+        <DashboardPageHeader
+          title={`${student.firstName} ${student.lastName}`}
+          breadcrumbs={[{ label: "Parent dashboard", href: "/parent" }, { label: "Student profile" }]}
+        />
+        <section className="acadlyx-card acadlyx-section-card">
+          <div className="acadlyx-card-content">
+            <p className="mb-4 text-sm text-slate-600">{student.email}</p>
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-              <div className="rounded-xl bg-white/10 p-4">
-                <p className="text-[10px] uppercase tracking-wider text-slate-400">
-                  Attendance
-                </p>
-                <p className="mt-1 text-xl font-bold">
-                  {percentage(
-                    attendance.percentage
-                  )}
-                </p>
+              <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+                <p className="text-xs font-medium text-slate-500">Attendance</p>
+                <p className="mt-1 text-xl font-semibold text-slate-900">{percentage(attendance.percentage)}</p>
               </div>
-
-              <div className="rounded-xl bg-white/10 p-4">
-                <p className="text-[10px] uppercase tracking-wider text-slate-400">
-                  Courses
-                </p>
-                <p className="mt-1 text-xl font-bold">
-                  {marks.length}
-                </p>
+              <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+                <p className="text-xs font-medium text-slate-500">Courses</p>
+                <p className="mt-1 text-xl font-semibold text-slate-900">{marks.length}</p>
               </div>
-
-              <div className="rounded-xl bg-white/10 p-4">
-                <p className="text-[10px] uppercase tracking-wider text-slate-400">
-                  Balance
-                </p>
-                <p className="mt-1 text-xl font-bold">
-                  {money(totals.balance)}
-                </p>
+              <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+                <p className="text-xs font-medium text-slate-500">Balance</p>
+                <p className="mt-1 text-xl font-semibold text-slate-900">{money(totals.balance)}</p>
               </div>
-
-              <div className="rounded-xl bg-white/10 p-4">
-                <p className="text-[10px] uppercase tracking-wider text-slate-400">
-                  Alerts
-                </p>
-                <p className="mt-1 text-xl font-bold">
-                  {notifications.unread}
-                </p>
+              <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+                <p className="text-xs font-medium text-slate-500">Alerts</p>
+                <p className="mt-1 text-xl font-semibold text-slate-900">{notifications.unread}</p>
               </div>
             </div>
           </div>
@@ -794,6 +735,6 @@ export default function ParentStudentPortalPage() {
           </div>
         </section>
       </div>
-    </main>
+    </DashboardShell>
   );
 }

@@ -1,9 +1,11 @@
 "use client";
 
-import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { DashboardCard } from "@/components/dashboard/DashboardCard";
+import { DashboardShell } from "@/components/dashboard/DashboardShell";
+import { DashboardPageHeader } from "@/components/dashboard/DashboardPageHeader";
+import { ErrorState, LoadingState } from "@/components/ui/AcadlyxDesignSystem";
 import { StatusBadge } from "@/components/dashboard/StatusBadge";
 import { AuthRequiredError, isAuthenticated } from "@/lib/auth";
 import {
@@ -142,46 +144,41 @@ export default function FacultyAssignmentDetailPage() {
 
   if (state === "loading") {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-slate-50">
-        <p className="text-sm text-slate-400">Loading…</p>
-      </main>
+      <DashboardShell title="Assignment Review" subtitle="Review and publish coursework" allowedRoles={["FACULTY"]}>
+        <div className="acadlyx-content-standard space-y-5">
+          <DashboardPageHeader title="Assignment Review" breadcrumbs={[{ label: "Faculty dashboard", href: "/faculty" }, { label: "Assignments", href: "/faculty/assignments" }]} />
+          <LoadingState label="Loading assignment" />
+        </div>
+      </DashboardShell>
     );
   }
 
   if (state === "error" || !assignment) {
     return (
-      <main className="flex min-h-screen flex-col items-center justify-center gap-3 bg-slate-50 px-4 text-center">
-        <p className="text-sm font-medium text-red-600">Couldn&apos;t load assignment</p>
-        <p className="text-sm text-slate-500">{errorMessage}</p>
-      </main>
+      <DashboardShell title="Assignment Review" subtitle="Review and publish coursework" allowedRoles={["FACULTY"]}>
+        <div className="acadlyx-content-standard space-y-5">
+          <DashboardPageHeader title="Assignment Review" breadcrumbs={[{ label: "Faculty dashboard", href: "/faculty" }, { label: "Assignments", href: "/faculty/assignments" }]} />
+          <ErrorState title="Assignment could not be loaded" description={errorMessage || "The requested assignment is unavailable."} />
+        </div>
+      </DashboardShell>
     );
   }
 
   const submittedCount = rows.filter((r) => r.submission).length;
 
   return (
-    <main className="acadlyx-page-container"><div className="acadlyx-workspace-content">
-        <Link href="/faculty/assignments" className="text-xs font-medium text-slate-500 hover:text-slate-800">
-          ← Back to assignments
-        </Link>
-
-        <div className="mt-3 mb-6 flex items-start justify-between gap-3">
-          <div>
-            <h1 className="text-2xl font-semibold text-slate-900">
-              {assignment.courseOffering.course.code} — {assignment.title}
-            </h1>
-            <p className="mt-1 text-sm text-slate-500">
-              {submittedCount}/{rows.length} submitted · {assignment.maxMarks} marks
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={togglePublish}
-            className="shrink-0 rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
-          >
-            {assignment.status === "PUBLISHED" ? "Unpublish" : "Publish"}
-          </button>
-        </div>
+    <DashboardShell title="Assignment Review" subtitle="Review student submissions and publication status" allowedRoles={["FACULTY"]}>
+      <div className="acadlyx-content-standard space-y-5">
+        <DashboardPageHeader
+          title={`${assignment.courseOffering.course.code} — ${assignment.title}`}
+          breadcrumbs={[{ label: "Faculty dashboard", href: "/faculty" }, { label: "Assignments", href: "/faculty/assignments" }]}
+          actions={(
+            <button type="button" onClick={togglePublish} className="acadlyx-button acadlyx-button-secondary">
+              {assignment.status === "PUBLISHED" ? "Unpublish" : "Publish"}
+            </button>
+          )}
+        />
+        <p className="text-sm text-slate-600">{submittedCount}/{rows.length} submitted · {assignment.maxMarks} marks</p>
 
         <DashboardCard title="Submissions">
           <ul className="divide-y divide-slate-100">
@@ -197,6 +194,6 @@ export default function FacultyAssignmentDetailPage() {
           </ul>
         </DashboardCard>
       </div>
-    </main>
+    </DashboardShell>
   );
 }

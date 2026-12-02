@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { DashboardCard } from "@/components/dashboard/DashboardCard";
 import { DashboardPageHeader } from "@/components/dashboard/DashboardPageHeader";
 import { DashboardShell } from "@/components/dashboard/DashboardShell";
+import { LoadingState } from "@/components/ui/AcadlyxDesignSystem";
 import { AuthRequiredError, getCachedCurrentUser, getCurrentUser } from "@/lib/auth";
 import { hasPermission, normalizeRole } from "@/lib/authority";
 import {
@@ -327,7 +328,7 @@ export default function ObePage() {
         {message && <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-800">{message}</div>}
         {error && <div role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-800">{error}</div>}
 
-        {loading && <DashboardCard><p className="text-sm text-slate-500">Loading OBE workspace…</p></DashboardCard>}
+        {loading && <LoadingState label="Loading academic outcomes" />}
 
         {!loading && !selectedOffering && <DashboardCard><p className="font-bold text-slate-900">No accessible course offerings</p><p className="mt-1 text-sm text-slate-500">Faculty see assigned offerings; HODs see their department; leadership sees institution-scoped offerings.</p></DashboardCard>}
 

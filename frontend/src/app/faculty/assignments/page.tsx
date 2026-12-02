@@ -4,6 +4,9 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FormEvent, useEffect, useState } from "react";
 import { DashboardCard } from "@/components/dashboard/DashboardCard";
+import { DashboardShell } from "@/components/dashboard/DashboardShell";
+import { DashboardPageHeader } from "@/components/dashboard/DashboardPageHeader";
+import { ErrorState, LoadingState } from "@/components/ui/AcadlyxDesignSystem";
 import DataExportActions from "@/components/dashboard/DataExportActions";
 import { StatusBadge } from "@/components/dashboard/StatusBadge";
 import { AuthRequiredError, isAuthenticated } from "@/lib/auth";
@@ -90,43 +93,41 @@ export default function FacultyAssignmentsPage() {
 
   if (state === "loading") {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-slate-50">
-        <p className="text-sm text-slate-400">Loading assignments…</p>
-      </main>
+      <DashboardShell title="Assignments" subtitle="Coursework and student submissions" allowedRoles={["FACULTY"]}>
+        <div className="acadlyx-content-standard space-y-5">
+          <DashboardPageHeader title="Assignments" />
+          <LoadingState label="Loading assignments" />
+        </div>
+      </DashboardShell>
     );
   }
 
   if (state === "error") {
     return (
-      <main className="flex min-h-screen flex-col items-center justify-center gap-3 bg-slate-50 px-4 text-center">
-        <p className="text-sm font-medium text-red-600">Couldn&apos;t load assignments</p>
-        <p className="text-sm text-slate-500">{errorMessage}</p>
-      </main>
+      <DashboardShell title="Assignments" subtitle="Coursework and student submissions" allowedRoles={["FACULTY"]}>
+        <div className="acadlyx-content-standard space-y-5">
+          <DashboardPageHeader title="Assignments" />
+          <ErrorState title="Assignments could not be loaded" description={errorMessage} />
+        </div>
+      </DashboardShell>
     );
   }
 
   return (
-    <main className="acadlyx-page-container">
-      <div className="acadlyx-workspace-content">
-        <Link href="/faculty" className="text-xs font-medium text-slate-500 hover:text-slate-800">
-          ← Back to dashboard
-        </Link>
-
-        <div className="mb-4 flex flex-wrap gap-3">
-          <DataExportActions type="assignments" compact />
-          <DataExportActions type="assignment-submissions" compact />
-        </div>
-
-        <div className="mt-3 mb-6 flex items-center justify-between">
-          <h1 className="text-2xl font-semibold text-slate-900">Assignments</h1>
-          <button
-            type="button"
-            onClick={() => setShowForm((v) => !v)}
-            className="rounded-lg bg-acadlyx-primary px-3 py-1.5 text-sm font-medium text-white hover:opacity-90"
-          >
-            {showForm ? "Cancel" : "New Assignment"}
-          </button>
-        </div>
+    <DashboardShell title="Assignments" subtitle="Coursework and student submissions" allowedRoles={["FACULTY"]}>
+      <div className="acadlyx-content-standard space-y-5">
+        <DashboardPageHeader
+          title="Assignments"
+          actions={(
+            <>
+              <DataExportActions type="assignments" compact />
+              <DataExportActions type="assignment-submissions" compact />
+              <button type="button" onClick={() => setShowForm((v) => !v)} className="acadlyx-button acadlyx-button-primary">
+                {showForm ? "Cancel" : "New Assignment"}
+              </button>
+            </>
+          )}
+        />
 
         {showForm && (
           <DashboardCard title="Create Assignment" className="mb-6">
@@ -231,6 +232,6 @@ export default function FacultyAssignmentsPage() {
           )}
         </DashboardCard>
       </div>
-    </main>
+    </DashboardShell>
   );
 }

@@ -2,8 +2,10 @@
 
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
-import Link from "next/link";
 import { DashboardCard } from "@/components/dashboard/DashboardCard";
+import { DashboardShell } from "@/components/dashboard/DashboardShell";
+import { DashboardPageHeader } from "@/components/dashboard/DashboardPageHeader";
+import { ErrorState, LoadingState } from "@/components/ui/AcadlyxDesignSystem";
 import { StatusBadge } from "@/components/dashboard/StatusBadge";
 import { AttendanceMarkingSheet } from "@/components/faculty/AttendanceMarkingSheet";
 import { AuthRequiredError, isAuthenticated } from "@/lib/auth";
@@ -185,58 +187,41 @@ export default function TakeAttendancePage() {
 
   if (state === "loading") {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-slate-50">
-        <p className="text-sm text-slate-400">Loading attendance roster…</p>
-      </main>
+      <DashboardShell title="Attendance" subtitle="Record and review class attendance" allowedRoles={["FACULTY"]}>
+        <div className="acadlyx-content-standard space-y-5">
+          <DashboardPageHeader title="Attendance" />
+          <LoadingState label="Loading attendance roster" />
+        </div>
+      </DashboardShell>
     );
   }
 
   if (state === "error" || !session) {
     return (
-      <main className="flex min-h-screen flex-col items-center justify-center gap-3 bg-slate-50 px-4 text-center">
-        <p className="text-sm font-medium text-red-600">
-          Couldn&apos;t load attendance
-        </p>
-        <p className="max-w-lg text-sm text-slate-500">{errorMessage}</p>
-        <Link
-          href="/faculty"
-          className="text-sm text-acadlyx-primary underline"
-        >
-          Back to dashboard
-        </Link>
-      </main>
+      <DashboardShell title="Attendance" subtitle="Record and review class attendance" allowedRoles={["FACULTY"]}>
+        <div className="acadlyx-content-standard space-y-5">
+          <DashboardPageHeader title="Attendance" />
+          <ErrorState title="Attendance could not be loaded" description={errorMessage || "The selected class session is unavailable."} />
+        </div>
+      </DashboardShell>
     );
   }
 
   return (
-    <main className="min-h-screen bg-slate-50 pb-16">
-      <header className="border-b border-slate-200 bg-white">
-        <div className="mx-auto flex max-w-4xl items-center justify-between gap-4 px-4 py-4 sm:px-6">
-          <Link
-            href="/faculty"
-            className="text-xs font-medium text-slate-500 hover:text-slate-800"
-          >
-            ← Back to dashboard
-          </Link>
-
-          {session.isSubmitted ? (
-            <StatusBadge tone="success">Submitted</StatusBadge>
-          ) : (
-            <StatusBadge tone="neutral">Draft</StatusBadge>
+    <DashboardShell title="Attendance" subtitle="Record and review class attendance" allowedRoles={["FACULTY"]}>
+      <div className="acadlyx-content-standard space-y-5">
+        <DashboardPageHeader
+          title="Attendance"
+          breadcrumbs={[{ label: "Faculty dashboard", href: "/faculty" }, { label: "Attendance" }]}
+          actions={(
+            <StatusBadge tone={session.isSubmitted ? "success" : "neutral"}>
+              {session.isSubmitted ? "Submitted" : "Draft"}
+            </StatusBadge>
           )}
-        </div>
-      </header>
-
-      <div className="acadlyx-page-container">
-        <div className="mb-6">
-          <h1 className="text-2xl font-semibold text-slate-900">
-            {session.courseOffering.course.code} —{" "}
-            {session.courseOffering.course.name}
-          </h1>
-          <p className="mt-1 text-sm text-slate-500">
-            Section {session.courseOffering.section.name}
-          </p>
-        </div>
+        />
+        <p className="text-sm text-slate-600">
+          {session.courseOffering.course.code} — {session.courseOffering.course.name} · Section {session.courseOffering.section.name}
+        </p>
 
         <DashboardCard className="mb-5">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
@@ -331,6 +316,6 @@ export default function TakeAttendancePage() {
           )}
         </DashboardCard>
       </div>
-    </main>
+    </DashboardShell>
   );
 }
