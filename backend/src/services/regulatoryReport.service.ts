@@ -34,6 +34,55 @@ function validateMetrics(value:unknown):string[]{
  }
  return issues;
 }
+
+export async function attachRegulatoryFile(
+ institutionId: string, actor: AuthenticatedUser, reportId: string,
+ input: { fileAssetId: string; title: string }, meta: Meta,
+) {
+ const report = await prisma.regulatoryReport.findFirst({
+  where: { id: reportId, institutionId },
+  select: { id: true, status: true },
+ });
+ if (!report) throw new AppError("Regulatory report not found",404);
+ if (!["DRAFT","VALIDATION_PENDING","RETURNED"].includes(report.status)) {
+  throw new AppError("Supporting documents can only be changed before readiness or external submission",409);
+ }
+ const file = await prisma.fileAsset.findFirst({
+  where: {
+   id: input.fileAssetId, institutionId, ownerId: actor.id,
+   module: "regulatory", referenceId: reportId, visibility: "private",
+  },
+  select: { id: true },
+ });
+ if (!file) throw new AppError("Upload a private regulatory file for this report before attaching it",404);
+ const row = await prisma.regulatoryReportAttachment.create({
+  data: { institutionId, reportId, fileAssetId: input.fileAssetId, title: input.title.trim(), uploadedById: actor.id },
+  include: {
+   fileAsset: { select: { id: true, originalName: true, mimeType: true, size: true, createdAt: true } },
+   uploadedBy: { select: { firstName: true, lastName: true } },
+  },
+ });
+ await recordAuditLog({
+  institutionId, userId: actor.id, action: "regulatory.report.attachment.added",
+  entityType: "RegulatoryReportAttachment", entityId: row.id,
+  metadata: { reportId, fileAssetId: input.fileAssetId, title: input.title }, ...meta,
+ });
+ return row;
+}
+
+export async function listRegulatoryAttachments(institutionId: string, reportId: string) {
+ const report = await prisma.regulatoryReport.findFirst({ where: { id: reportId, institutionId }, select: { id: true } });
+ if (!report) throw new AppError("Regulatory report not found",404);
+ return prisma.regulatoryReportAttachment.findMany({
+  where: { institutionId, reportId },
+  include: {
+   fileAsset: { select: { id: true, originalName: true, mimeType: true, size: true, createdAt: true } },
+   uploadedBy: { select: { firstName: true, lastName: true } },
+  },
+  orderBy: { createdAt: "desc" },
+ });
+}
+
 export async function listRegulatoryReports(institutionId:string,pagination:PaginationParams,filters:{reportType?:string;reportingPeriod?:string;status?:string}){
  const where={institutionId,...(filters.reportType?{reportType:filters.reportType}:{}),...(filters.reportingPeriod?{reportingPeriod:filters.reportingPeriod}:{}),...(filters.status?{status:filters.status}:{})};
  const [items,total]=await Promise.all([
