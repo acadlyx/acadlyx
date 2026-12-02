@@ -7,7 +7,7 @@ import {
   AppraisalCycle, BenefitEnrollment, changeAppraisalCycleStatus, changeTrainingProgramStatus,
   createAppraisalCycle, createTrainingProgram, EmployeeAppraisal, enrollOwnInTraining,
   listAppraisalCycles, listAppraisals, listBenefits, listOwnAppraisals, listOwnBenefits,
-  listOwnTrainingEnrollments, listOwnWorkloadPlans, listTrainingPrograms, listWorkloadPlans,
+  listAvailableTrainingPrograms, listOwnTrainingEnrollments, listOwnWorkloadPlans, listTrainingPrograms, listWorkloadPlans,
   TrainingEnrollment, TrainingProgram, WorkloadPlan,
 } from "@/lib/hrPeopleDevelopmentApi";
 
@@ -35,6 +35,7 @@ export default function HrPeopleDevelopmentPage() {
   const [tab, setTab] = useState<Tab>("training");
   const [permissions, setPermissions] = useState<string[]>([]);
   const [programs, setPrograms] = useState<TrainingProgram[]>([]);
+  const [availablePrograms, setAvailablePrograms] = useState<TrainingProgram[]>([]);
   const [ownEnrollments, setOwnEnrollments] = useState<TrainingEnrollment[]>([]);
   const [cycles, setCycles] = useState<AppraisalCycle[]>([]);
   const [ownAppraisals, setOwnAppraisals] = useState<EmployeeAppraisal[]>([]);
@@ -78,9 +79,10 @@ export default function HrPeopleDevelopmentPage() {
       const grants = current.permissions ?? [];
       setPermissions(grants);
       const has = (key: string) => grants.includes(key);
-      const [programRows, enrollmentRows, cycleRows, ownAppraisalRows, teamAppraisalRows,
+      const [programRows, availableProgramRows, enrollmentRows, cycleRows, ownAppraisalRows, teamAppraisalRows,
         ownWorkloadRows, teamWorkloadRows, ownBenefitRows, teamBenefitRows] = await Promise.all([
         has("hr.training.read") || has("hr.training.manage") ? listTrainingPrograms() : Promise.resolve([] as TrainingProgram[]),
+        has("hr.training.self") ? listAvailableTrainingPrograms() : Promise.resolve([] as TrainingProgram[]),
         has("hr.training.self") ? listOwnTrainingEnrollments() : Promise.resolve(null),
         has("hr.appraisal.read") || has("hr.appraisal.manage") ? listAppraisalCycles() : Promise.resolve([] as AppraisalCycle[]),
         has("hr.appraisal.self") ? listOwnAppraisals() : Promise.resolve(null),
@@ -91,6 +93,7 @@ export default function HrPeopleDevelopmentPage() {
         has("hr.benefits.read") || has("hr.benefits.manage") ? listBenefits() : Promise.resolve(null),
       ]);
       setPrograms(programRows);
+      setAvailablePrograms(availableProgramRows);
       setOwnEnrollments(enrollmentRows?.items ?? []);
       setCycles(cycleRows);
       setOwnAppraisals(ownAppraisalRows?.items ?? []);
@@ -145,6 +148,7 @@ export default function HrPeopleDevelopmentPage() {
     }, "Appraisal cycle created");
   }
 
+  const trainingCatalogue = useMemo(() => Array.from(new Map([...programs, ...availablePrograms].map((item) => [item.id, item])).values()), [programs, availablePrograms]);
   const enrolledProgramIds = useMemo(() => new Set(ownEnrollments.map((item) => item.program.id)), [ownEnrollments]);
 
   return (
