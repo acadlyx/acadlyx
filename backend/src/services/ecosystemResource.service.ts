@@ -1,3 +1,4 @@
+import { createHash } from "crypto";
 import { prisma } from "../lib/prisma";
 import { AppError } from "../middleware/errorHandler";
 import { AuthenticatedUser } from "../types/auth";
@@ -13,6 +14,7 @@ const definitions: Record<string,Definition> = {
 "cost-centres":{delegate:"costCenter",feature:"accounting",read:"accounting.cost-centres.read",write:"accounting.cost-centres.manage",fields:fields("code name departmentId parentId isActive"),required:fields("code name"),filters:fields("departmentId isActive")},
 "bank-accounts":{delegate:"bankAccount",feature:"accounting",read:"accounting.bank.read",write:"accounting.bank.manage",fields:fields("code bankName branchName accountName accountNumberEncrypted accountNumberLast4 ifscCode currency ledgerAccountId openingBalance openingDate status"),required:fields("code bankName accountName accountNumberEncrypted accountNumberLast4 openingDate"),filters:fields("status code")},
 "bank-statement-lines":{delegate:"bankStatementLine",feature:"accounting",read:"accounting.bank.read",write:"accounting.bank.manage",fields:fields("bankAccountId externalLineId transactionDate valueDate description reference debit credit balance sourceHash importBatchId status"),required:fields("bankAccountId transactionDate description sourceHash"),filters:fields("bankAccountId status")},
+"bank-reconciliation-matches":{delegate:"bankReconciliationMatch",feature:"accounting",read:"accounting.bank.read",write:"accounting.reconcile",fields:fields("reconciliationId statementLineId journalLineId matchType matchedAmount note"),required:fields("reconciliationId statementLineId matchType matchedAmount"),filters:fields("reconciliationId statementLineId")},
 "bank-reconciliations":{delegate:"bankReconciliation",feature:"accounting",read:"accounting.bank.read",write:"accounting.reconcile",fields:fields("bankAccountId periodStart periodEnd statementBalance ledgerBalance difference reviewNote"),required:fields("bankAccountId periodStart periodEnd statementBalance ledgerBalance difference"),filters:fields("bankAccountId status"),transitions:{DRAFT:["IN_REVIEW"],IN_REVIEW:["RECONCILED","RETURNED"],RETURNED:["IN_REVIEW"]}},
 "accounts-payable":{delegate:"accountsPayableItem",feature:"accounting",read:"accounting.payables.read",write:"accounting.payables.manage",fields:fields("vendorId invoiceId referenceNumber description invoiceDate dueDate amount taxAmount paidAmount ledgerAccountId status"),required:fields("vendorId referenceNumber description invoiceDate dueDate amount"),filters:fields("vendorId status")},
 "accounts-receivable":{delegate:"accountsReceivableItem",feature:"accounting",read:"accounting.receivables.read",write:"accounting.receivables.manage",fields:fields("customerType customerId referenceNumber description invoiceDate dueDate amount ledgerAccountId sourceModule sourceEntityId status"),required:fields("customerType referenceNumber description invoiceDate dueDate amount"),filters:fields("customerType customerId status")},
@@ -129,7 +131,7 @@ function sanitize(input:Record<string,unknown>,allowed:string[],required:string[
 }
 async function verifyTenantReferences(institutionId:string,data:Record<string,unknown>) {
  const referenceMap:Record<string,string>={
-  vendorId:"vendor",bankAccountId:"bankAccount",ledgerAccountId:"accountingAccount",costCenterId:"costCenter",departmentId:"department",
+  vendorId:"vendor",bankAccountId:"bankAccount",ledgerAccountId:"accountingAccount",costCenterId:"costCenter",departmentId:"department",studentId:"studentProfile",
   campusId:"campus",accountId:"accountingAccount",purchaseOrderId:"purchaseOrder",requisitionId:"purchaseRequisition",rfqId:"requestForQuotation",
   committeeId:"purchaseCommittee",fromStoreId:"inventoryStore",toStoreId:"inventoryStore",storeId:"inventoryStore",itemId:"inventoryItem",
   transferId:"inventoryTransfer",stocktakeId:"inventoryStocktake",scholarshipAwardId:"scholarshipAward",assetId:"facilityAsset",
@@ -152,18 +154,38 @@ async function verifyTenantReferences(institutionId:string,data:Record<string,un
   if(!row) throw new AppError(field+" is not a record in this institution",422);
  }
 }
+function selfServicePermission(resource:string):string|undefined {
+ if(resource==="student-grievances") return "student-grievances.submit";
+ if(resource==="hostel-applications") return "hostel.application.submit";
+ if(resource==="hostel-movement-requests") return "hostel.movement.request";
+ return undefined;
+}
 function definitionFor(resource:string,actor:AuthenticatedUser,action:"read"|"write") {
  const definition=definitions[resource];
  if(!definition) throw new AppError("Unknown enterprise resource",404);
- assertPermission(actor,definition,action);
+ const permission=action==="read"?definition.read:definition.write;
+ const selfPermission=selfServicePermission(resource);
+ if(!hasPermission(actor.roles,permission)&&!(selfPermission&&hasPermission(actor.roles,selfPermission))) {
+  throw new AppError("Insufficient permission for this enterprise operation",403);
+ }
  return definition;
+}
+async function ownStudentProfile(institutionId:string,actor:AuthenticatedUser) {
+ const profile=await prisma.studentProfile.findFirst({where:{institutionId,userId:actor.id,status:"ACTIVE"},select:{id:true}});
+ if(!profile) throw new AppError("An active student profile is required for this action",403);
+ return profile.id;
 }
 export async function listEnterpriseResource(institutionId:string,actor:AuthenticatedUser,resource:string,pagination:PaginationParams,filters:Record<string,unknown>={}) {
  const definition=definitionFor(resource,actor,"read");
  await assertFeature(institutionId,definition.feature);
  const delegate=await getDelegate(definition.delegate);
  const where:Record<string,unknown>={institutionId};
- for(const key of definition.filters) if(filters[key]!==undefined&&filters[key]!==null&&filters[key]!=="") where[key]=filters[key];
+ const selfPermission=selfServicePermission(resource);
+ if(selfPermission&&hasPermission(actor.roles,selfPermission)&&!hasPermission(actor.roles,definition.read)) {
+  where.studentId=await ownStudentProfile(institutionId,actor);
+ } else {
+  for(const key of definition.filters) if(filters[key]!==undefined&&filters[key]!==null&&filters[key]!=="") where[key]=filters[key];
+ }
  const [items,total]=await Promise.all([
   delegate.findMany({where,orderBy:{createdAt:"desc"},skip:pagination.skip,take:Math.min(pagination.take,200)}),
   delegate.count({where})
@@ -174,11 +196,16 @@ export async function createEnterpriseResource(institutionId:string,actor:Authen
  const definition=definitionFor(resource,actor,"write");
  await assertFeature(institutionId,definition.feature);
  const data=sanitize(input,definition.fields,definition.required);
+ const selfPermission=selfServicePermission(resource);
+ if(selfPermission&&hasPermission(actor.roles,selfPermission)&&!hasPermission(actor.roles,definition.write)) {
+  data.studentId=await ownStudentProfile(institutionId,actor);
+  if(resource==="student-grievances") data.submittedById=input.isAnonymous===true?null:actor.id;
+ }
  await verifyTenantReferences(institutionId,data);
  const actorFieldByDelegate:Record<string,string>={
-  costCenter:"createdById",bankAccount:"createdById",bankReconciliation:"createdById",
+  costCenter:"createdById",bankAccount:"createdById",bankReconciliation:"createdById",bankReconciliationMatch:"matchedById",
   accountsPayableItem:"createdById",accountsReceivableItem:"createdById",vendorInvoice:"createdById",vendorPayment:"createdById",
-  fixedAsset:"createdById",assetDepreciationEntry:"createdById",requestForQuotation:"createdById",purchaseCommittee:"createdById",
+  fixedAsset:"createdById",assetDepreciationEntry:"createdById",requestForQuotation:"createdById",purchaseCommittee:"createdById",vendorPerformanceReview:"reviewedById",
   purchaseInvoice:"createdById",purchaseReturn:"createdById",inventoryStocktake:"createdById",scholarshipDisbursement:"createdById",
   studentWelfareCase:"createdById",studentMentorshipAssignment:"createdById",parentTeacherMeeting:"createdById",
   messPlan:"createdById",messMenu:"createdById",facilitySpace:"createdById",facilityMaintenancePlan:"createdById",
@@ -245,4 +272,78 @@ export async function transitionEnterpriseResource(institutionId:string,actor:Au
  const row=await delegate.findFirst({where:{id,institutionId}});
  await recordAuditLog({institutionId,userId:actor.id,action:"enterprise."+resource+".status",entityType:resource,entityId:id,metadata:{from:existing.status,to:nextStatus,note},...meta});
  return row;
+}
+
+
+function requireCustomPermission(actor:AuthenticatedUser,permission:string) {
+ if(!hasPermission(actor.roles,permission)) throw new AppError("Insufficient permission",403);
+}
+export async function importBankStatementLines(institutionId:string,actor:AuthenticatedUser,bankAccountId:string,lines:Array<Record<string,unknown>>,meta:Meta) {
+ requireCustomPermission(actor,"accounting.bank.manage");
+ await assertFeature(institutionId,"accounting");
+ if(!Array.isArray(lines)||lines.length===0||lines.length>10000) throw new AppError("Import must contain 1 to 10,000 statement lines",422);
+ const bank=await prisma.bankAccount.findFirst({where:{id:bankAccountId,institutionId,status:"ACTIVE"},select:{id:true}});
+ if(!bank) throw new AppError("Active bank account not found",404);
+ const rows=lines.map((line,index)=>{
+  const dateValue=String(line.transactionDate??"");
+  const description=String(line.description??"").trim();
+  const debit=Number(line.debit??0),credit=Number(line.credit??0);
+  if(!dateValue||!description||!Number.isFinite(debit)||!Number.isFinite(credit)||debit<0||credit<0||(debit>0&&credit>0)) {
+   throw new AppError("Invalid bank statement row "+(index+1),422);
+  }
+  const transactionDate=normalizeValue("transactionDate",dateValue);
+  const valueDate=line.valueDate?normalizeValue("valueDate",String(line.valueDate)):null;
+  const stable=[dateValue,description,String(line.reference??""),debit.toFixed(2),credit.toFixed(2),String(line.balance??"")].join("|");
+  return {institutionId,bankAccountId,transactionDate,valueDate,description,reference:line.reference?String(line.reference):null,debit,credit,balance:line.balance==null?null:Number(line.balance),sourceHash:createHash("sha256").update(stable).digest("hex"),externalLineId:line.externalLineId?String(line.externalLineId):null};
+ });
+ const result=await prisma.bankStatementLine.createMany({data:rows,skipDuplicates:true});
+ await recordAuditLog({institutionId,userId:actor.id,action:"enterprise.bank-statement.imported",entityType:"BankStatementLine",entityId:bankAccountId,metadata:{received:lines.length,inserted:result.count,duplicates:lines.length-result.count},...meta});
+ return {received:lines.length,inserted:result.count,duplicates:lines.length-result.count};
+}
+export async function compareVendorQuotations(institutionId:string,actor:AuthenticatedUser,rfqId:string) {
+ requireCustomPermission(actor,"procurement.rfq.manage");
+ await assertFeature(institutionId,"procurement");
+ const rfq=await prisma.requestForQuotation.findFirst({where:{id:rfqId,institutionId},select:{id:true}});
+ if(!rfq) throw new AppError("RFQ not found",404);
+ const quotations=await prisma.vendorQuotation.findMany({
+  where:{institutionId,rfqId,status:{not:"REJECTED"}},
+  include:{vendor:{select:{id:true,name:true,verificationStatus:true,performanceScore:true}}},
+  orderBy:[{totalAmount:"asc"},{deliveryDays:"asc"}]
+ });
+ return quotations.map((item,index)=>({
+  rank:index+1,quotation:item,
+  comparison:{totalAmount:Number(item.totalAmount),deliveryDays:item.deliveryDays??null,warrantyMonths:item.warrantyMonths??null,
+   vendorVerificationStatus:item.vendor.verificationStatus,performanceScore:item.vendor.performanceScore?Number(item.vendor.performanceScore):null}
+ }));
+}
+export async function getLiveVehicleLocations(institutionId:string,actor:AuthenticatedUser) {
+ requireCustomPermission(actor,"transport.tracking.read");
+ await assertFeature(institutionId,"transport");
+ const since=new Date(Date.now()-24*60*60*1000);
+ return prisma.vehicleLocation.findMany({
+  where:{institutionId,recordedAt:{gte:since}},
+  distinct:["vehicleId"],orderBy:[{vehicleId:"asc"},{recordedAt:"desc"}],
+ });
+}
+export async function listExpiringInventoryBatches(institutionId:string,actor:AuthenticatedUser,days=90) {
+ requireCustomPermission(actor,"inventory.read");
+ await assertFeature(institutionId,"inventory");
+ if(!Number.isInteger(days)||days<1||days>730) throw new AppError("Expiry horizon must be between 1 and 730 days",422);
+ const now=new Date(); const end=new Date(now.getTime()+days*86400000);
+ return prisma.inventoryBatch.findMany({
+  where:{institutionId,status:"ACTIVE",quantityOnHand:{gt:0},expiryDate:{not:null,lte:end}},
+  include:{item:{select:{id:true,sku:true,name:true,unit:true}},store:{select:{id:true,code:true,name:true}}},
+  orderBy:[{expiryDate:"asc"},{itemId:"asc"}],
+ });
+}
+export async function scholarshipDisbursementUtilization(institutionId:string,actor:AuthenticatedUser) {
+ requireCustomPermission(actor,"scholarships.read");
+ await assertFeature(institutionId,"scholarships");
+ const [schemes,disbursements]=await Promise.all([
+  prisma.scholarshipScheme.findMany({where:{institutionId},select:{id:true,code:true,name:true,totalBudget:true,awardedAmount:true}}),
+  prisma.scholarshipDisbursement.groupBy({by:["status"],where:{institutionId},_sum:{amount:true},_count:{_all:true}})
+ ]);
+ const stats=disbursements.map(item=>({status:item.status,amount:Number(item._sum.amount??0),count:item._count._all}));
+ const totals=stats.reduce((acc,item)=>({count:acc.count+item.count,amount:acc.amount+item.amount}),{count:0,amount:0});
+ return {schemes:schemes.map(item=>({id:item.id,code:item.code,name:item.name,budget:Number(item.totalBudget),awarded:Number(item.awardedAmount),utilizationPercent:Number(item.totalBudget)>0?Number((Number(item.awardedAmount)/Number(item.totalBudget)*100).toFixed(2)):0})),disbursements:stats,totalDisbursed:totals};
 }
