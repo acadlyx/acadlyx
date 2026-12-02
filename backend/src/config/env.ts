@@ -36,6 +36,7 @@ interface EnvConfig {
   twilioSmsFrom: string | undefined;
   twilioWhatsAppFrom: string | undefined;
   communicationWebhookToken: string | undefined;
+  resendWebhookSecret: string | undefined;
   communicationWebhookBaseUrl: string | undefined;
   frontendUrl: string;
 
@@ -144,7 +145,8 @@ export const env: EnvConfig = {
   twilioAuthToken: process.env.TWILIO_AUTH_TOKEN,
   twilioSmsFrom: process.env.TWILIO_SMS_FROM,
   twilioWhatsAppFrom: process.env.TWILIO_WHATSAPP_FROM,
-  communicationWebhookToken: process.env.COMMUNICATION_WEBHOOK_TOKEN,
+  communicationWebhookToken: process.env.COMMUNICATION_WEBHOOK_TOKEN, // Deprecated: callbacks use provider signatures.
+  resendWebhookSecret: process.env.COMMUNICATION_RESEND_WEBHOOK_SECRET,
   communicationWebhookBaseUrl: process.env.COMMUNICATION_WEBHOOK_BASE_URL,
   frontendUrl: (process.env.FRONTEND_URL || corsOrigins[0] || "http://localhost:3000").replace(/\/+$/, ""),
 
@@ -246,8 +248,8 @@ export function assertAuthEnv(): void {
     throw new Error("COMMUNICATION_WEBHOOK_BASE_URL must point to the public ACADLYX communications webhook endpoint when Twilio is enabled.");
   }
 
-  if (isProduction && (env.emailProvider !== "disabled" || env.smsProvider !== "disabled") && !env.communicationWebhookToken) {
-    throw new Error("COMMUNICATION_WEBHOOK_TOKEN must be configured to authenticate delivery status callbacks.");
+  if (isProduction && env.emailProvider === "resend" && !env.resendWebhookSecret) {
+    throw new Error("COMMUNICATION_RESEND_WEBHOOK_SECRET must contain the Resend/Svix webhook signing secret.");
   }
 
   if (isProduction && env.emailProvider !== "disabled" && (!env.emailApiKey || !env.emailFrom)) {
