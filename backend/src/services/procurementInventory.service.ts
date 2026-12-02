@@ -168,10 +168,8 @@ export async function createPurchaseOrder(institutionId:string,actor:Authenticat
  const subtotal=lines.reduce((s,l)=>s.plus(decimal(l.quantity).mul(l.unitCost)),new Prisma.Decimal(0));
  const tax=decimal(input.taxAmount??"0");
  if(!tax.isFinite()||tax.lt(0))throw new AppError("Tax must be a nonnegative amount",422);
- await prisma.$transaction(async tx=>{
-  await assertPurchaseBudget(tx,institutionId,orderDate,lines);
- });
  const row=await prisma.$transaction(async tx=>{
+  await assertPurchaseBudget(tx,institutionId,orderDate,lines);
   const po=await tx.purchaseOrder.create({data:{
    institutionId,poNumber:input.poNumber.trim().toUpperCase(),vendorId:vendor.id,requisitionId:requisition.id,
    orderDate,expectedDate:input.expectedDate?dateOnly(input.expectedDate):null,
@@ -185,6 +183,15 @@ export async function createPurchaseOrder(institutionId:string,actor:Authenticat
  await recordAuditLog({institutionId,userId:actor.id,action:"procurement.purchase_order.created",entityType:"PurchaseOrder",entityId:row.id,metadata:{poNumber:row.poNumber,total:row.totalAmount.toString(),requisitionId:requisition.id},...meta});
  return row;
 }
+
+export async function listPurchaseOrders(institutionId:string,filters:{status?:string}={}) {
+ return prisma.purchaseOrder.findMany({
+  where:{institutionId,...(filters.status?{status:filters.status}:{})},
+  include:{vendor:{select:{id:true,vendorCode:true,name:true}},lines:true,receipts:{select:{id:true,receiptNumber:true,receivedAt:true}}},
+  orderBy:{orderDate:"desc"},take:300,
+ });
+}
+
 export async function approvePurchaseOrder(institutionId:string,actor:AuthenticatedUser,id:string,note:string,meta:Meta) {
  const po=await prisma.purchaseOrder.findFirst({where:{id,institutionId},include:{lines:true}});
  if(!po)throw new AppError("Purchase order not found",404);
@@ -255,7 +262,8 @@ export async function receiveGoods(institutionId:string,actor:AuthenticatedUser,
   const refreshed=await tx.purchaseOrderLine.findMany({where:{institutionId,purchaseOrderId:po.id},select:{quantityOrdered:true,quantityReceived:true}});
   const complete=refreshed.every(line=>line.quantityReceived.gte(line.quantityOrdered));
   const toStatus=complete?"RECEIVED":"PARTIALLY_RECEIVED";
-  await tx.purchaseOrder.update({where:{id:po.id},data:{status:toStatus}});
+  const poChanged=await tx.purchaseOrder.updateMany({where:{id:po.id,institutionId,status:po.status},data:{status:toStatus}});
+  if(poChanged.count!==1)throw new AppError("Purchase order state changed concurrently; receipt was not committed",409);
   await operationEvent(tx,{institutionId,module:"procurement",entityType:"GoodsReceipt",entityId:receipt.id,action:"RECEIVED",fromStatus:po.status,toStatus,actorId:actor.id,note:input.note});
   return receipt;
  });
