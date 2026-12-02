@@ -23,7 +23,7 @@ export function ClassSchedule({ classes }: ClassScheduleProps) {
             </span>
             <div>
               <p className="text-sm font-medium text-slate-800">
-                {cls.courseCode} — {cls.courseName}
+                {cls.courseCode}: {cls.courseName}
               </p>
               <p className="text-xs text-slate-400">{cls.location}</p>
             </div>

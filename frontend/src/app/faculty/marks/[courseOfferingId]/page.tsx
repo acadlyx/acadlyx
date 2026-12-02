@@ -159,7 +159,7 @@ export default function FacultyMarksEntryPage() {
                   <p className="text-sm text-slate-800">
                     {s.firstName} {s.lastName}
                   </p>
-                  <p className="text-xs text-slate-400">{s.rollNumber ?? "—"}</p>
+                  <p className="text-xs text-slate-400">{s.rollNumber ?? "N/A"}</p>
                 </div>
                 <div className="flex items-center gap-1">
                   <input

@@ -35,7 +35,7 @@ function sessionDateKey(value: string): string {
 
 function prettyDate(value: string): string {
   const date = new Date(`${sessionDateKey(value)}T00:00:00`);
-  if (Number.isNaN(date.getTime())) return "—";
+  if (Number.isNaN(date.getTime())) return "N/A";
   return date.toLocaleDateString("en-IN", {
     day: "2-digit",
     month: "short",
@@ -410,7 +410,7 @@ export default function StudentAttendancePage() {
                     <select value={subjectFilter} onChange={(event) => setSubjectFilter(event.target.value)} className="mt-1 w-full">
                       <option value="all">All subjects</option>
                       {subjects.map((subject) => (
-                        <option key={subject.id} value={subject.id}>{subject.code} — {subject.name}</option>
+                        <option key={subject.id} value={subject.id}>{subject.code}: {subject.name}</option>
                       ))}
                     </select>
                   </label>
@@ -506,7 +506,7 @@ export default function StudentAttendancePage() {
                         <div className="mt-1 space-y-1">
                           {dayItems.slice(0, 3).map((item) => (
                             <div key={item.id} title={`${item.courseCode} · ${statusLabel(item.status)}${item.suspensionReason ? ` · ${item.suspensionReason}` : ""}`} className={`truncate rounded px-1 py-1 text-[9px] font-semibold sm:text-[10px] ${statusClass(item.status)}`}>
-                              <span className="hidden sm:inline">{item.courseCode} · </span>{item.status === "PRESENT" ? "P" : item.status === "ABSENT" ? "A" : item.status === "LATE" ? "L" : item.status === "SUSPENDED" ? "Susp." : "—"}
+                              <span className="hidden sm:inline">{item.courseCode} · </span>{item.status === "PRESENT" ? "P" : item.status === "ABSENT" ? "A" : item.status === "LATE" ? "L" : item.status === "SUSPENDED" ? "Susp." : "N/A"}
                             </div>
                           ))}
                           {dayItems.length > 3 ? <p className="px-1 text-[9px] text-slate-500">+{dayItems.length - 3} more</p> : null}
@@ -564,7 +564,7 @@ export default function StudentAttendancePage() {
                                       <StatusPill status={item.status} />
                                     </div>
                                   ) : (
-                                    <span className="text-xs text-slate-300" aria-label="No submitted class record">—</span>
+                                    <span className="text-xs text-slate-300" aria-label="No submitted class record">: </span>
                                   )}
                                 </td>
                               );
@@ -597,7 +597,7 @@ export default function StudentAttendancePage() {
                     {groupedRecords.map(([groupKey, rows]) => {
                       const heading = groupBy === "date"
                         ? prettyDate(groupKey)
-                        : `${rows[0]?.courseCode ?? ""} — ${rows[0]?.courseName ?? ""}`;
+                        : `${rows[0]?.courseCode ?? ""}: ${rows[0]?.courseName ?? ""}`;
                       return (
                         <section key={groupKey} className="overflow-hidden rounded-xl border border-slate-200">
                           <div className="flex items-center justify-between gap-3 bg-slate-50 px-4 py-3">
@@ -608,7 +608,7 @@ export default function StudentAttendancePage() {
                             {rows.map((item) => (
                               <div key={item.id} className="flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
                                 <div>
-                                  <p className="text-sm font-semibold text-slate-800">{item.courseCode} — {item.courseName}</p>
+                                  <p className="text-sm font-semibold text-slate-800">{item.courseCode}: {item.courseName}</p>
                                   <p className="mt-1 text-xs text-slate-500">{prettyDate(item.sessionDate)}</p>
                                   {item.status === "SUSPENDED" && item.suspensionReason ? <p className="mt-1 text-xs text-slate-500">{item.suspensionReason}</p> : null}
                                 </div>

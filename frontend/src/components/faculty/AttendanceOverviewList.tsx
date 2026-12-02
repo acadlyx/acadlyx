@@ -18,7 +18,7 @@ export function AttendanceOverviewList({ items }: AttendanceOverviewListProps) {
         <li key={item.courseOfferingId} className="flex items-center justify-between gap-3">
           <div>
             <p className="text-sm font-medium text-slate-800">
-              {item.courseCode} — Section {item.sectionName}
+              {item.courseCode}: Section {item.sectionName}
             </p>
             <p className="text-xs text-slate-400">
               {item.presentCount}/{item.rosterSize} present today

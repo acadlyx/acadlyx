@@ -13,7 +13,7 @@ function initials(name: string): string {
 
 /**
  * Renders the institution's logo when one has been configured
- * (Institution.logoUrl, set through institution branding config —
+ * (Institution.logoUrl, set through institution branding config: 
  * never hard-coded here). Falls back to a monogram derived from the
  * institution name so the UI never has to invent a logo asset.
  */

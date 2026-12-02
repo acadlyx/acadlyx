@@ -27,12 +27,12 @@ function money(value: number): string {
 function dateLabel(
   value: string | null | undefined
 ): string {
-  if (!value) return "—";
+  if (!value) return "N/A";
 
   const date = new Date(value);
 
   if (Number.isNaN(date.getTime())) {
-    return "—";
+    return "N/A";
   }
 
   return date.toLocaleDateString("en-IN", {
@@ -240,7 +240,7 @@ export default function ParentStudentPortalPage() {
                 </p>
                 <p className="mt-1 font-semibold text-slate-800">
                   {enrollment.section?.semester.name ??
-                    "—"}
+                    "N/A"}
                 </p>
               </div>
 
@@ -249,7 +249,7 @@ export default function ParentStudentPortalPage() {
                   Section
                 </p>
                 <p className="mt-1 font-semibold text-slate-800">
-                  {enrollment.section?.name ?? "—"}
+                  {enrollment.section?.name ?? "N/A"}
                 </p>
               </div>
             </div>
@@ -315,7 +315,7 @@ export default function ParentStudentPortalPage() {
                   >
                     <div>
                       <p className="font-medium text-slate-800">
-                        {subject.code} —{" "}
+                        {subject.code}:{" "}
                         {subject.name}
                       </p>
 
@@ -367,7 +367,7 @@ export default function ParentStudentPortalPage() {
                   <div className="flex flex-col justify-between gap-3 sm:flex-row">
                     <div>
                       <h3 className="font-semibold text-slate-900">
-                        {course.course.code} —{" "}
+                        {course.course.code}:{" "}
                         {course.course.name}
                       </h3>
 

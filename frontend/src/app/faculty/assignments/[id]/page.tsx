@@ -54,11 +54,11 @@ function ReviewRow({
           <p className="text-sm font-medium text-slate-800">
             {row.firstName} {row.lastName}
           </p>
-          <p className="text-xs text-slate-400">{row.rollNumber ?? "—"}</p>
+          <p className="text-xs text-slate-400">{row.rollNumber ?? "N/A"}</p>
         </div>
         {!row.submission && <StatusBadge tone="danger">Not submitted</StatusBadge>}
         {row.submission?.status === "SUBMITTED" && <StatusBadge tone="warning">To review</StatusBadge>}
-        {row.submission?.status === "LATE" && <StatusBadge tone="warning">Late — to review</StatusBadge>}
+        {row.submission?.status === "LATE" && <StatusBadge tone="warning">Late, awaiting review</StatusBadge>}
         {row.submission?.status === "REVIEWED" && <StatusBadge tone="success">Reviewed</StatusBadge>}
       </div>
 
@@ -170,7 +170,7 @@ export default function FacultyAssignmentDetailPage() {
     <DashboardShell title="Assignment Review" subtitle="Review student submissions and publication status" allowedRoles={["FACULTY"]}>
       <div className="acadlyx-content-standard space-y-5">
         <DashboardPageHeader
-          title={`${assignment.courseOffering.course.code} — ${assignment.title}`}
+          title={`${assignment.courseOffering.course.code}: ${assignment.title}`}
           breadcrumbs={[{ label: "Faculty dashboard", href: "/faculty" }, { label: "Assignments", href: "/faculty/assignments" }]}
           actions={(
             <button type="button" onClick={togglePublish} className="acadlyx-button acadlyx-button-secondary">

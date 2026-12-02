@@ -208,7 +208,7 @@ function dateValue(
 value?: string | null
 ) {
 if (!value) {
-return "—";
+return "N/A";
 }
 
 const date = new Date(value);
@@ -1901,8 +1901,7 @@ event.preventDefault();
                   }{" "}
                   {
                     student.lastName
-                  }{" "}
-                  —{" "}
+                  }:{" "}
                   {
                     student.email
                   }
@@ -2359,8 +2358,7 @@ event.preventDefault();
                 }{" "}
                 {
                   student.lastName
-                }{" "}
-                —{" "}
+                }:{" "}
                 {
                   student.email
                 }

@@ -213,7 +213,7 @@ export default function TakeAttendancePage() {
       setSaveMessage(
         submit
           ? "Attendance submitted successfully. Authorised corrections can still be made later."
-          : `Draft saved — ${records.length}/${totalCount} students marked.`
+          : `Draft saved: ${records.length}/${totalCount} students marked.`
       );
     } catch (err) {
       setSaveState("error");
@@ -278,7 +278,7 @@ export default function TakeAttendancePage() {
           )}
         />
         <p className="text-sm text-slate-600">
-          {session.courseOffering.course.code} — {session.courseOffering.course.name} · Section {session.courseOffering.section.name}
+          {session.courseOffering.course.code}: {session.courseOffering.course.name} · Section {session.courseOffering.section.name}
         </p>
 
         {showSuspensionForm && !session.isSuspended ? (
@@ -383,7 +383,7 @@ export default function TakeAttendancePage() {
           <div className="mt-6 flex flex-col gap-3 border-t border-slate-100 pt-4 sm:flex-row sm:items-center sm:justify-between">
             <p className="text-xs text-slate-400">
               {unmarkedCount > 0
-                ? `${unmarkedCount} unmarked — submitting will record them as absent.`
+                ? `${unmarkedCount} unmarked. Submitting will record them as absent.`
                 : "Every student is marked."}
             </p>
 
