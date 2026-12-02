@@ -7,36 +7,36 @@ import { usePathname } from "next/navigation";
 import { DashboardShell } from "./DashboardShell";
 
 const OUTSIDE_DASHBOARD = [
-  /^\\/$/,
-  /^\\/about(?:\\/|$)/,
-  /^\\/about-acadlyx(?:\\/|$)/,
-  /^\\/partners(?:\\/|$)/,
-  /^\\/team(?:\\/|$)/,
-  /^\\/updates(?:\\/|$)/,
-  /^\\/contact(?:\\/|$)/,
-  /^\\/platform(?:\\/|$)/,
-  /^\\/solutions(?:\\/|$)/,
-  /^\\/modules(?:\\/|$)/,
-  /^\\/resources(?:\\/|$)/,
-  /^\\/request-demo(?:\\/|$)/,
-  /^\\/features(?:\\/|$)/,
-  /^\\/education-erp(?:\\/|$)/,
-  /^\\/college-management-system(?:\\/|$)/,
-  /^\\/student-management(?:\\/|$)/,
-  /^\\/admission-management(?:\\/|$)/,
-  /^\\/attendance-management(?:\\/|$)/,
-  /^\\/examination-management(?:\\/|$)/,
-  /^\\/fee-management(?:\\/|$)/,
-  /^\\/obe-management(?:\\/|$)/,
-  /^\\/institutional-intelligence(?:\\/|$)/,
-  /^\\/login(?:\\/|$)/,
-  /^\\/forgot-password(?:\\/|$)/,
-  /^\\/reset-password(?:\\/|$)/,
-  /^\\/mfa(?:\\/|$)/,
-  /^\\/auth(?:\\/|$)/,
-  /^\\/onboarding(?:\\/|$)/,
-  /^\\/setup(?:\\/|$)/,
-  /^\\/admin(?:\\/|$)/,
+  /^\/$/,
+  /^\/about(?:\/|$)/,
+  /^\/about-acadlyx(?:\/|$)/,
+  /^\/partners(?:\/|$)/,
+  /^\/team(?:\/|$)/,
+  /^\/updates(?:\/|$)/,
+  /^\/contact(?:\/|$)/,
+  /^\/platform(?:\/|$)/,
+  /^\/solutions(?:\/|$)/,
+  /^\/modules(?:\/|$)/,
+  /^\/resources(?:\/|$)/,
+  /^\/request-demo(?:\/|$)/,
+  /^\/features(?:\/|$)/,
+  /^\/education-erp(?:\/|$)/,
+  /^\/college-management-system(?:\/|$)/,
+  /^\/student-management(?:\/|$)/,
+  /^\/admission-management(?:\/|$)/,
+  /^\/attendance-management(?:\/|$)/,
+  /^\/examination-management(?:\/|$)/,
+  /^\/fee-management(?:\/|$)/,
+  /^\/obe-management(?:\/|$)/,
+  /^\/institutional-intelligence(?:\/|$)/,
+  /^\/login(?:\/|$)/,
+  /^\/forgot-password(?:\/|$)/,
+  /^\/reset-password(?:\/|$)/,
+  /^\/mfa(?:\/|$)/,
+  /^\/auth(?:\/|$)/,
+  /^\/onboarding(?:\/|$)/,
+  /^\/setup(?:\/|$)/,
+  /^\/admin(?:\/|$)/,
 ];
 
 function isOutsideDashboard(pathname: string) {
@@ -47,7 +47,7 @@ function pageTitle(pathname: string) {
   const leaf = pathname.split("/").filter(Boolean).at(-1) || "Workspace";
   return decodeURIComponent(leaf)
     .replace(/[-_]/g, " ")
-    .replace(/\\b\\w/g, (m) => m.toUpperCase());
+    .replace(/\b\w/g, (m) => m.toUpperCase());
 }
 
 export function PersistentDashboardRoute({ children }: { children: ReactNode }) {
@@ -62,9 +62,9 @@ export function PersistentDashboardRoute({ children }: { children: ReactNode }) 
   useEffect(() => {
     const hideDashboardForDestination = (destinationPath: string) => {
       if (!isOutsideDashboard(destinationPath)) return;
-      // Remove the workspace shell synchronously, before Next.js starts the
-      // public route transition. This prevents the outgoing blue dashboard
-      // from remaining mounted while the destination page streams.
+
+      // Remove the actual workspace shell before Next.js starts streaming the
+      // public destination. No dashboard placeholder or cover layer is shown.
       flushSync(() => setLeavingDashboard(true));
     };
 
