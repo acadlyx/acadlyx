@@ -315,7 +315,7 @@ export default function ParentStudentPortalPage() {
                   >
                     <div>
                       <p className="font-medium text-slate-800">
-                        {subject.code} :{" "}
+                        {subject.code}:{" "}
                         {subject.name}
                       </p>
 
@@ -367,7 +367,7 @@ export default function ParentStudentPortalPage() {
                   <div className="flex flex-col justify-between gap-3 sm:flex-row">
                     <div>
                       <h3 className="font-semibold text-slate-900">
-                        {course.course.code} :{" "}
+                        {course.course.code}:{" "}
                         {course.course.name}
                       </h3>
 

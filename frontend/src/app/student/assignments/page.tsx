@@ -176,7 +176,6 @@ export default function StudentAssignmentsPage() {
                           className="font-semibold text-slate-900 hover:text-[#315c4a]"
                         >
                           {assignment.courseCode}
-                          {" "}
                           :{" "}
                           {assignment.title}
                         </Link>

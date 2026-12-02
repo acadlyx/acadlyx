@@ -1901,8 +1901,7 @@ event.preventDefault();
                   }{" "}
                   {
                     student.lastName
-                  }{" "}
-                  :{" "}
+                  }:{" "}
                   {
                     student.email
                   }
@@ -2359,8 +2358,7 @@ event.preventDefault();
                 }{" "}
                 {
                   student.lastName
-                }{" "}
-                :{" "}
+                }:{" "}
                 {
                   student.email
                 }
