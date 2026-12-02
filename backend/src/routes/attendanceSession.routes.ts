@@ -8,6 +8,7 @@ import {
   createSessionSchema,
   listSessionsQuerySchema,
   updateRecordsSchema,
+  updateSuspensionSchema,
 } from "../validators/attendanceSession.validators";
 
 const router = Router();
@@ -27,6 +28,12 @@ router.post(
   authorizeWorkflow("attendance.mark"),
   validateBody(createSessionSchema),
   attendanceController.create
+);
+router.patch(
+  "/:id/suspension",
+  authorizeWorkflow("attendance.mark"),
+  validateBody(updateSuspensionSchema),
+  attendanceController.updateSuspension
 );
 router.patch(
   "/:id/records",

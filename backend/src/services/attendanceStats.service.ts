@@ -1,3 +1,4 @@
+import { Prisma } from "@prisma/client";
 import { prisma } from "../lib/prisma";
 
 export interface SubjectAttendance {
@@ -136,5 +137,87 @@ export async function getStudentAttendanceSummary(
     subjects: subjects.sort((a, b) =>
       a.courseCode.localeCompare(b.courseCode)
     ),
+  };
+}
+
+
+export type StudentAttendanceHistoryStatus = "PRESENT" | "ABSENT" | "LATE" | "SUSPENDED" | "UNMARKED";
+
+export interface StudentAttendanceHistoryItem {
+  id: string;
+  sessionDate: string;
+  courseOfferingId: string;
+  courseCode: string;
+  courseName: string;
+  status: StudentAttendanceHistoryStatus;
+  suspensionReason: string | null;
+}
+
+export interface StudentAttendanceHistory {
+  items: StudentAttendanceHistoryItem[];
+  total: number;
+  truncated: boolean;
+}
+
+/**
+ * Return the signed-in student's submitted and suspended sessions for
+ * approved course offerings. If an individual mark is missing from an
+ * otherwise submitted session, the student sees UNMARKED rather than a
+ * misleading empty calendar cell.
+ */
+export async function getStudentAttendanceHistory(
+  institutionId: string,
+  studentId: string
+): Promise<StudentAttendanceHistory> {
+  const where: Prisma.AttendanceSessionWhereInput = {
+    institutionId,
+    courseOffering: {
+      registrations: {
+        some: { institutionId, studentId, status: "APPROVED" },
+      },
+    },
+    OR: [{ isSubmitted: true }, { isSuspended: true }],
+  };
+
+  const [sessions, total] = await Promise.all([
+    prisma.attendanceSession.findMany({
+      where,
+      take: 1000,
+      orderBy: [{ sessionDate: "desc" }, { createdAt: "desc" }],
+      select: {
+        id: true,
+        sessionDate: true,
+        isSuspended: true,
+        suspensionReason: true,
+        courseOffering: {
+          select: {
+            id: true,
+            course: { select: { code: true, name: true } },
+          },
+        },
+        records: {
+          where: { studentId },
+          select: { status: true },
+          take: 1,
+        },
+      },
+    }),
+    prisma.attendanceSession.count({ where }),
+  ]);
+
+  return {
+    items: sessions.map((session) => ({
+      id: session.id,
+      sessionDate: session.sessionDate.toISOString(),
+      courseOfferingId: session.courseOffering.id,
+      courseCode: session.courseOffering.course.code,
+      courseName: session.courseOffering.course.name,
+      status: session.isSuspended
+        ? "SUSPENDED"
+        : (session.records[0]?.status as StudentAttendanceHistoryStatus | undefined) ?? "UNMARKED",
+      suspensionReason: session.suspensionReason,
+    })),
+    total,
+    truncated: total > sessions.length,
   };
 }

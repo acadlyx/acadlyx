@@ -144,6 +144,19 @@ export const attendance =
   );
 
 /**
+ * GET /api/v1/students/me/attendance/history
+ */
+export const attendanceHistory = asyncHandler(async (req: Request, res: Response) => {
+  const institutionId = requireInstitution(req);
+  const user = requireUser(req);
+  const history = await attendanceStatsService.getStudentAttendanceHistory(
+    institutionId,
+    user.id
+  );
+  res.status(200).json({ success: true, data: history });
+});
+
+/**
  * GET /api/v1/students/me/marks
  */
 export const marks =

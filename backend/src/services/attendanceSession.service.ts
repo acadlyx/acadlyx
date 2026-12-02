@@ -9,6 +9,7 @@ import { getManagedDepartmentIds, getDirectorDepartmentIds, isInstitutionWide, i
 import {
   CreateSessionInput,
   UpdateRecordsInput,
+  UpdateSuspensionInput,
 } from "../validators/attendanceSession.validators";
 
 function isAdmin(user: AuthenticatedUser): boolean {
@@ -196,6 +197,10 @@ export async function upsertRecords(
    * route to a different record is an approved correction request
    * (attendancePolicy.service), which writes the change itself.
    */
+  if (session.isSuspended) {
+    throw new AppError("This class is marked as suspended. Resume the class before entering attendance.", 409);
+  }
+
   if (session.isLocked) {
     throw new AppError(
       "This attendance session is locked. Raise a correction request to change it.",
@@ -231,39 +236,67 @@ export async function upsertRecords(
     );
   }
 
-  const wasSubmitted = session.isSubmitted;
+  // Serialize marking with class suspension. Both operations lock the
+  // same session row before checking its state and writing any attendance.
+  const wasSubmitted = await prisma.$transaction(async (tx) => {
+    const locked = await tx.$queryRaw<Array<{ id: string }>>`
+      SELECT "id"
+      FROM "attendance_sessions"
+      WHERE "id" = ${sessionId}
+        AND "institutionId" = ${institutionId}
+      FOR UPDATE
+    `;
+    if (!locked.length) throw new AppError("Attendance session not found", 404);
 
-  await prisma.$transaction(
-    input.records.map((record) =>
-      prisma.attendanceRecord.upsert({
-        where: {
-          attendanceSessionId_studentId: {
+    const current = await tx.attendanceSession.findUnique({
+      where: { id: sessionId },
+      select: { isSuspended: true, isLocked: true, isSubmitted: true },
+    });
+    if (!current) throw new AppError("Attendance session not found", 404);
+    if (current.isSuspended) {
+      throw new AppError("This class is marked as suspended. Resume the class before entering attendance.", 409);
+    }
+    if (current.isLocked) {
+      throw new AppError(
+        "This attendance session is locked. Raise a correction request to change it.",
+        409
+      );
+    }
+
+    await Promise.all(
+      input.records.map((record) =>
+        tx.attendanceRecord.upsert({
+          where: {
+            attendanceSessionId_studentId: {
+              attendanceSessionId: sessionId,
+              studentId: record.studentId,
+            },
+          },
+          update: {
+            status: record.status,
+            markedAt: new Date(),
+          },
+          create: {
             attendanceSessionId: sessionId,
             studentId: record.studentId,
+            status: record.status,
           },
-        },
-        update: {
-          status: record.status,
-          markedAt: new Date(),
-        },
-        create: {
-          attendanceSessionId: sessionId,
-          studentId: record.studentId,
-          status: record.status,
-        },
-      })
-    )
-  );
+        })
+      )
+    );
 
-  if (input.submit) {
-    await prisma.attendanceSession.update({
-      where: { id: sessionId },
-      data: {
-        isSubmitted: true,
-        submittedAt: new Date(),
-      },
-    });
-  }
+    if (input.submit) {
+      await tx.attendanceSession.update({
+        where: { id: sessionId },
+        data: {
+          isSubmitted: true,
+          submittedAt: new Date(),
+        },
+      });
+    }
+
+    return current.isSubmitted;
+  });
 
   await recordAuditLog({
     institutionId,
@@ -273,6 +306,92 @@ export async function upsertRecords(
     entityId: sessionId,
     metadata: { recordCount: input.records.length },
   });
+
+  return getSessionById(institutionId, user, sessionId);
+}
+
+/**
+ * Suspend or resume a class at the session level. A suspended class carries
+ * no student attendance records and therefore never inflates absence counts.
+ */
+export async function updateSessionSuspension(
+  institutionId: string,
+  user: AuthenticatedUser,
+  sessionId: string,
+  input: UpdateSuspensionInput
+) {
+  const session = await prisma.attendanceSession.findFirst({
+    where: { id: sessionId, institutionId },
+    include: {
+      courseOffering: { select: { id: true, facultyId: true } },
+    },
+  });
+
+  if (!session) throw new AppError("Attendance session not found", 404);
+  await assertCanManageOffering(institutionId, user, session.courseOfferingId, session.courseOffering.facultyId);
+
+  // Lock the session row so attendance writes and suspension cannot race.
+  const changed = await prisma.$transaction(async (tx) => {
+    const locked = await tx.$queryRaw<Array<{ id: string }>>`
+      SELECT "id"
+      FROM "attendance_sessions"
+      WHERE "id" = ${sessionId}
+        AND "institutionId" = ${institutionId}
+      FOR UPDATE
+    `;
+    if (!locked.length) throw new AppError("Attendance session not found", 404);
+
+    const current = await tx.attendanceSession.findUnique({
+      where: { id: sessionId },
+      select: { isLocked: true, isSuspended: true },
+    });
+    if (!current) throw new AppError("Attendance session not found", 404);
+    if (current.isLocked) {
+      throw new AppError("This attendance session is locked and cannot be suspended or resumed.", 409);
+    }
+
+    if (input.isSuspended) {
+      if (current.isSuspended) return false;
+
+      const existingRecords = await tx.attendanceRecord.count({
+        where: { attendanceSessionId: sessionId },
+      });
+      if (existingRecords > 0) {
+        throw new AppError("Saved attendance exists for this class. Existing marks are preserved; suspension was not applied.", 409);
+      }
+
+      await tx.attendanceSession.update({
+        where: { id: sessionId },
+        data: {
+          isSuspended: true,
+          suspensionReason: input.reason?.trim() || null,
+        },
+      });
+      return true;
+    }
+
+    if (!current.isSuspended) return false;
+
+    await tx.attendanceSession.update({
+      where: { id: sessionId },
+      data: {
+        isSuspended: false,
+        suspensionReason: null,
+      },
+    });
+    return true;
+  });
+
+  if (changed) {
+    await recordAuditLog({
+      institutionId,
+      userId: user.id,
+      action: input.isSuspended ? "attendance.class_suspend" : "attendance.class_resume",
+      entityType: "AttendanceSession",
+      entityId: sessionId,
+      metadata: input.isSuspended ? { reason: input.reason?.trim() ?? null } : {},
+    });
+  }
 
   return getSessionById(institutionId, user, sessionId);
 }

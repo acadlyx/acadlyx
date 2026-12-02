@@ -1,3 +1,4 @@
+assert.match(studentAttendance, /Not recorded/, "missing individual marks must remain visible as not recorded");
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -161,6 +162,19 @@ assert.doesNotMatch(studentDocuments, /<h1\b|No documents available<\/h1>/, "stu
 assert.doesNotMatch(studentAssignments, /<h1\b|bg-blue-|text-blue-|rounded-2xl border border-slate-200 bg-white p-6 shadow-sm/, "student assignments must not use a bespoke title card or blue actions");
 assert.doesNotMatch(studentAcademic, /<h1\b|uppercase tracking-\[0\.16em\].*Current enrollment/, "student academic record must not use a bespoke title or eyebrow");
 assert.doesNotMatch(studentAttendance, /<h1\b|My attendance/, "student attendance must not add a second custom title panel");
+assert.match(studentAttendance, /getMyAttendanceHistory/, "student attendance must load date-wise submitted session history");
+assert.match(studentAttendance, /"calendar"|"records"|"subjects"/, "student attendance must provide calendar, records and subject views");
+assert.match(studentAttendance, /Weekly timetable/, "student attendance must include a subject-by-date weekly timetable");
+assert.match(studentAttendance, /Show by subject/, "student attendance must filter by subject");
+assert.match(studentAttendance, /Show by date/, "student attendance must filter by date range");
+assert.match(studentAttendance, /Attendance status/, "student attendance must filter by status");
+assert.match(studentAttendance, /bg-emerald-100/, "present sessions must use green");
+assert.match(studentAttendance, /bg-red-100/, "absent sessions must use red");
+assert.match(studentAttendance, /bg-slate-200/, "suspended classes must use grey");
+assert.match(studentAttendance, /Export CSV/, "student attendance must export the filtered records");
+assert.match(studentAttendance, /Print/, "student attendance must support a print format");
+assert.match(facultyAttendanceEntry, /updateAttendanceSuspension/, "Faculty attendance must support class suspension and resumption");
+assert.match(facultyAttendanceEntry, /Class suspended/, "Faculty must see the session-level suspended state");
 assert.doesNotMatch(studentEnrollment, /<h1\b|uppercase tracking-\[0\.16em\]/, "student enrollment status must not become a competing route title");
 assert.doesNotMatch(studentTimetable, /<h1\b|My weekly timetable/, "student timetable must not render its own competing title panel");
 assert.doesNotMatch(studentAssignmentDetail, /<h1\b|uppercase tracking-\[0\.18em\].*Assignment/, "assignment details must use the shared route header");

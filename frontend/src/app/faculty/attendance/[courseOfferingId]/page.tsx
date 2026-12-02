@@ -12,6 +12,7 @@ import { AuthRequiredError, isAuthenticated } from "@/lib/auth";
 import {
   openAttendanceSession,
   submitAttendanceRecords,
+  updateAttendanceSuspension,
 } from "@/lib/facultyApi";
 import { AttendanceSessionData, AttendanceStatus } from "@/types/faculty";
 
@@ -40,12 +41,16 @@ export default function TakeAttendancePage() {
   const [statuses, setStatuses] = useState<Record<string, AttendanceStatus>>({});
   const [saveState, setSaveState] = useState<SaveState>("idle");
   const [saveMessage, setSaveMessage] = useState("");
+  const [showSuspensionForm, setShowSuspensionForm] = useState(false);
+  const [suspensionReason, setSuspensionReason] = useState("");
   const [sessionDate, setSessionDate] = useState(todayDateString);
 
   async function loadSession(date: string) {
     setState("loading");
     setErrorMessage("");
     setSaveMessage("");
+    setShowSuspensionForm(false);
+    setSuspensionReason("");
     setSaveState("idle");
 
     try {
@@ -135,6 +140,37 @@ export default function TakeAttendancePage() {
     setSaveMessage("");
   }
 
+  async function handleSuspensionChange(isSuspended: boolean) {
+    if (!session) return;
+
+    setSaveState("saving");
+    setSaveMessage("");
+    try {
+      const updated = await updateAttendanceSuspension(
+        session.id,
+        isSuspended,
+        isSuspended ? suspensionReason.trim() : undefined
+      );
+      setSession(updated);
+      const refreshed: Record<string, AttendanceStatus> = {};
+      for (const record of updated.roster) {
+        if (record.status) refreshed[record.studentId] = record.status;
+      }
+      setStatuses(refreshed);
+      setShowSuspensionForm(false);
+      setSuspensionReason("");
+      setSaveState("saved");
+      setSaveMessage(
+        isSuspended
+          ? "Class marked as suspended. It will not count as student absence."
+          : "Class resumed. You can now mark attendance."
+      );
+    } catch (err) {
+      setSaveState("error");
+      setSaveMessage(err instanceof Error ? err.message : "Unable to update class status");
+    }
+  }
+
   async function handleSave(submit: boolean) {
     if (!session || totalCount === 0) return;
 
@@ -214,14 +250,83 @@ export default function TakeAttendancePage() {
           title="Attendance"
           breadcrumbs={[{ label: "Faculty dashboard", href: "/faculty" }, { label: "Attendance" }]}
           actions={(
-            <StatusBadge tone={session.isSubmitted ? "success" : "neutral"}>
-              {session.isSubmitted ? "Submitted" : "Draft"}
-            </StatusBadge>
+            <div className="flex flex-wrap items-center gap-2">
+              <StatusBadge tone={session.isSuspended ? "neutral" : session.isSubmitted ? "success" : "neutral"}>
+                {session.isSuspended ? "Class suspended" : session.isSubmitted ? "Submitted" : "Draft"}
+              </StatusBadge>
+              {session.isSuspended ? (
+                <button
+                  type="button"
+                  onClick={() => void handleSuspensionChange(false)}
+                  disabled={saveState === "saving"}
+                  className="acadlyx-button acadlyx-button-primary"
+                >
+                  Resume class
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setShowSuspensionForm((visible) => !visible)}
+                  disabled={saveState === "saving" || markedCount > 0}
+                  title={markedCount > 0 ? "Clear saved attendance marks before suspending this class" : "Mark this class as suspended"}
+                  className="acadlyx-button acadlyx-button-secondary"
+                >
+                  {showSuspensionForm ? "Cancel suspension" : "Mark class suspended"}
+                </button>
+              )}
+            </div>
           )}
         />
         <p className="text-sm text-slate-600">
           {session.courseOffering.course.code} — {session.courseOffering.course.name} · Section {session.courseOffering.section.name}
         </p>
+
+        {showSuspensionForm && !session.isSuspended ? (
+          <DashboardCard title="Suspend this class" className="mb-5">
+            <p className="mb-3 text-sm text-slate-600">
+              Use this when the class did not take place. Suspended classes are excluded from student attendance totals and shown in grey on the student calendar.
+            </p>
+            <label htmlFor="attendance-suspension-reason" className="mb-1 block text-sm font-medium text-slate-700">
+              Reason
+            </label>
+            <textarea
+              id="attendance-suspension-reason"
+              value={suspensionReason}
+              onChange={(event) => setSuspensionReason(event.target.value)}
+              maxLength={250}
+              rows={2}
+              placeholder="For example, institution holiday or faculty unavailable"
+              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+            />
+            <div className="mt-3 flex flex-wrap justify-end gap-2">
+              <button type="button" onClick={() => setShowSuspensionForm(false)} className="acadlyx-button acadlyx-button-secondary">
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={() => void handleSuspensionChange(true)}
+                disabled={saveState === "saving" || suspensionReason.trim().length < 3 || markedCount > 0}
+                className="acadlyx-button acadlyx-button-primary"
+              >
+                Confirm class suspension
+              </button>
+            </div>
+          </DashboardCard>
+        ) : null}
+
+        {session.isSuspended ? (
+          <DashboardCard className="border-slate-300 bg-slate-100">
+            <div className="flex items-start gap-3">
+              <span aria-hidden="true" className="mt-1 h-3 w-3 shrink-0 rounded-full bg-slate-500" />
+              <div>
+                <p className="font-semibold text-slate-800">Class suspended</p>
+                <p className="mt-1 text-sm text-slate-600">
+                  {session.suspensionReason || "This class did not take place. No student has been marked absent."}
+                </p>
+              </div>
+            </div>
+          </DashboardCard>
+        ) : null}
 
         <DashboardCard className="mb-5">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
@@ -266,7 +371,7 @@ export default function TakeAttendancePage() {
           </div>
         </DashboardCard>
 
-        <DashboardCard>
+        {!session.isSuspended ? <DashboardCard>
           <AttendanceMarkingSheet
             roster={session.roster}
             statuses={statuses}
@@ -314,7 +419,7 @@ export default function TakeAttendancePage() {
               {saveMessage}
             </p>
           )}
-        </DashboardCard>
+        </DashboardCard> : null}
       </div>
     </DashboardShell>
   );

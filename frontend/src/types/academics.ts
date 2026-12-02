@@ -73,5 +73,25 @@ export interface AttendanceSummaryData {
   overallPercentage: number;
   totalSessions: number;
   totalPresent: number;
+  totalLate?: number;
+  totalAbsent?: number;
   subjects: SubjectAttendanceDetail[];
+}
+
+export type StudentAttendanceStatus = "PRESENT" | "ABSENT" | "LATE" | "SUSPENDED" | "UNMARKED";
+
+export interface StudentAttendanceHistoryItem {
+  id: string;
+  sessionDate: string;
+  courseOfferingId: string;
+  courseCode: string;
+  courseName: string;
+  status: StudentAttendanceStatus;
+  suspensionReason: string | null;
+}
+
+export interface StudentAttendanceHistoryData {
+  items: StudentAttendanceHistoryItem[];
+  total: number;
+  truncated: boolean;
 }
