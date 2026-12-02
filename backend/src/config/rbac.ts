@@ -268,6 +268,7 @@ export const PERMISSIONS = [
   { key: "hr.overtime.read", module: "hr", description: "View employee overtime requests" },
   { key: "hr.overtime.approve", module: "hr", description: "Approve or reject employee overtime" },
   { key: "hr.payroll.read", module: "hr", description: "View salary structures, payroll runs and payslips" },
+  { key: "hr.payroll.self.read", module: "hr", description: "View only the signed-in employee’s approved payslips" },
   { key: "hr.payroll.manage", module: "hr", description: "Manage salary components, structures and payroll runs" },
   { key: "hr.payroll.verify", module: "hr", description: "Verify configured statutory payroll rules" },
   { key: "hr.payroll.approve", module: "hr", description: "Approve or reject payroll runs" },
@@ -653,6 +654,7 @@ export const ROLE_PERMISSIONS: Record<
     "campuses.update",
     "campuses.delete",
     "lms.read",
+    "hr.payroll.self.read",
   ],
 
   CHAIRMAN: [
@@ -678,6 +680,7 @@ export const ROLE_PERMISSIONS: Record<
 
     "audit.read",
     "lms.read",
+    "hr.payroll.self.read",
   ],
 
   MANAGEMENT: [
@@ -695,6 +698,7 @@ export const ROLE_PERMISSIONS: Record<
 
     "audit.read",
     "lms.read",
+    "hr.payroll.self.read",
   ],
 
   DIRECTOR: [
@@ -730,6 +734,7 @@ export const ROLE_PERMISSIONS: Record<
     "lms.read",
     "registration.withdrawal.approve",
     "registration.withdrawal.override",
+    "hr.payroll.self.read",
   ],
 
   DEAN: [
@@ -782,6 +787,7 @@ export const ROLE_PERMISSIONS: Record<
     "operations.read",
     "lms.read",
     "registration.withdrawal.approve",
+    "hr.payroll.self.read",
   ],
 
 
@@ -849,6 +855,7 @@ export const ROLE_PERMISSIONS: Record<
     "lms.read",
     "registration.withdrawal.approve",
     "registration.withdrawal.override",
+    "hr.payroll.self.read",
   ],
 
   HOD: [
@@ -919,6 +926,7 @@ export const ROLE_PERMISSIONS: Record<
     "operations.read",
     "maintenance.raise",
     "registration.withdrawal.approve",
+    "hr.payroll.self.read",
   ],
 
   FACULTY: [
@@ -968,6 +976,7 @@ export const ROLE_PERMISSIONS: Record<
     "lms.grade",
 
     "maintenance.raise",
+    "hr.payroll.self.read",
   ],
 
   ACCOUNTS: [
@@ -1014,6 +1023,7 @@ export const ROLE_PERMISSIONS: Record<
     "calendar.read",
 
     "operations.read",
+    "hr.payroll.self.read",
   ],
 
   HR: [
@@ -1053,6 +1063,7 @@ export const ROLE_PERMISSIONS: Record<
     "documents.manage",
 
     "audit.read",
+    "hr.payroll.self.read",
   ],
 
   ADMISSIONS: [
@@ -1071,6 +1082,7 @@ export const ROLE_PERMISSIONS: Record<
     "reports.read",
 
     "calendar.read",
+    "hr.payroll.self.read",
   ],
 
   EXAMINATION: [
@@ -1125,6 +1137,7 @@ export const ROLE_PERMISSIONS: Record<
 
     "audit.read",
     "lms.read",
+    "hr.payroll.self.read",
   ],
 
   LIBRARIAN: [
@@ -1147,6 +1160,7 @@ export const ROLE_PERMISSIONS: Record<
     "documents.read",
 
     "maintenance.raise",
+    "hr.payroll.self.read",
   ],
 
   PLACEMENT: [
@@ -1164,6 +1178,7 @@ export const ROLE_PERMISSIONS: Record<
     "documents.manage",
 
     "calendar.read",
+    "hr.payroll.self.read",
   ],
 
   IT: [
@@ -1181,6 +1196,7 @@ export const ROLE_PERMISSIONS: Record<
     "notifications.manage",
 
     "documents.read",
+    "hr.payroll.self.read",
   ],
 
   CMS: [

@@ -91,8 +91,8 @@ export function calculatePayroll(
     if (rule.verificationStatus !== "VERIFIED") {
       throw new Error("Applicable statutory rule " + rule.code + " must be verified before payroll generation");
     }
-    if (rule.ruleType === "TDS" && rule.contributionSide === "EMPLOYER") {
-      throw new Error("TDS rules cannot be configured as employer-only contributions");
+    if (rule.ruleType === "TDS" && rule.contributionSide !== "EMPLOYEE") {
+      throw new Error("TDS rules must be configured as employee-side deductions only");
     }
     let base = rule.calculationBase === "BASIC" ? basicAmount
       : rule.calculationBase === "GROSS" ? grossAmount : taxableGross;

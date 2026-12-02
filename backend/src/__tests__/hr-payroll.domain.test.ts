@@ -49,3 +49,11 @@ test("prevents circular percentage-of-gross earnings and deductions exceeding gr
     amount: 50000, percentage: null, isTaxable: false,
   }], []), /cannot exceed gross/);
 });
+
+
+test("TDS rules cannot create employer-side statutory contributions", () => {
+  assert.throws(
+    () => calculatePayroll(components, [{ ...pf, ruleType: "TDS", contributionSide: "BOTH" }]),
+    /TDS rules must be configured as employee-side deductions only/,
+  );
+});

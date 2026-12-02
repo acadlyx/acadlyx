@@ -18,7 +18,7 @@ import {
 const router = Router();
 router.use(authenticate, requireFeature("hr"));
 
-router.get("/me/payslips", asyncHandler(async (req, res) => {
+router.get("/me/payslips", authorize("hr.payroll.self.read"), asyncHandler(async (req, res) => {
   const pagination = parsePagination(req);
   const result = await service.listMyPayslips(requireInstitution(req), requireAuthenticatedUser(req), pagination);
   sendPage(res, result.items, result.total, pagination);

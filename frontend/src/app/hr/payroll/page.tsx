@@ -230,7 +230,7 @@ export default function HrPayrollPage() {
   }
 
   return (
-    <DashboardShell title="Payroll" subtitle="Salary structures, statutory rules and payroll statements" allowedRoles={["HR"]}>
+    <DashboardShell title="Payroll" subtitle="Salary structures, statutory rules and payroll statements" allowedRoles={["HR", "FACULTY", "INSTITUTION_ADMIN", "CHAIRMAN", "MANAGEMENT", "DIRECTOR", "DEAN", "REGISTRAR", "HOD", "ACCOUNTS", "ADMISSIONS", "EXAMINATION", "LIBRARIAN", "PLACEMENT", "IT"]}>
       <PageContainer className="space-y-5">
         <PageHeader
           title="Payroll"
