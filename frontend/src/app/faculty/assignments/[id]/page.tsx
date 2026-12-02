@@ -4,6 +4,7 @@ import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { DashboardCard } from "@/components/dashboard/DashboardCard";
 import { DashboardPageHeader } from "@/components/dashboard/DashboardPageHeader";
+import { ErrorState as SharedErrorState, LoadingState } from "@/components/ui/AcadlyxDesignSystem";
 import { StatusBadge } from "@/components/dashboard/StatusBadge";
 import { AuthRequiredError, isAuthenticated } from "@/lib/auth";
 import {
@@ -141,19 +142,24 @@ export default function FacultyAssignmentDetailPage() {
   }
 
   if (state === "loading") {
-    return (
-      <main className="flex min-h-screen items-center justify-center bg-slate-50">
-        <p className="text-sm text-slate-400">Loading…</p>
-      </main>
-    );
+    return <LoadingState label="Loading assignment details" />;
   }
 
   if (state === "error" || !assignment) {
     return (
-      <main className="flex min-h-screen flex-col items-center justify-center gap-3 bg-slate-50 px-4 text-center">
-        <p className="text-sm font-medium text-red-600">Couldn&apos;t load assignment</p>
-        <p className="text-sm text-slate-500">{errorMessage}</p>
-      </main>
+      <SharedErrorState
+        title="Couldn’t load assignment"
+        description={errorMessage}
+        action={
+          <button
+            type="button"
+            onClick={() => window.location.reload()}
+            className="acadlyx-button acadlyx-button-primary"
+          >
+            Try again
+          </button>
+        }
+      />
     );
   }
 
