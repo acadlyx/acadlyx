@@ -1863,6 +1863,15 @@ export const ROLE_NAVIGATION: NavigationItem[] = [
     group: "Institution",
     activeMatch: "nested",
   },
+  {
+    label: "Regulatory Reports",
+    href: "/regulatory-reports",
+    icon: "▤",
+    roles: ["INSTITUTION_ADMIN", "CHAIRMAN", "MANAGEMENT", "DIRECTOR", "DEAN", "REGISTRAR", "HOD"],
+    permissions: ["regulatory.read"],
+    group: "Institution",
+    activeMatch: "nested",
+  },
 ].filter((item): item is NavigationItem => Boolean(item));
 
 const NAMESPACE_OWNERS: Array<[string, string[]]> = [
@@ -2474,12 +2483,3 @@ export function workspaceHome(roles: string[]): string {
   };
   return role ? homeByRole[role] ?? "/" : "/";
 }
-  {
-    label: "Regulatory Reports",
-    href: "/regulatory-reports",
-    icon: "▤",
-    roles: ["INSTITUTION_ADMIN", "CHAIRMAN", "MANAGEMENT", "DIRECTOR", "DEAN", "REGISTRAR", "HOD"],
-    permissions: ["regulatory.read"],
-    group: "Institution",
-    activeMatch: "nested",
-  },
