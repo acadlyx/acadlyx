@@ -382,7 +382,7 @@ export default function StudentAttendancePage() {
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <h2 className="text-base font-semibold text-slate-900">Attendance views</h2>
-                    <p className="mt-1 text-xs text-slate-500">Switch between the calendar, dated records and subject performance.</p>
+                    <p className="mt-1 text-xs text-slate-500">Switch between the month calendar, weekly timetable, dated records and subject performance.</p>
                   </div>
                   <div className="flex flex-wrap gap-1 rounded-lg border border-slate-200 bg-slate-50 p-1" aria-label="Attendance view">
                     {([
