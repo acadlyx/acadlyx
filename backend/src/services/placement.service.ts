@@ -1373,9 +1373,34 @@ export async function createPlacementCompanyContact(institutionId: string, actor
   const company = await prisma.placementCompany.findFirst({ where: { id: companyId, institutionId }, select: { id: true } });
   if (!company) throw new AppError("Company not found in this institution.", 404);
   if (!input.name.trim()) throw new AppError("Contact name is required.", 400);
-  if (input.isPrimary) await prisma.placementCompanyContact.updateMany({ where: { institutionId, companyId }, data: { isPrimary: false } });
-  const contact = await prisma.placementCompanyContact.create({ data: { institutionId, companyId, name: input.name.trim(), designation: input.designation?.trim() || null, email: input.email?.trim() || null, phone: input.phone?.trim() || null, isPrimary: input.isPrimary ?? false, notes: input.notes?.trim() || null } });
-  await recordAuditLog({ institutionId, userId: actor.id, action: "placements.company_contact.created", entityType: "PlacementCompanyContact", entityId: contact.id, metadata: { companyId } });
+
+  let contact;
+  try {
+    contact = await prisma.$transaction(async (tx) => {
+      if (input.isPrimary) {
+        await tx.placementCompanyContact.updateMany({
+          where: { institutionId, companyId, isPrimary: true },
+          data: { isPrimary: false },
+        });
+      }
+      return tx.placementCompanyContact.create({
+        data: {
+          institutionId, companyId, name: input.name.trim(),
+          designation: input.designation?.trim() || null,
+          email: input.email?.trim() || null,
+          phone: input.phone?.trim() || null,
+          isPrimary: input.isPrimary ?? false,
+          notes: input.notes?.trim() || null,
+        },
+      });
+    });
+  } catch (error) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
+      throw new AppError("A primary company contact was created concurrently. Refresh the company contacts and try again.", 409);
+    }
+    throw error;
+  }
+  await recordAuditLog({ institutionId, userId: actor.id, action: "placements.company_contact.created", entityType: "PlacementCompanyContact", entityId: contact.id, metadata: { companyId, isPrimary: contact.isPrimary } });
   return contact;
 }
 
