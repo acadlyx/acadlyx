@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AuthRequiredError, authedFetch, HttpRequestError } from "@/lib/auth";
 import { DashboardShell } from "@/components/dashboard/DashboardShell";
+import { DashboardPageHeader } from "@/components/dashboard/DashboardPageHeader";
 
 type Skill = { skillId: string; proficiency: number; evidence: string | null; skill: { name: string; category: string | null } };
 type Certification = { id: string; name: string; issuer: string | null };
@@ -45,7 +46,16 @@ export default function StudentPlacementProfilePage() {
   async function addProject(form:HTMLFormElement){setBusy("project");try{const fd=new FormData(form);await authedFetch("/placements/profile/projects",{method:"POST",body:JSON.stringify({title:fd.get("title"),description:fd.get("description")||undefined,projectUrl:fd.get("projectUrl")||undefined,technologies:String(fd.get("technologies")||"").split(",").map(x=>x.trim()).filter(Boolean)})});form.reset();await load();}catch(e){reportError(e, "Unable to add project.");}finally{setBusy("");}}
   async function addResume(form:HTMLFormElement){setBusy("resume");try{const fd=new FormData(form);await authedFetch("/placements/profile/resumes",{method:"POST",body:JSON.stringify({url:fd.get("url"),fileName:fd.get("fileName")||undefined})});form.reset();await load();}catch(e){reportError(e, "Unable to add resume.");}finally{setBusy("");}}
   return <DashboardShell title="My Placement Profile" subtitle="Student-owned professional placement information; academic eligibility remains institution-controlled." allowedRoles={["STUDENT"]}>
-    <div className="mx-auto max-w-6xl space-y-6">
+    <main className="acadlyx-content-standard space-y-6">
+      <DashboardPageHeader
+        title="Placement Profile"
+        breadcrumbs={[{ label: "Student dashboard", href: "/student" }, { label: "Placement", href: "/student/placements" }, { label: "Profile" }]}
+        actions={(
+          <button type="button" onClick={() => void load()} disabled={loading} className="acadlyx-button acadlyx-button-secondary">
+            Refresh
+          </button>
+        )}
+      />
       {error&&<div role="alert" className="rounded-2xl border border-red-200 bg-red-50 p-4 text-sm font-semibold text-red-700">{error}<button type="button" onClick={()=>void load()} disabled={loading} className="ml-3 underline disabled:opacity-50">Retry</button></div>}
       {loading&&!data&&<div role="status" className="rounded-2xl border bg-white p-6 text-sm text-slate-500">Loading your placement profile…</div>}
       {!loading&&data&&data.skills.length===0&&data.certifications.length===0&&data.projects.length===0&&data.resumes.length===0&&!data.profile&&<p className="rounded-2xl border bg-white p-6 text-sm text-slate-500">Your placement profile is empty. Add your professional details below.</p>}
@@ -64,6 +74,6 @@ export default function StudentPlacementProfilePage() {
         <form onSubmit={e=>{e.preventDefault();void addProject(e.currentTarget)}} className="rounded-3xl border bg-white p-6"><h2 className="text-xl font-black">Add project</h2><div className="mt-4 space-y-3"><input name="title" required placeholder="Project title" className="w-full rounded-xl border px-4 py-3"/><input name="technologies" placeholder="Technologies, comma separated" className="w-full rounded-xl border px-4 py-3"/><input name="projectUrl" type="url" placeholder="Project URL" className="w-full rounded-xl border px-4 py-3"/><textarea name="description" placeholder="Project description" className="min-h-24 w-full rounded-xl border px-4 py-3"/></div><button disabled={busy==="project"} className="mt-3 rounded-xl bg-slate-950 px-4 py-2 text-sm font-black text-white">Add project</button><div className="mt-4 space-y-2">{data?.projects.map(x=><div key={x.id} className="rounded-xl border p-3 text-sm"><b>{x.title}</b>{x.description&&<p className="mt-1 text-slate-500">{x.description}</p>}</div>)}</div></form>
       </section>
       <form onSubmit={e=>{e.preventDefault();void addResume(e.currentTarget)}} className="rounded-3xl border bg-white p-6"><h2 className="text-xl font-black">Resume</h2><div className="mt-4 grid gap-3 md:grid-cols-2"><input name="url" type="url" required placeholder="Secure resume URL" className="rounded-xl border px-4 py-3"/><input name="fileName" placeholder="File name" className="rounded-xl border px-4 py-3"/></div><button disabled={busy==="resume"} className="mt-3 rounded-xl bg-slate-950 px-4 py-2 text-sm font-black text-white">Set current resume</button><div className="mt-4 space-y-2">{data?.resumes.map(x=><a key={x.id} href={x.url} target="_blank" rel="noreferrer" className="block rounded-xl border p-3 text-sm font-bold">{x.fileName||"Resume"} {x.isCurrent?"· CURRENT":""}</a>)}</div></form>
-    </div>
+    </main>
   </DashboardShell>;
 }
