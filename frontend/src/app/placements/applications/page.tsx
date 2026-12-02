@@ -21,9 +21,7 @@ const NEXT: Record<string, string[]> = {
   SHORTLISTED: ["TEST", "INTERVIEW", "REJECTED", "WITHDRAWN"],
   TEST: ["INTERVIEW", "SELECTED", "REJECTED", "WITHDRAWN"],
   INTERVIEW: ["SELECTED", "REJECTED", "WITHDRAWN"],
-  SELECTED: ["OFFERED", "REJECTED"],
-  OFFERED: ["ACCEPTED", "REJECTED"],
-  ACCEPTED: ["JOINED", "WITHDRAWN"],
+  SELECTED: ["REJECTED"],
 };
 
 export default function PlacementApplicationsPage() {
@@ -108,6 +106,7 @@ export default function PlacementApplicationsPage() {
             return <article key={a.id} className="rounded-2xl border bg-white p-5">
               <div className="flex flex-wrap items-start justify-between gap-3"><div><h2 className="font-black text-slate-950">{a.student.firstName} {a.student.lastName}</h2><p className="mt-1 text-sm text-slate-600">{company} · {a.placementOpening?.role || a.opportunity.title}</p><p className="mt-1 text-xs text-slate-500">{a.student.profile?.admissionNumber ? "Admission no. " + a.student.profile.admissionNumber + " · " : ""}{a.student.email || ""}{a.appliedAt ? " · Applied " + new Date(a.appliedAt).toLocaleDateString("en-IN") : ""}</p></div><span className="h-fit rounded-full bg-slate-100 px-3 py-1 text-xs font-black">{a.status.replaceAll("_", " ")}</span></div>
               {next.length > 0 && <div className="mt-4 flex flex-wrap gap-2">{next.map(status => <button key={status} type="button" disabled={busy !== null} onClick={() => void transition(a, status)} className={status === "REJECTED" || status === "WITHDRAWN" ? "rounded-xl border border-red-200 px-3 py-2 text-xs font-bold text-red-700 disabled:opacity-50" : "rounded-xl border border-emerald-200 px-3 py-2 text-xs font-bold text-emerald-800 disabled:opacity-50"}>{busy === a.id ? "Updating…" : status.replaceAll("_", " ")}</button>)}</div>}
+              {["SELECTED", "OFFERED", "ACCEPTED", "JOINING_PENDING", "JOINED"].includes(a.status) && <button type="button" onClick={() => router.push("/placements/offers")} className="mt-4 rounded-xl border border-emerald-200 px-3 py-2 text-xs font-bold text-emerald-800">Manage offer and joining</button>}
             </article>;
           })}
           {!visible.length && <div className="rounded-2xl border border-dashed bg-white p-10 text-center text-sm text-slate-600">No applications match the current filters.</div>}
