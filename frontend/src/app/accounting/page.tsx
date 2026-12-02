@@ -151,7 +151,7 @@ export default function AccountingPage() {
         {success?<div role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700">{success}</div>:null}
 
         <nav className="flex flex-wrap gap-2 border-b border-slate-200 pb-3" aria-label="Accounting workspaces">
-          {([["journals","Journal entries"],["accounts","Chart of accounts"],["trial","Trial balance"]] as Array<[Tab,string]>).map(([value,label])=>
+          {([["journals","Journal entries"],["accounts","Chart of accounts"],["trial","Trial balance"],["statements","Financial statements"]] as Array<[Tab,string]>).map(([value,label])=>
             <button key={value} type="button" onClick={()=>setTab(value)} className={tab===value?"rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white":"rounded-lg px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100"}>{label}</button>
           )}
         </nav>
