@@ -2007,6 +2007,7 @@ export async function applyToDrive(institutionId: string, actor: AuthenticatedUs
       }
 
       let opportunityId = drive.opportunityId;
+      let newlyCreatedOpportunityId: string | null = null;
       if (!opportunityId) {
         const legacy = await tx.opportunity.findFirst({
           where: { institutionId, title: "Drive:" + drive.id },
@@ -2026,6 +2027,7 @@ export async function applyToDrive(institutionId: string, actor: AuthenticatedUs
             select: { id: true },
           });
           opportunityId = opportunity.id;
+          newlyCreatedOpportunityId = opportunity.id;
         }
         const attached = await tx.placementDrive.updateMany({
           where: { id: drive.id, institutionId, opportunityId: null },
@@ -2038,6 +2040,11 @@ export async function applyToDrive(institutionId: string, actor: AuthenticatedUs
           });
           if (!winner?.opportunityId) {
             throw new AppError("The placement drive opportunity link changed concurrently. Refresh and retry.", 409);
+          }
+          if (newlyCreatedOpportunityId) {
+            await tx.opportunity.deleteMany({
+              where: { id: newlyCreatedOpportunityId, institutionId },
+            });
           }
           opportunityId = winner.opportunityId;
         }
