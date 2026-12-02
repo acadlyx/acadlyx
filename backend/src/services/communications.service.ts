@@ -1,4 +1,4 @@
-import { createHash, timingSafeEqual } from "crypto";
+import { createHash } from "crypto";
 import { Prisma } from "@prisma/client";
 import { env } from "../config/env";
 import { prisma } from "../lib/prisma";
@@ -7,6 +7,7 @@ import { AuthenticatedUser } from "../types/auth";
 import { PaginationParams } from "../utils/pagination";
 import { recordAuditLog } from "./audit.service";
 import { sendEmail } from "./email.service";
+import { verifyResendWebhookSignature, verifyTwilioWebhookSignature } from "./communications.webhook";
 
 type Meta = { ipAddress?: string; userAgent?: string };
 type Channel = "EMAIL" | "SMS" | "WHATSAPP";
@@ -29,12 +30,6 @@ function htmlEscape(value: string) {
 }
 function hashContent(subject: string | undefined, body: string) {
   return createHash("sha256").update((subject ?? "") + "\n" + body).digest("hex");
-}
-function tokenMatches(token: string | undefined) {
-  if (!env.communicationWebhookToken || !token) return false;
-  const expected = Buffer.from(env.communicationWebhookToken);
-  const received = Buffer.from(token);
-  return expected.length === received.length && timingSafeEqual(expected, received);
 }
 async function appendDeliveryEvent(
   tx: Prisma.TransactionClient,
@@ -65,7 +60,7 @@ async function sendTwilio(channel: Channel, recipient: string, body: string) {
   const form = new URLSearchParams({ To: toAddress, From: fromAddress, Body: body });
   if (env.communicationWebhookBaseUrl && env.communicationWebhookToken) {
     const callback = env.communicationWebhookBaseUrl.replace(/\/+$/, "")
-      + "/communications/webhooks/twilio?token=" + encodeURIComponent(env.communicationWebhookToken);
+      + "/communications/webhooks/twilio";
     form.set("StatusCallback", callback);
   }
   const authorization = Buffer.from(env.twilioAccountSid + ":" + env.twilioAuthToken).toString("base64");
@@ -222,7 +217,7 @@ export async function sendCommunication(
       const sent = await sendTwilio(input.channel, recipient, input.body);
       response = { provider: sent.provider, id: sent.id };
     }
-    await prisma.$transaction(async (tx) => {
+    const applied = await prisma.$transaction(async (tx) => {
       const changed = await tx.communicationDelivery.updateMany({
         where: { id: delivery.id, institutionId, status: "QUEUED" },
         data: { provider: response.provider, providerMessageId: response.id, status: "SENT", sentAt: new Date() },
@@ -261,9 +256,28 @@ export async function sendCommunication(
 }
 
 export async function processProviderWebhook(
-  provider: string, token: string | undefined, payload: Record<string, unknown>,
+  provider: string,
+  input: { headers: Record<string, string | undefined>; callbackUrl: string; rawBody: string; payload: Record<string, unknown> },
 ) {
-  if (!tokenMatches(token)) throw new AppError("Invalid communication webhook credential", 401);
+  const headers = input.headers;
+  const verified = provider === "resend"
+    ? verifyResendWebhookSignature({
+        secret: env.resendWebhookSecret ?? "",
+        id: headers["svix-id"] ?? "",
+        timestamp: headers["svix-timestamp"] ?? "",
+        signature: headers["svix-signature"] ?? "",
+        rawBody: input.rawBody,
+      })
+    : provider === "twilio"
+      ? verifyTwilioWebhookSignature({
+          authToken: env.twilioAuthToken ?? "",
+          url: input.callbackUrl,
+          params: input.payload,
+          signature: headers["x-twilio-signature"] ?? "",
+        })
+      : false;
+  if (!verified) throw new AppError("Invalid provider webhook signature", 401);
+  const payload = input.payload;
   let providerMessageId: string | undefined;
   let eventType: string | undefined;
   let providerEventId: string | undefined;
@@ -302,15 +316,8 @@ export async function processProviderWebhook(
   }
   try {
     await prisma.$transaction(async (tx) => {
-      await tx.communicationDeliveryEvent.create({
-        data: {
-          institutionId: delivery.institutionId, deliveryId: delivery.id,
-          fromStatus: delivery.status, toStatus: nextStatus, providerEventId,
-          note: errorSummary ?? "Provider delivery status callback",
-        },
-      });
-      await tx.communicationDelivery.updateMany({
-        where: { id: delivery.id, institutionId: delivery.institutionId, status: { in: ["QUEUED", "SENT"] } },
+      const changed = await tx.communicationDelivery.updateMany({
+        where: { id: delivery.id, institutionId: delivery.institutionId, status: delivery.status },
         data: {
           status: nextStatus,
           deliveredAt: nextStatus === "DELIVERED" ? new Date() : undefined,
@@ -318,6 +325,15 @@ export async function processProviderWebhook(
           errorSummary: nextStatus === "FAILED" || nextStatus === "BOUNCED" ? errorSummary ?? null : undefined,
         },
       });
+      if (changed.count !== 1) return false;
+      await tx.communicationDeliveryEvent.create({
+        data: {
+          institutionId: delivery.institutionId, deliveryId: delivery.id,
+          fromStatus: delivery.status, toStatus: nextStatus, providerEventId,
+          note: errorSummary ?? "Provider delivery status callback",
+        },
+      });
+      return true;
     });
   } catch (error) {
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
@@ -325,5 +341,6 @@ export async function processProviderWebhook(
     }
     throw error;
   }
+  if (!applied) return { accepted: true, ignored: true, reason: "Delivery state was already changed by another callback" };
   return { accepted: true, ignored: false };
 }
