@@ -122,7 +122,7 @@ export async function listExpenseClaims(
     prisma.employeeExpenseClaim.findMany({
       where,
       include: {
-        employeeProfile: { select: { id: true, employeeCode: true, designation: true, user: { select: { firstName: true, lastName: true } }, department: { select: { name: true } } },
+        employeeProfile: { select: { id: true, employeeCode: true, designation: true, user: { select: { firstName: true, lastName: true } }, department: { select: { name: true } } } },
         events: { orderBy: { createdAt: "desc" }, take: 1 },
       },
       orderBy: [{ submittedAt: "desc" }, { incurredOn: "desc" }],
@@ -258,7 +258,7 @@ export async function listAdvanceRequests(
     prisma.employeeAdvanceRequest.findMany({
       where,
       include: {
-        employeeProfile: { select: { id: true, employeeCode: true, designation: true, user: { select: { firstName: true, lastName: true } }, department: { select: { name: true } } },
+        employeeProfile: { select: { id: true, employeeCode: true, designation: true, user: { select: { firstName: true, lastName: true } }, department: { select: { name: true } } } },
         repayments: { orderBy: { repaymentDate: "desc" }, take: 5 },
       },
       orderBy: { requestedAt: "desc" }, skip: pagination.skip, take: pagination.take,
