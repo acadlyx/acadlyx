@@ -49,6 +49,8 @@ export default function TakeAttendancePage() {
     setState("loading");
     setErrorMessage("");
     setSaveMessage("");
+    setShowSuspensionForm(false);
+    setSuspensionReason("");
     setSaveState("idle");
 
     try {
