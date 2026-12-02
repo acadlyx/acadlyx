@@ -40,6 +40,9 @@ This is a source inventory, not proof of a successful live deployment or full en
 | Drive/department scope | Department/campus scoping is applied in the database query for drive lists, company lists and dashboard metrics rather than filtering only after pagination. | Implemented but not fully verified |
 | Compensation | Opening and offer compensation components are checked against total CTC; currency inputs are validated as three-letter alphabetic codes. | Implemented but not fully verified |
 | Company contacts | Primary-contact replacement is transactional; migration reconciles legacy duplicate primary markers and adds a partial unique index per company. | Implemented but not fully verified |
+| Placement seasons | Added tenant-owned season, academic-year association, batch cohort, TPO, registration/application dates, coordinator assignments, lifecycle transitions and immutable JSON policy revisions. | Implemented but not fully verified |
+| Season-aware drives and eligibility | Drives can be linked to open seasons, inherit the season batch cohort, and are checked against the effective season policy revision. | Implemented but not fully verified |
+| Season dashboard and reporting | Added Placement Seasons workspace, navigation, TPO filter, season-scoped applications/drives/interviews/tests and reports with season cohort denominator. Exports are still dataset-wide. | Implemented but not fully verified |
 | Resume storage | Student resumes use the existing private file-storage provider and are linked to a tenant-owned file asset, rather than accepting an arbitrary URL. PDF/DOCX only. | Implemented but not fully verified |
 | Resume history | Resume versions are retained; the migration normalises multiple current flags without deleting records, adds a private file-asset relation, and enforces one current resume per student. | Implemented but not fully verified |
 | UI workflow | Legacy placement dashboard actions that used invalid application statuses or bypassed the offer flow were removed or replaced with canonical transitions/links. | Implemented but not fully verified |
@@ -59,10 +62,10 @@ Status meanings:
 
 | Requirement | Status | Remaining work |
 |---|---|---|
-| Placement seasons with academic year/batch association, deadlines, TPO assignment and historical archive/close | Not implemented | Add season entity and service/API/UI, then season scoping across drives, eligibility, applications, dashboard and reports. |
-| Institution/campus/department/programme/academic year/semester/section/student ownership | Partially implemented | Existing enrollment and tenant scoping are reused; finish end-to-end cross-entity consistency and campus/department tests for every route. |
-| Configurable season policy and policy history | Not implemented | Add season-scoped policy records, revisions, effective dates and immutable decision references. |
-| TPO/department coordinator assignments | Partially implemented | Existing role/scope checks exist; no complete placement-season assignment workflow. |
+| Placement seasons with academic year/batch association, deadlines, TPO assignment and historical archive/close | Implemented but not fully verified | API, migration, lifecycle service, coordinator/policy endpoints and TPO workspace exist. Still needs TypeScript/Prisma validation, database tests, coordinator removal/reassignment and end-to-end lifecycle verification. |
+| Institution/campus/department/programme/academic year/semester/section/student ownership | Partially implemented | Existing enrollment and tenant scoping are reused; season batches are institution-validated and coordinator scope uses ACADLYX department/campus assignments. Finish cross-entity composite FK enforcement and adversarial tests on every route. |
+| Configurable season policy and policy history | Implemented but not fully verified | Immutable, versioned JSON snapshots with effective dates and change reasons are used by eligibility and notification audience resolution. Eligibility decision snapshots, policy version pinning per submitted application and rule-group AND/OR DSL remain missing. |
+| TPO/department coordinator assignments | Implemented but not fully verified | Season coordinator assignment endpoints and TPO/coordinator UI exist with assigned-department/campus validation. Removal/reassignment history and coordinator-specific report screens remain. |
 | Student placement participation, undertaking and consent | Not implemented | Add consent/undertaking capture, policy version and timestamp, withdrawal and audit trail. |
 
 ### Student profile and eligibility
@@ -126,8 +129,8 @@ Status meanings:
 | Requirement | Status | Remaining work |
 |---|---|---|
 | Verified placement rates and package statistics | Implemented but not fully verified | Source and tests updated; run database integration tests and reconcile against independent SQL fixtures. |
-| Season/academic year/campus/department/programme/batch filters | Not implemented | Add consistent filter contract shared by dashboard, reports and exports. |
-| Denominator definition | Partially implemented | Active enrollment is explicitly labelled; add configured graduating/eligible cohort and selectable definitions. |
+| Season/academic year/campus/department/programme/batch filters | Partially implemented | Season filters now scope drive, application, interview, assessment and report-summary data; reports use season batch cohort. Academic-year/campus/department/programme/batch filters and season-aware detailed exports remain. |
+| Denominator definition | Partially implemented | Institution-wide rate uses active enrolments; season rate uses active enrolments in configured season batches. Add configurable graduating/eligible cohort denominators and explicit denominator selection. |
 | Company/department/batch reports and historical comparisons | Partially implemented | Basic datasets and export endpoints exist; add defined grouped reports and season comparisons. |
 | PDF/Excel/CSV exports | Partially implemented | Existing generic export actions are present; verify all placement datasets, applied filters, scoped authorization and file formats. |
 | Backend authorization and tenant isolation | Partially implemented | Router authorization and service scopes exist; complete adversarial tests on every read/write route, especially company, drive, interview, test, offer and documents. |
