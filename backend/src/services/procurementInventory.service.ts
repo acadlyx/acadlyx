@@ -1,4 +1,3 @@
-import { randomUUID } from "crypto";
 import { Prisma } from "@prisma/client";
 import { prisma } from "../lib/prisma";
 import { AppError } from "../middleware/errorHandler";
@@ -24,11 +23,6 @@ async function operationEvent(tx:Prisma.TransactionClient,input:{
   action:input.action,fromStatus:input.fromStatus??null,toStatus:input.toStatus??null,
   actorId:input.actorId??null,note:input.note??null,
  }});
-}
-async function assertActiveUser(institutionId:string,userId:string) {
- const user=await prisma.user.findFirst({where:{id:userId,institutionId,isActive:true,deletedAt:null},select:{id:true}});
- if(!user)throw new AppError("User is not active in this institution",422);
- return user.id;
 }
 async function assertExpenseAccount(institutionId:string,accountId:string) {
  const row=await prisma.accountingAccount.findFirst({where:{id:accountId,institutionId,isActive:true,accountType:"EXPENSE"},select:{id:true}});
@@ -242,7 +236,7 @@ export async function receiveGoods(institutionId:string,actor:AuthenticatedUser,
    const updated=await tx.purchaseOrderLine.updateMany({where:{id:line.id,institutionId,purchaseOrderId:po.id,quantityReceived:line.quantityReceived},data:{quantityReceived:line.quantityReceived.plus(qty)}});
    if(updated.count!==1)throw new AppError("Purchase order line changed concurrently",409);
    receiptLines.push({institutionId,purchaseOrderLineId:line.id,itemId:line.itemId,storeId:input.storeId,quantityReceived:qty,unitCost:line.unitCost});
-   const stock=await tx.inventoryStock.upsert({
+   await tx.inventoryStock.upsert({
     where:{institutionId_itemId_storeId:{institutionId,itemId:line.itemId,storeId:input.storeId}},
     create:{institutionId,itemId:line.itemId,storeId:input.storeId,quantityOnHand:qty},
     update:{quantityOnHand:{increment:qty}},
