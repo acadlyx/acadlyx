@@ -1,8 +1,6 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { useEffect, useState } from "react";
-import { flushSync } from "react-dom";
 import { usePathname } from "next/navigation";
 import { DashboardShell } from "./DashboardShell";
 
@@ -50,65 +48,16 @@ function pageTitle(pathname: string) {
     .replace(/\b\w/g, (m) => m.toUpperCase());
 }
 
+/**
+ * Keep this frame outside the route authorization boundary. The boundary may
+ * temporarily withhold a destination page while its access check runs, but
+ * this component and DashboardShell must remain mounted across route changes
+ * so the sidebar, header, and active navigation never disappear.
+ */
 export function PersistentDashboardRoute({ children }: { children: ReactNode }) {
   const pathname = usePathname();
-  const [leavingDashboard, setLeavingDashboard] = useState(false);
-
-  useEffect(() => {
-    // Once the destination route commits, normal route ownership takes over.
-    setLeavingDashboard(false);
-  }, [pathname]);
-
-  useEffect(() => {
-    const hideDashboardForDestination = (destinationPath: string) => {
-      if (!isOutsideDashboard(destinationPath)) return;
-
-      // Remove the actual workspace shell before Next.js starts streaming the
-      // public destination. No dashboard placeholder or cover layer is shown.
-      flushSync(() => setLeavingDashboard(true));
-    };
-
-    const handleClick = (event: MouseEvent) => {
-      if (
-        event.defaultPrevented ||
-        event.button !== 0 ||
-        event.metaKey ||
-        event.ctrlKey ||
-        event.shiftKey ||
-        event.altKey
-      ) return;
-
-      const target = event.target;
-      if (!(target instanceof Element)) return;
-      const anchor = target.closest<HTMLAnchorElement>("a[href]");
-      if (!anchor || anchor.hasAttribute("download")) return;
-      if (anchor.target && anchor.target !== "_self") return;
-
-      let destination: URL;
-      try {
-        destination = new URL(anchor.href, window.location.href);
-      } catch {
-        return;
-      }
-
-      if (destination.origin !== window.location.origin) return;
-      hideDashboardForDestination(destination.pathname);
-    };
-
-    const handlePopState = () => {
-      hideDashboardForDestination(window.location.pathname);
-    };
-
-    document.addEventListener("click", handleClick, true);
-    window.addEventListener("popstate", handlePopState);
-    return () => {
-      document.removeEventListener("click", handleClick, true);
-      window.removeEventListener("popstate", handlePopState);
-    };
-  }, []);
 
   if (isOutsideDashboard(pathname)) return <>{children}</>;
-  if (leavingDashboard) return null;
 
   return (
     <DashboardShell
