@@ -186,7 +186,7 @@ export default function StudentAssignmentDetailPage() {
       subtitle="View assignment details and submit your work"
       allowedRoles={["STUDENT"]}
     >
-      <main className="acadlyx-content-standard space-y-5">
+      <div className="acadlyx-content-standard space-y-5">
         <DashboardPageHeader
           title={assignment ? `${assignment.courseOffering.course.code} — ${assignment.title}` : "Assignment"}
           breadcrumbs={[
@@ -414,7 +414,7 @@ export default function StudentAssignmentDetailPage() {
           </DashboardCard>
         </div>
       )}
-      </main>
+      </div>
     </DashboardShell>
   );
 }
