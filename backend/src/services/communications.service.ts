@@ -273,7 +273,7 @@ export async function processProviderWebhook(
     eventType = typeof payload.type === "string" ? payload.type : undefined;
     providerEventId = typeof payload.id === "string" ? payload.id : undefined;
     errorSummary = typeof data.bounce === "object" && data.bounce !== null
-      ? JSON.stringify(data.bounce).slice(0, 500) : undefined;
+      ? (JSON.stringify(data.bounce) ?? "").slice(0, 500) : undefined;
   } else if (provider === "twilio") {
     providerMessageId = typeof payload.MessageSid === "string" ? payload.MessageSid : undefined;
     eventType = typeof payload.MessageStatus === "string" ? payload.MessageStatus : undefined;
