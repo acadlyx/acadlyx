@@ -85,7 +85,7 @@ export default function StudentDashboardPage() {
 }
 
 function StudentDashboardContent({ data, workflow }: { data: StudentDashboardData; workflow: (MyEnrollmentWorkflow & { registrations: MyRegistrationSummary }) | null }) {
-  const { student, program, section, todaysClasses, assignments, announcements, upcomingEvents, academicHealth, academicRisk, recommendations, attendancePercentage } = data;
+  const { student, todaysClasses, assignments, announcements, upcomingEvents, academicHealth, academicRisk, recommendations, attendancePercentage } = data;
 
   return <div className="acadlyx-content-dashboard space-y-6">
     <DashboardPageHeader
