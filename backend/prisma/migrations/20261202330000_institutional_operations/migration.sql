@@ -75,7 +75,8 @@ CREATE UNIQUE INDEX "inventory_items_institution_natural_key" ON "inventory_item
 CREATE UNIQUE INDEX "inventory_stocks_institution_natural_key" ON "inventory_stocks"("institutionId","itemId","storeId");
 CREATE UNIQUE INDEX "scholarship_schemes_institution_natural_key" ON "scholarship_schemes"("institutionId","code");
 CREATE UNIQUE INDEX "scholarship_applications_institution_natural_key" ON "scholarship_applications"("institutionId","applicationNumber");
-CREATE UNIQUE INDEX "scholarship_awards_institution_natural_key" ON "scholarship_awards"("institutionId","applicationId","feeConcessionId");
+CREATE UNIQUE INDEX "scholarship_awards_application_key" ON "scholarship_awards"("institutionId","applicationId");
+CREATE UNIQUE INDEX "scholarship_awards_fee_concession_key" ON "scholarship_awards"("institutionId","feeConcessionId");
 CREATE UNIQUE INDEX "hostel_buildings_institution_natural_key" ON "hostel_buildings"("institutionId","code");
 CREATE UNIQUE INDEX "hostel_rooms_institution_natural_key" ON "hostel_rooms"("institutionId","buildingId","roomNumber");
 CREATE UNIQUE INDEX "transport_vehicles_institution_natural_key" ON "transport_vehicles"("institutionId","registrationNumber");
