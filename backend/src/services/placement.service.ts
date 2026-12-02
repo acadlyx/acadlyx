@@ -1498,9 +1498,17 @@ export async function checkDriveEligibility(institutionId: string, actor: Authen
 
   if (!enrollment) {
     evaluate("active_enrollment", false, "No active academic enrollment found.");
+    const sourceVersion = createHash("sha256").update(JSON.stringify({
+      enrollment: null, academicUpdatedAt: academic?.updatedAt?.toISOString() ?? null,
+    })).digest("hex");
+    await persistPlacementEligibilityDecision({
+      institutionId, driveId: drive.id, studentId: target, policyVersion, sourceVersion,
+      eligible: false, overrideApplied: false, criteriaEvaluated, reasons,
+      evaluatedAt,
+    });
     return {
       eligible: false, reasons, studentId: target, evaluatedAt: evaluatedAt.toISOString(),
-      seasonId: drive.seasonId, policyVersion, criteriaEvaluated,
+      seasonId: drive.seasonId, policyVersion, sourceVersion, criteriaEvaluated,
       passedConditions: [], failedConditions: criteriaEvaluated.filter((item) => !item.passed),
       overrideApplied: false,
     };
@@ -1572,12 +1580,14 @@ export async function checkDriveEligibility(institutionId: string, actor: Authen
   }
 
   const requiredSkillIds = [...new Set([...list(drive.requiredSkills), ...list(seasonPolicy.requiredSkillIds)])];
+  let ownedSkillIds: string[] = [];
   if (requiredSkillIds.length) {
     const skillRows = await prisma.studentSkill.findMany({
       where: { institutionId, studentId: target, skillId: { in: requiredSkillIds } },
       select: { skillId: true },
     });
-    const owned = new Set(skillRows.map((row) => row.skillId));
+    ownedSkillIds = skillRows.map((row) => row.skillId).sort();
+    const owned = new Set(ownedSkillIds);
     const missingSkills = requiredSkillIds.filter((skillId) => !owned.has(skillId));
     evaluate("required_skills", missingSkills.length === 0, "Required placement skills are missing from the student profile.");
   }
@@ -1599,19 +1609,61 @@ export async function checkDriveEligibility(institutionId: string, actor: Authen
     evaluate("placement_undertaking", false, "This season requires an undertaking, but an authenticated undertaking record has not yet been configured.");
   }
 
+  const failedConditions = criteriaEvaluated.filter((item) => !item.passed);
+  const blockingFailures = failedConditions.filter((item) => NON_OVERRIDEABLE_ELIGIBILITY_KEYS.has(item.key));
+  const override = failedConditions.length && !blockingFailures.length
+    ? await prisma.placementEligibilityOverride.findFirst({
+        where: { institutionId, driveId: drive.id, studentId: target, policyVersion, revokedAt: null },
+        select: { id: true },
+      })
+    : null;
+  const overrideApplied = Boolean(override && blockingFailures.length === 0 && failedConditions.length > 0);
+  if (overrideApplied) {
+    criteriaEvaluated.push({
+      key: "manual_override",
+      passed: true,
+      explanation: "An authorised institutional exception is active for this student and drive.",
+    });
+  }
+  const eligible = reasons.length === 0 || overrideApplied;
+  const sourceVersion = createHash("sha256").update(JSON.stringify({
+    enrollment: {
+      programId: enrollment.programId,
+      batchId: enrollment.batchId,
+      semesterId: enrollment.semesterId,
+      departmentId: enrollment.program.departmentId,
+      campusId: enrollment.program.department.campusId,
+    },
+    academic: {
+      cgpa: academic?.cgpa ?? null,
+      backlogCount: academic?.backlogCount ?? null,
+      academicStatus: academic?.academicStatus ?? null,
+      graduationEligible: academic?.graduationEligible ?? null,
+      sourceUpdatedAt: academic?.sourceUpdatedAt?.toISOString() ?? null,
+      updatedAt: academic?.updatedAt?.toISOString() ?? null,
+    },
+    skillIds: ownedSkillIds,
+    driveUpdatedAt: drive.updatedAt.toISOString(),
+  })).digest("hex");
+  const effectiveReasons = overrideApplied ? [] : reasons;
+  await persistPlacementEligibilityDecision({
+    institutionId, driveId: drive.id, studentId: target, policyVersion, sourceVersion,
+    eligible, overrideApplied, criteriaEvaluated, reasons: effectiveReasons, evaluatedAt,
+  });
   return {
-    eligible: reasons.length === 0,
-    reasons,
+    eligible,
+    reasons: effectiveReasons,
     studentId: target,
     seasonId: drive.seasonId,
     evaluatedAt: evaluatedAt.toISOString(),
     policyVersion,
+    sourceVersion,
+    decisionRecorded: true,
     criteriaEvaluated,
     passedConditions: criteriaEvaluated.filter((item) => item.passed),
-    failedConditions: criteriaEvaluated.filter((item) => !item.passed),
-    // A season policy can restrict eligibility, but it cannot globally bypass
-    // academic checks or apply a manual student exception.
-    overrideApplied: false,
+    failedConditions,
+    overrideApplied,
+    overrideId: override?.id ?? null,
   };
 }
 
