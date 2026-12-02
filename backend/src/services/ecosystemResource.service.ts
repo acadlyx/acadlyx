@@ -131,15 +131,15 @@ function sanitize(input:Record<string,unknown>,allowed:string[],required:string[
 }
 async function verifyTenantReferences(institutionId:string,data:Record<string,unknown>) {
  const referenceMap:Record<string,string>={
-  vendorId:"vendor",bankAccountId:"bankAccount",ledgerAccountId:"accountingAccount",costCenterId:"costCenter",departmentId:"department",studentId:"studentProfile",
+  vendorId:"vendor",bankAccountId:"bankAccount",ledgerAccountId:"accountingAccount",costCenterId:"costCenter",departmentId:"department",studentId:"studentProfile",programId:"program",academicYearId:"academicYear",semesterId:"semester",courseOfferingId:"courseOffering",
   campusId:"campus",accountId:"accountingAccount",purchaseOrderId:"purchaseOrder",requisitionId:"purchaseRequisition",rfqId:"requestForQuotation",
   committeeId:"purchaseCommittee",fromStoreId:"inventoryStore",toStoreId:"inventoryStore",storeId:"inventoryStore",itemId:"inventoryItem",
-  transferId:"inventoryTransfer",stocktakeId:"inventoryStocktake",scholarshipAwardId:"scholarshipAward",assetId:"facilityAsset",
-  roomId:"hostelRoom",buildingId:"hostelBuilding",planId:"messPlan",subscriptionId:"messSubscription",vehicleId:"transportVehicle",
+  transferId:"inventoryTransfer",stocktakeId:"inventoryStocktake",scholarshipAwardId:"scholarshipAward",assetId:"facilityAsset",reconciliationId:"bankReconciliation",statementLineId:"bankStatementLine",journalLineId:"accountingJournalLine",purchaseInvoiceId:"purchaseInvoice",vendorInvoiceId:"vendorInvoice",
+  roomId:"hostelRoom",buildingId:"hostelBuilding",preferredBuildingId:"hostelBuilding",allocatedRoomId:"hostelRoom",hostelAllocationId:"hostelAllocation",planId:"messPlan",subscriptionId:"messSubscription",vehicleId:"transportVehicle",
   routeId:"transportRoute",driverId:"transportStaff",conductorId:"transportStaff",visitorPassId:"visitorPass",spaceId:"facilitySpace",
   workOrderId:"facilityWorkOrder",connectionId:"integrationConnection",endpointId:"apiWebhookEndpoint",workflowId:"workflowDefinition",
-  executionId:"workflowExecution",stepId:"workflowStepDefinition",fileAssetId:"fileAsset",parentUserId:"user",facultyId:"user",
-  mentorId:"user",assignedToId:"user",assignedCounsellorId:"user",assignedMentorId:"user",assignedWardenId:"user",requestedById:"user",
+  executionId:"workflowExecution",stepId:"workflowStepDefinition",fileAssetId:"fileAsset",parentUserId:"user",facultyId:"user",meetingId:"parentTeacherMeeting",
+  mentorId:"user",assignedToId:"user",assignedCounsellorId:"user",assignedMentorId:"user",assignedWardenId:"user",requestedById:"user",reviewedById:"user",verifiedById:"user",approvedById:"user",createdById:"user",recordedById:"user",
   userId:"user",personId:"user",assignedResponderId:"user",reviewId:"securityAccessReview",jobId:"dataMigrationJob"
  };
  for(const [field,delegateName] of Object.entries(referenceMap)) {
