@@ -181,6 +181,28 @@ test(
       const submittedApplication = await applyToDrive(institution.id, candidateActor, applicationDrive.id);
       assert.equal(submittedApplication.placementResumeId, resume.id,
         "the application must snapshot the resume version current at submit time");
+
+      const legacyDrive = await prisma.placementDrive.create({
+        data: { institutionId: institution.id, companyId: company.id, title: "Legacy drive without opportunity", status: "APPLICATION_OPEN" },
+        select: { id: true },
+      });
+      const legacyApplication = await applyToDrive(institution.id, candidateActor, legacyDrive.id);
+      assert.ok(legacyApplication.id);
+      const repairedLegacyDrive = await prisma.placementDrive.findFirst({
+        where: { id: legacyDrive.id, institutionId: institution.id },
+        select: { opportunityId: true },
+      });
+      assert.ok(repairedLegacyDrive?.opportunityId, "legacy drive must retain its canonical synthetic opportunity link");
+      assert.equal(await prisma.opportunity.count({
+        where: { institutionId: institution.id, title: "Drive:" + legacyDrive.id },
+      }), 1, "a legacy drive must not accumulate duplicate synthetic opportunities");
+      await assert.rejects(
+        applyToDrive(institution.id, candidateActor, legacyDrive.id),
+        /already applied/i,
+      );
+      assert.equal(await prisma.opportunity.count({
+        where: { institutionId: institution.id, title: "Drive:" + legacyDrive.id },
+      }), 1, "repeated submissions must not create another legacy opportunity");
       const [listedApplication, submissionTimeline] = await Promise.all([
         listApplications(institution.id, candidateActor),
         listPlacementApplicationTimeline(institution.id, candidateActor, submittedApplication.id),
