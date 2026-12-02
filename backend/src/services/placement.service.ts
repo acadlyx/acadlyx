@@ -1862,6 +1862,11 @@ export async function createPlacementOffer(institutionId: string, actor: Authent
     if (moved.count !== 1) {
       throw new AppError("The application changed while the offer was being issued. Refresh and try again.", 409);
     }
+    await recordPlacementApplicationEvent(tx, {
+      institutionId, applicationId: application.id, actorId: actor.id,
+      eventType: "STATUS_CHANGED", fromStatus: "SELECTED", toStatus: "OFFERED",
+      message: "A placement offer was released to the selected candidate.",
+    });
     const created = await tx.placementOffer.create({
       data: {
         institutionId,
@@ -2023,21 +2028,31 @@ export async function transitionPlacementOffer(institutionId: string, actor: Aut
     });
     if (changed.count !== 1) throw new AppError("The offer was updated by another user. Refresh and try again.", 409);
 
-    // Keep the application pipeline consistent with the student's actual offer decision.
+    // Keep the application pipeline consistent with the candidate's actual
+    // offer decision. Never silently leave the application and offer divergent.
     if (offer.applicationId && ["ACCEPTED", "REJECTED", "WITHDRAWN"].includes(next)) {
       const application = await tx.application.findFirst({
         where: { id: offer.applicationId, institutionId },
         select: { id: true, status: true },
       });
-      const targetStatus = next;
-      if (application && application.status !== targetStatus) {
-        const valid = APPLICATION_TRANSITIONS[application.status]?.includes(targetStatus);
-        if (valid) {
-          await tx.application.updateMany({
-            where: { id: application.id, institutionId, status: application.status },
-            data: { status: targetStatus },
-          });
+      if (!application) throw new AppError("The linked placement application no longer exists.", 409);
+      if (application.status !== next) {
+        if (!APPLICATION_TRANSITIONS[application.status]?.includes(next)) {
+          throw new AppError(`Invalid linked application transition: ${application.status} -> ${next}`, 409);
         }
+        const applicationChanged = await tx.application.updateMany({
+          where: { id: application.id, institutionId, status: application.status },
+          data: { status: next },
+        });
+        if (applicationChanged.count !== 1) {
+          throw new AppError("The linked application changed while the offer response was being saved. Refresh and try again.", 409);
+        }
+        await recordPlacementApplicationEvent(tx, {
+          institutionId, applicationId: application.id, actorId: actor.id,
+          eventType: "STATUS_CHANGED", fromStatus: application.status, toStatus: next,
+          message: "Offer response recorded: " + next.replaceAll("_", " "),
+          metadata: { offerId },
+        });
       }
     }
     const row = await tx.placementOffer.findFirst({ where: { id: offerId, institutionId } });
@@ -2138,10 +2153,23 @@ export async function verifyPlacementJoining(
           where: { id: offer.applicationId, institutionId },
           select: { id: true, status: true },
         });
-        if (application && APPLICATION_TRANSITIONS[application.status]?.includes("JOINED")) {
-          await tx.application.updateMany({
+        if (!application) throw new AppError("The linked placement application no longer exists.", 409);
+        if (application.status !== "JOINED") {
+          if (!APPLICATION_TRANSITIONS[application.status]?.includes("JOINED")) {
+            throw new AppError(`Invalid linked application transition: ${application.status} -> JOINED`, 409);
+          }
+          const applicationChanged = await tx.application.updateMany({
             where: { id: application.id, institutionId, status: application.status },
             data: { status: "JOINED" },
+          });
+          if (applicationChanged.count !== 1) {
+            throw new AppError("The application changed while joining was being verified. Refresh and try again.", 409);
+          }
+          await recordPlacementApplicationEvent(tx, {
+            institutionId, applicationId: application.id, actorId: actor.id,
+            eventType: "JOINING_VERIFIED", fromStatus: application.status, toStatus: "JOINED",
+            message: "Joining evidence has been verified by the Placement Cell.",
+            metadata: { offerId },
           });
         }
       }
