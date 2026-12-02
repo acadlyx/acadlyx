@@ -1967,55 +1967,82 @@ export async function applyToDrive(institutionId: string, actor: AuthenticatedUs
   if (!eligibility.eligible) throw new AppError(eligibility.reasons.join(" "), 409);
   const currentResume = await requireCurrentPrivatePlacementResume(institutionId, actor.id);
 
-  const drive = await prisma.placementDrive.findFirst({
-    where: { id: driveId, institutionId },
-    select: { id: true, openingId: true, companyId: true, opportunityId: true, applicationDeadline: true },
-  });
-  if (!drive) throw new AppError("Placement drive not found.", 404);
-
-  const existing = await prisma.application.findFirst({
-    where: { institutionId, studentId: actor.id, placementDriveId: drive.id },
-    select: { id: true },
-  });
-  if (existing) throw new AppError("You have already applied to this placement drive.", 409);
-
-  let opportunityId: string;
-  const canonicalDrive = drive.opportunityId;
-  const legacyOpportunity = canonicalDrive ? null : await prisma.opportunity.findFirst({
-    where: { institutionId, title: "Drive:" + drive.id },
-    select: { id: true },
-  });
-
-  if (canonicalDrive) {
-    opportunityId = canonicalDrive;
-  } else if (legacyOpportunity) {
-    opportunityId = legacyOpportunity.id;
-  } else {
-    const company = await prisma.placementCompany.findFirst({
-      where: { id: drive.companyId, institutionId },
-      select: { name: true },
-    });
-    const driveRecord = await prisma.placementDrive.findUnique({
-      where: { id: drive.id },
-      select: { title: true },
-    });
-    if (!company || !driveRecord) throw new AppError("Placement drive not found.", 404);
-
-    const opportunity = await prisma.opportunity.create({
-      data: {
-        institutionId,
-        title: "Drive:" + drive.id,
-        organization: company.name,
-        description: driveRecord.title,
-        deadline: drive.applicationDeadline,
-      },
-      select: { id: true },
-    });
-    opportunityId = opportunity.id;
-  }
-
   try {
     const application = await prisma.$transaction(async (tx) => {
+      const drive = await tx.placementDrive.findFirst({
+        where: { id: driveId, institutionId },
+        select: {
+          id: true, title: true, status: true, opportunityId: true,
+          openingId: true, applicationDeadline: true,
+          company: { select: { id: true, name: true } },
+          season: { select: { id: true, status: true, applicationDeadline: true, registrationDeadline: true } },
+        },
+      });
+      if (!drive) throw new AppError("Placement drive not found.", 404);
+      if (drive.status !== "APPLICATION_OPEN") {
+        throw new AppError("Applications are not open for this drive.", 409);
+      }
+      const now = new Date();
+      if (drive.applicationDeadline && drive.applicationDeadline < now) {
+        throw new AppError("The placement application deadline has passed.", 409);
+      }
+      if (drive.season && !["REGISTRATION_OPEN", "ACTIVE"].includes(drive.season.status)) {
+        throw new AppError("The linked placement season is not accepting applications.", 409);
+      }
+      const seasonDeadline = drive.season?.applicationDeadline ?? drive.season?.registrationDeadline ?? null;
+      if (seasonDeadline && seasonDeadline < now) {
+        throw new AppError("The placement season application deadline has passed.", 409);
+      }
+
+      const resume = await tx.placementResume.findFirst({
+        where: { id: currentResume.id, institutionId, studentId: actor.id, isCurrent: true },
+        include: { fileAsset: true },
+      });
+      if (!resume?.fileAsset || resume.fileAsset.ownerId !== actor.id ||
+          resume.fileAsset.institutionId !== institutionId ||
+          resume.fileAsset.module !== "placements" ||
+          resume.fileAsset.visibility !== "private" ||
+          !["application/pdf", "application/vnd.openxmlformats-officedocument.wordprocessingml.document"].includes(resume.fileAsset.mimeType)) {
+        throw new AppError("Your current private resume changed. Refresh your profile and apply again.", 409);
+      }
+
+      let opportunityId = drive.opportunityId;
+      if (!opportunityId) {
+        const legacy = await tx.opportunity.findFirst({
+          where: { institutionId, title: "Drive:" + drive.id },
+          select: { id: true },
+        });
+        if (legacy) {
+          opportunityId = legacy.id;
+        } else {
+          const opportunity = await tx.opportunity.create({
+            data: {
+              institutionId,
+              title: "Drive:" + drive.id,
+              organization: drive.company.name,
+              description: drive.title,
+              deadline: drive.applicationDeadline,
+            },
+            select: { id: true },
+          });
+          opportunityId = opportunity.id;
+        }
+        const attached = await tx.placementDrive.updateMany({
+          where: { id: drive.id, institutionId, opportunityId: null },
+          data: { opportunityId },
+        });
+        if (attached.count !== 1) {
+          const winner = await tx.placementDrive.findFirst({
+            where: { id: drive.id, institutionId },
+            select: { opportunityId: true },
+          });
+          if (!winner?.opportunityId) {
+            throw new AppError("The placement drive opportunity link changed concurrently. Refresh and retry.", 409);
+          }
+          opportunityId = winner.opportunityId;
+        }
+      }
+
       const created = await tx.application.create({
         data: {
           institutionId,
@@ -2023,18 +2050,20 @@ export async function applyToDrive(institutionId: string, actor: AuthenticatedUs
           opportunityId,
           placementDriveId: drive.id,
           placementOpeningId: drive.openingId,
-          placementResumeId: currentResume.id,
+          placementResumeId: resume.id,
           status: "APPLICATION_SUBMITTED",
         },
         include: {
           opportunity: { select: { id: true, title: true, organization: true, deadline: true } },
+          placementDrive: { select: { id: true, title: true } },
+          placementResume: { select: { id: true, fileName: true, createdAt: true } },
         },
       });
       await recordPlacementApplicationEvent(tx, {
         institutionId, applicationId: created.id, actorId: actor.id,
         eventType: "APPLICATION_SUBMITTED", toStatus: created.status,
-        message: "Application submitted with " + (currentResume.fileName || "the current resume"),
-        metadata: { driveId: drive.id, openingId: drive.openingId, placementResumeId: currentResume.id },
+        message: "Application submitted with " + (resume.fileName || "the current resume"),
+        metadata: { driveId: drive.id, openingId: drive.openingId, placementResumeId: resume.id },
       });
       await enqueuePlacementEvent(tx, institutionId, actor.id, "placement.application.created", {
         applicationId: created.id,
@@ -2047,8 +2076,8 @@ export async function applyToDrive(institutionId: string, actor: AuthenticatedUs
       userId: actor.id,
       action: "placements.application.created",
       entityType: "Application",
-      entityId: application.id,
-      metadata: { driveId: drive.id, openingId: drive.openingId },
+      entityId: application!.id,
+      metadata: { driveId, placementResumeId: currentResume.id },
     });
     return application;
   } catch (error) {
