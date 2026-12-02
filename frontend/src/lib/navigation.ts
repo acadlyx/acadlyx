@@ -1263,6 +1263,15 @@ export const ROLE_NAVIGATION: NavigationItem[] = [
     group: "Workspace",
   },
   {
+    label: "Seasons & Policies",
+    href: "/placements/seasons",
+    icon: "◷",
+    roles: ["PLACEMENT"],
+    permissions: ["placements.read"],
+    group: "Placement",
+    activeMatch: "nested",
+  },
+  {
     label: "Students",
     href: "/placements/students",
     icon: "◎",
