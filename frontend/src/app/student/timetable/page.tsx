@@ -229,7 +229,7 @@ export default function StudentTimetablePage() {
                         key={day}
                         className={`border-r border-[#e8edf2] px-3 py-3 text-center text-xs font-black ${
                           new Date().getDay() === dayIndex
-                            ? "bg-blue-50 text-blue-700"
+                            ? "bg-[#edf3ee] text-[#315c4a]"
                             : "text-[#334155]"
                         }`}
                       >
@@ -275,9 +275,9 @@ export default function StudentTimetablePage() {
                                       key={
                                         entry.id
                                       }
-                                      className="rounded-xl border border-blue-100 bg-blue-50/90 p-2.5"
+                                      className="rounded-xl border border-slate-200 bg-slate-50 p-2.5"
                                     >
-                                      <p className="text-[10px] font-black text-blue-700">
+                                      <p className="text-[10px] font-black text-slate-700">
                                         {time(
                                           entry.startTime,
                                         )}{" "}
