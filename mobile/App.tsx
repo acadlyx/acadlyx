@@ -10,12 +10,11 @@ import {
   ScrollView,
   StatusBar,
   StyleSheet,
-  StyleProp,
   Text,
   TextInput,
   View,
-  ViewStyle,
 } from "react-native";
+import type { StyleProp, ViewStyle } from "react-native";
 import {
   AuthenticationError,
   clearSavedTokens,
@@ -87,6 +86,7 @@ export default function App() {
   const [dashboard, setDashboard] = useState<StudentDashboardData | null>(null);
   const [portal, setPortal] = useState<StudentPortalData | null>(null);
   const [timetable, setTimetable] = useState<StudentTimetableEntry[]>([]);
+  const [loadingTimetable, setLoadingTimetable] = useState(false);
   const [workspaceError, setWorkspaceError] = useState("");
   const [loadingWorkspace, setLoadingWorkspace] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
@@ -144,11 +144,14 @@ export default function App() {
   }, [user, loadWorkspace]);
 
   const loadTimetable = useCallback(async () => {
+    setLoadingTimetable(true);
     try {
       const entries = await getMyTimetable();
       setTimetable(entries);
     } catch (error) {
       setWorkspaceError(error instanceof Error ? error.message : "Timetable could not be loaded.");
+    } finally {
+      setLoadingTimetable(false);
     }
   }, []);
 
@@ -238,7 +241,7 @@ export default function App() {
   const screenContent = tab === "home"
     ? <HomeScreen user={user} dashboard={dashboard} portal={portal} error={workspaceError} loading={loadingWorkspace} retry={loadWorkspace} onOpenNotifications={() => { setTab("more"); setMorePage("notifications"); }} />
     : tab === "timetable"
-      ? <TimetableScreen entries={timetable} loading={loadingWorkspace && timetable.length === 0} error={workspaceError} retry={loadTimetable} />
+      ? <TimetableScreen entries={timetable} loading={loadingTimetable} error={workspaceError} retry={loadTimetable} />
       : tab === "learning"
         ? <LearningScreen dashboard={dashboard} portal={portal} />
         : tab === "fees"
