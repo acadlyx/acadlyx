@@ -198,7 +198,7 @@ export default function RecruitmentPage() {
         <PageHeader
           title="Recruitment"
           breadcrumb={<><Link href="/hr" className="hover:underline">HR</Link><span className="mx-2 text-slate-400">/</span><span>Recruitment</span></>}
-          actions={<Button variant="secondary" onClick={() => { window.location.href = "/hr"; }}>Employee records</Button>}
+          actions={<Link href="/hr" className="acadlyx-button acadlyx-button-secondary">Employee records</Link>}
         />
         {error ? <ErrorState description={error} action={<Button variant="secondary" onClick={() => void loadRequisitions()}>Retry</Button>} /> : null}
         {actionError ? <ErrorState description={actionError} /> : null}
@@ -231,10 +231,10 @@ export default function RecruitmentPage() {
                   </button>
                   <div className="flex items-center gap-2">
                     <span className={"rounded-full px-2.5 py-1 text-xs font-semibold " + requisitionTone[item.status]}>{item.status.replace("_", " ")}</span>
-                    {canManage && item.status === "DRAFT" ? <Button size="sm" onClick={() => void publishOrChangeStatus(item, "OPEN")}>Publish</Button> : null}
-                    {canManage && item.status === "OPEN" ? <Button size="sm" variant="secondary" onClick={() => void publishOrChangeStatus(item, "ON_HOLD")}>Pause</Button> : null}
-                    {canManage && item.status === "ON_HOLD" ? <Button size="sm" variant="secondary" onClick={() => void publishOrChangeStatus(item, "OPEN")}>Reopen</Button> : null}
-                    {canManage && (item.status === "OPEN" || item.status === "ON_HOLD") ? <Button size="sm" variant="danger" onClick={() => void publishOrChangeStatus(item, "CLOSED")}>Close</Button> : null}
+                    {canManage && item.status === "DRAFT" ? <Button className="px-3 py-1.5 text-xs" onClick={() => void publishOrChangeStatus(item, "OPEN")}>Publish</Button> : null}
+                    {canManage && item.status === "OPEN" ? <Button className="px-3 py-1.5 text-xs" variant="secondary" onClick={() => void publishOrChangeStatus(item, "ON_HOLD")}>Pause</Button> : null}
+                    {canManage && item.status === "ON_HOLD" ? <Button className="px-3 py-1.5 text-xs" variant="secondary" onClick={() => void publishOrChangeStatus(item, "OPEN")}>Reopen</Button> : null}
+                    {canManage && (item.status === "OPEN" || item.status === "ON_HOLD") ? <Button className="px-3 py-1.5 text-xs" variant="danger" onClick={() => void publishOrChangeStatus(item, "CLOSED")}>Close</Button> : null}
                   </div>
                 </div>
               ))}
@@ -266,7 +266,7 @@ export default function RecruitmentPage() {
                         <td className="py-3 pr-4"><span>{applicant.email}</span><span className="block text-xs text-slate-500">{applicant.phone || "—"}</span></td>
                         <td className="py-3 pr-4"><span className={"rounded-full px-2.5 py-1 text-xs font-semibold " + stageTone[applicant.status]}>{applicant.status}</span></td>
                         <td className="py-3 pr-4">{canManage && allowedNext[applicant.status].length ? <select aria-label={"Move " + applicant.firstName + " to a new stage"} className="input min-w-36" value="" onChange={(event) => { const next = event.target.value as ApplicantStage; if (next) void moveApplicant(applicant, next); }}><option value="">Move to…</option>{allowedNext[applicant.status].map((stage) => <option value={stage} key={stage}>{stage}</option>)}</select> : <span className="text-xs text-slate-400">No further stage</span>}</td>
-                        <td className="py-3"><Button size="sm" variant="secondary" onClick={() => void showHistory(applicant)}>View history</Button></td>
+                        <td className="py-3"><Button className="px-3 py-1.5 text-xs" variant="secondary" onClick={() => void showHistory(applicant)}>View history</Button></td>
                       </tr>
                     ))}
                   </tbody>
