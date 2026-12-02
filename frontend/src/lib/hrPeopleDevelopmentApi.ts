@@ -104,6 +104,9 @@ export interface BenefitEnrollment {
 export async function listTrainingPrograms(): Promise<TrainingProgram[]> {
   return (await authedFetch<Envelope<TrainingProgram[]>>("/hr/people-development/training/programs")).data;
 }
+export async function listAvailableTrainingPrograms(): Promise<TrainingProgram[]> {
+  return (await authedFetch<Envelope<TrainingProgram[]>>("/hr/people-development/training/available")).data;
+}
 export async function createTrainingProgram(input: {
   code: string; title: string; programType: TrainingProgram["programType"];
   provider?: string; description?: string; deliveryMode: TrainingProgram["deliveryMode"];
