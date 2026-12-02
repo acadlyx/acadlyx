@@ -36,7 +36,7 @@ export default function ComplianceRegisterPage() {
   const [events,setEvents] = useState<ComplianceEvent[]>([]);
   const [form,setForm] = useState({
     referenceCode:"",title:"",category:"STATUTORY",authority:"",requirement:"",
-    frequency:"ANNUAL",riskLevel:"MEDIUM",dueDate:"",
+    frequency:"ANNUAL",riskLevel:"MEDIUM",dueDate:"",evidenceReference:"",
   });
   const has = (key:string) => permissions.includes(key);
   const canManage = has("compliance.manage");
@@ -74,9 +74,9 @@ export default function ComplianceRegisterPage() {
     event.preventDefault();
     await runAction(async()=>{
       await createComplianceItem({
-        ...form,ownerId:actorId,dueDate:form.dueDate || undefined,
+        ...form,ownerId:actorId,dueDate:form.dueDate || undefined,evidenceReference:form.evidenceReference || undefined,
       });
-      setForm({referenceCode:"",title:"",category:"STATUTORY",authority:"",requirement:"",frequency:"ANNUAL",riskLevel:"MEDIUM",dueDate:""});
+      setForm({referenceCode:"",title:"",category:"STATUTORY",authority:"",requirement:"",frequency:"ANNUAL",riskLevel:"MEDIUM",dueDate:"",evidenceReference:""});
     },"Compliance obligation added to the register");
   }
   async function showHistory(item:ComplianceItem) {
@@ -138,6 +138,7 @@ export default function ComplianceRegisterPage() {
           <select className="input" aria-label="Frequency" value={form.frequency} onChange={e=>setForm({...form,frequency:e.target.value})}>{["ONE_TIME","MONTHLY","QUARTERLY","HALF_YEARLY","ANNUAL","ONGOING"].map(x=><option key={x} value={x}>{label(x)}</option>)}</select>
           <select className="input" aria-label="Risk level" value={form.riskLevel} onChange={e=>setForm({...form,riskLevel:e.target.value})}>{["LOW","MEDIUM","HIGH","CRITICAL"].map(x=><option key={x} value={x}>{label(x)}</option>)}</select>
           <label className="text-xs text-slate-500">Due date<input className="input mt-1" type="date" value={form.dueDate} onChange={e=>setForm({...form,dueDate:e.target.value})}/></label>
+          <input className="input" aria-label="External evidence reference" placeholder="Evidence URL (optional)" type="url" maxLength={500} value={form.evidenceReference} onChange={e=>setForm({...form,evidenceReference:e.target.value})}/>
           <div className="flex items-end"><button className="rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50" disabled={saving}>{saving?"Saving…":"Add obligation"}</button></div>
         </form>:null}
 
