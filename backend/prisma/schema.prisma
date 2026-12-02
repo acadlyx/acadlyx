@@ -3651,6 +3651,10 @@ model AccountingJournalEntry {
   description     String
   referenceType   String?
   referenceNumber String?
+  sourceModule    String?
+  sourceType      String?
+  sourceEntityId  String?
+  sourceEventKey  String?
   status          String      @default("DRAFT")
   createdById     String
   createdBy       User        @relation("AccountingJournalCreator", fields: [institutionId, createdById], references: [institutionId, id], onDelete: Restrict)
@@ -3677,6 +3681,7 @@ model AccountingJournalEntry {
   @@unique([institutionId, id])
   @@unique([institutionId, entryNumber])
   @@unique([institutionId, reversalOfId])
+  @@unique([institutionId, sourceEventKey])
   @@index([institutionId, status, entryDate])
   @@index([institutionId, entryDate, entryNumber])
   @@map("accounting_journal_entries")
