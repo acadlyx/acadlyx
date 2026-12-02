@@ -3770,3 +3770,507 @@ export async function retryPlacementAutomationFailure(institutionId: string, act
   });
   return { id, queuedForRetry: true };
 }
+
+
+// ---------------------------------------------------------------------------
+// Placement seasons and immutable institutional policy revisions.
+// These records extend the existing Placement module and share its tenant,
+// authorization and audit boundaries.
+// ---------------------------------------------------------------------------
+
+const PLACEMENT_SEASON_TRANSITIONS: Record<string, string[]> = {
+  DRAFT: ["REGISTRATION_OPEN", "CANCELLED"],
+  REGISTRATION_OPEN: ["ACTIVE", "CLOSED", "CANCELLED"],
+  ACTIVE: ["CLOSED", "CANCELLED"],
+  CLOSED: ["ARCHIVED"],
+  ARCHIVED: [],
+  CANCELLED: [],
+};
+
+type PlacementSeasonDates = {
+  startsAt?: string | null;
+  endsAt?: string | null;
+  registrationOpensAt?: string | null;
+  registrationDeadline?: string | null;
+  applicationDeadline?: string | null;
+};
+
+function parseOptionalDate(value: string | null | undefined, label: string): Date | null | undefined {
+  if (value === undefined) return undefined;
+  if (value === null || value === "") return null;
+  const parsed = new Date(value);
+  if (Number.isNaN(parsed.getTime())) throw new AppError(`${label} must be a valid date.`, 422);
+  return parsed;
+}
+
+function validatePlacementSeasonDates(input: PlacementSeasonDates) {
+  const startsAt = parseOptionalDate(input.startsAt, "Season start");
+  const endsAt = parseOptionalDate(input.endsAt, "Season end");
+  const registrationOpensAt = parseOptionalDate(input.registrationOpensAt, "Registration opening");
+  const registrationDeadline = parseOptionalDate(input.registrationDeadline, "Registration deadline");
+  const applicationDeadline = parseOptionalDate(input.applicationDeadline, "Application deadline");
+  const start = startsAt instanceof Date ? startsAt : null;
+  const end = endsAt instanceof Date ? endsAt : null;
+  const registrationStart = registrationOpensAt instanceof Date ? registrationOpensAt : null;
+  const registrationEnd = registrationDeadline instanceof Date ? registrationDeadline : null;
+  const applicationEnd = applicationDeadline instanceof Date ? applicationDeadline : null;
+  if (start && end && end < start) throw new AppError("Season end cannot precede its start.", 422);
+  if (registrationStart && registrationEnd && registrationEnd < registrationStart) {
+    throw new AppError("Registration deadline cannot precede registration opening.", 422);
+  }
+  if (start && registrationEnd && registrationEnd > start) {
+    throw new AppError("Registration must close on or before the season start.", 422);
+  }
+  if (applicationEnd && end && applicationEnd > end) {
+    throw new AppError("Application deadline cannot fall after the season end.", 422);
+  }
+  return { startsAt, endsAt, registrationOpensAt, registrationDeadline, applicationDeadline };
+}
+
+async function placementSeasonScopeWhere(
+  institutionId: string,
+  actor: AuthenticatedUser,
+): Promise<Prisma.PlacementSeasonWhereInput> {
+  const workspace = activeWorkspace(actor);
+  if (workspace === "DIRECTOR") {
+    const campusIds = await getDirectorCampusIds(institutionId, actor.id);
+    if (!campusIds.length) throw new AppError("No campus scope is assigned to this director.", 403);
+    const driveScope = await getPlacementDriveScopeWhere(institutionId, actor);
+    return {
+      institutionId,
+      OR: [
+        { drives: { some: driveScope } },
+        { coordinators: { some: { userId: actor.id, campusId: { in: campusIds } } } },
+      ],
+    };
+  }
+  if (["DEAN", "HOD", "FACULTY"].includes(workspace)) {
+    const departmentIds = await getAuthorizedDepartmentIds(institutionId, actor);
+    if (!departmentIds.length) return { institutionId, id: { in: [] } };
+    const driveScope = await getPlacementDriveScopeWhere(institutionId, actor);
+    return {
+      institutionId,
+      OR: [
+        { drives: { some: driveScope } },
+        { coordinators: { some: { userId: actor.id, departmentId: { in: departmentIds } } } },
+      ],
+    };
+  }
+  if (isPlacementManager(actor)) return { institutionId };
+  return {
+    institutionId,
+    OR: [
+      { tpoUserId: actor.id },
+      { coordinators: { some: { userId: actor.id } } },
+    ],
+  };
+}
+
+async function assertPlacementSeasonVisible(
+  institutionId: string,
+  actor: AuthenticatedUser,
+  seasonId: string,
+) {
+  assertInstitution(actor, institutionId);
+  if (!actor.permissions.includes("placements.read")) {
+    throw new AppError("Placement season access is not permitted.", 403);
+  }
+  const season = await prisma.placementSeason.findFirst({
+    where: { id: seasonId, ...(await placementSeasonScopeWhere(institutionId, actor)) },
+    include: {
+      batchLinks: { include: { batch: { select: { id: true, name: true, code: true, completionYear: true } } } },
+      coordinators: {
+        include: {
+          user: { select: { id: true, firstName: true, lastName: true, email: true } },
+          campus: { select: { id: true, name: true } },
+          department: { select: { id: true, name: true } },
+        },
+      },
+      _count: { select: { drives: true, policyRevisions: true } },
+    },
+  });
+  if (!season) throw new AppError("Placement season not found in your authorised scope.", 404);
+  return season;
+}
+
+async function assertPlacementSeasonManager(
+  institutionId: string,
+  actor: AuthenticatedUser,
+  seasonId: string,
+) {
+  if (!isPlacementManager(actor)) throw new AppError("Placement season management authority is required.", 403);
+  return assertPlacementSeasonVisible(institutionId, actor, seasonId);
+}
+
+async function validateSeasonTpo(institutionId: string, tpoUserId?: string | null) {
+  if (!tpoUserId) return null;
+  const tpo = await prisma.user.findFirst({
+    where: {
+      id: tpoUserId,
+      institutionId,
+      isActive: true,
+      userRoles: { some: { role: { name: { in: ["PLACEMENT", "INSTITUTION_ADMIN"] } } } },
+    },
+    select: { id: true },
+  });
+  if (!tpo) throw new AppError("TPO must be an active Placement or Institution Admin user in this institution.", 422);
+  return tpo.id;
+}
+
+async function validateSeasonBatches(institutionId: string, batchIds: string[]) {
+  const unique = [...new Set(batchIds)];
+  if (unique.length !== batchIds.length) throw new AppError("Season batch IDs must be unique.", 422);
+  if (!unique.length) throw new AppError("Select at least one eligible batch for the placement season.", 422);
+  const found = await prisma.batch.findMany({
+    where: { institutionId, isActive: true, id: { in: unique } },
+    select: { id: true },
+  });
+  if (found.length !== unique.length) {
+    throw new AppError("Every season batch must be active and belong to this institution.", 422);
+  }
+  return unique;
+}
+
+export async function listPlacementSeasons(
+  institutionId: string,
+  actor: AuthenticatedUser,
+  options: { status?: string; search?: string } = {},
+) {
+  assertInstitution(actor, institutionId);
+  await assertPlacementEntitlement(institutionId);
+  if (!actor.permissions.includes("placements.read")) throw new AppError("Placement season access is not permitted.", 403);
+  const scope = await placementSeasonScopeWhere(institutionId, actor);
+  return prisma.placementSeason.findMany({
+    where: {
+      ...scope,
+      ...(options.status ? { status: options.status.toUpperCase() } : {}),
+      ...(options.search ? {
+        OR: [
+          { name: { contains: options.search.trim(), mode: "insensitive" } },
+          { code: { contains: options.search.trim(), mode: "insensitive" } },
+          { academicYear: { name: { contains: options.search.trim(), mode: "insensitive" } } },
+        ],
+      } : {}),
+    },
+    include: {
+      academicYear: { select: { id: true, name: true, startDate: true, endDate: true } },
+      tpoUser: { select: { id: true, firstName: true, lastName: true, email: true } },
+      batchLinks: { include: { batch: { select: { id: true, name: true, code: true, completionYear: true } } } },
+      coordinators: {
+        include: {
+          user: { select: { id: true, firstName: true, lastName: true, email: true } },
+          campus: { select: { id: true, name: true } },
+          department: { select: { id: true, name: true } },
+        },
+      },
+      _count: { select: { drives: true, policyRevisions: true } },
+    },
+    orderBy: [{ updatedAt: "desc" }, { name: "asc" }],
+    take: 100,
+  });
+}
+
+export async function createPlacementSeason(
+  institutionId: string,
+  actor: AuthenticatedUser,
+  input: {
+    name: string; code: string; academicYearId?: string; batchIds: string[];
+    tpoUserId?: string | null; policy?: Record<string, unknown>;
+  } & PlacementSeasonDates,
+) {
+  assertInstitution(actor, institutionId);
+  await assertPlacementEntitlement(institutionId);
+  if (!isPlacementManager(actor)) throw new AppError("Placement season management authority is required.", 403);
+  const name = input.name.trim();
+  const code = input.code.trim().toUpperCase();
+  if (name.length < 2 || !/^[A-Z0-9][A-Z0-9_-]{1,39}$/.test(code)) {
+    throw new AppError("Enter a season name and a unique 2–40 character code using letters, numbers, underscores or hyphens.", 422);
+  }
+  if (input.academicYearId && !(await prisma.academicYear.findFirst({
+    where: { id: input.academicYearId, institutionId }, select: { id: true },
+  }))) throw new AppError("Academic year must belong to this institution.", 422);
+  const tpoUserId = await validateSeasonTpo(institutionId, input.tpoUserId);
+  const batchIds = await validateSeasonBatches(institutionId, input.batchIds);
+  const dates = validatePlacementSeasonDates(input);
+  const policy = (input.policy ?? {}) as Prisma.InputJsonValue;
+  let season;
+  try {
+    season = await prisma.$transaction(async (tx) => {
+      const created = await tx.placementSeason.create({
+        data: {
+          institutionId, name, code,
+          academicYearId: input.academicYearId ?? null,
+          tpoUserId,
+          ...dates,
+          batchLinks: {
+            createMany: { data: batchIds.map((batchId) => ({ institutionId, batchId })) },
+          },
+          policyRevisions: {
+            create: {
+              institutionId, version: 1,
+              policy,
+              changeReason: "Initial placement season policy",
+              createdById: actor.id,
+            },
+          },
+        },
+      });
+      return tx.placementSeason.findFirst({
+        where: { id: created.id, institutionId },
+        include: {
+          academicYear: { select: { id: true, name: true } },
+          tpoUser: { select: { id: true, firstName: true, lastName: true, email: true } },
+          batchLinks: { include: { batch: { select: { id: true, name: true, code: true, completionYear: true } } } },
+          _count: { select: { drives: true, policyRevisions: true } },
+        },
+      });
+    });
+  } catch (error) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
+      throw new AppError("A placement season with this code already exists in this institution.", 409);
+    }
+    throw error;
+  }
+  if (!season) throw new AppError("Placement season could not be created.", 500);
+  await recordAuditLog({
+    institutionId, userId: actor.id, action: "placements.season.created",
+    entityType: "PlacementSeason", entityId: season.id,
+    metadata: { code, academicYearId: input.academicYearId ?? null, batchCount: batchIds.length, tpoUserId },
+  });
+  return season;
+}
+
+export async function updatePlacementSeason(
+  institutionId: string,
+  actor: AuthenticatedUser,
+  seasonId: string,
+  input: {
+    name?: string; code?: string; academicYearId?: string | null; batchIds?: string[];
+    tpoUserId?: string | null;
+  } & PlacementSeasonDates,
+) {
+  assertInstitution(actor, institutionId);
+  await assertPlacementEntitlement(institutionId);
+  const season = await assertPlacementSeasonManager(institutionId, actor, seasonId);
+  if (season.status !== "DRAFT") {
+    throw new AppError("Only draft seasons can change their academic year, batch cohort, TPO assignment or dates. Use a new policy revision after opening.", 409);
+  }
+  const code = input.code === undefined ? undefined : input.code.trim().toUpperCase();
+  if (code !== undefined && !/^[A-Z0-9][A-Z0-9_-]{1,39}$/.test(code)) {
+    throw new AppError("Season code must contain 2–40 letters, numbers, underscores or hyphens.", 422);
+  }
+  if (input.academicYearId && !(await prisma.academicYear.findFirst({
+    where: { id: input.academicYearId, institutionId }, select: { id: true },
+  }))) throw new AppError("Academic year must belong to this institution.", 422);
+  const tpoUserId = input.tpoUserId === undefined ? undefined : await validateSeasonTpo(institutionId, input.tpoUserId);
+  const batchIds = input.batchIds === undefined ? undefined : await validateSeasonBatches(institutionId, input.batchIds);
+  const dates = validatePlacementSeasonDates(input);
+  try {
+    const updated = await prisma.$transaction(async (tx) => {
+      if (batchIds) {
+        await tx.placementSeasonBatch.deleteMany({ where: { institutionId, seasonId } });
+        await tx.placementSeasonBatch.createMany({
+          data: batchIds.map((batchId) => ({ institutionId, seasonId, batchId })),
+        });
+      }
+      const changed = await tx.placementSeason.updateMany({
+        where: { id: seasonId, institutionId, status: "DRAFT", updatedAt: season.updatedAt },
+        data: {
+          ...(input.name !== undefined ? { name: input.name.trim() } : {}),
+          ...(code !== undefined ? { code } : {}),
+          ...(input.academicYearId !== undefined ? { academicYearId: input.academicYearId } : {}),
+          ...(input.tpoUserId !== undefined ? { tpoUserId } : {}),
+          ...(dates.startsAt !== undefined ? { startsAt: dates.startsAt } : {}),
+          ...(dates.endsAt !== undefined ? { endsAt: dates.endsAt } : {}),
+          ...(dates.registrationOpensAt !== undefined ? { registrationOpensAt: dates.registrationOpensAt } : {}),
+          ...(dates.registrationDeadline !== undefined ? { registrationDeadline: dates.registrationDeadline } : {}),
+          ...(dates.applicationDeadline !== undefined ? { applicationDeadline: dates.applicationDeadline } : {}),
+        },
+      });
+      if (changed.count !== 1) throw new AppError("The season changed while you were editing it. Refresh and try again.", 409);
+      return tx.placementSeason.findFirst({
+        where: { id: seasonId, institutionId },
+        include: { batchLinks: { include: { batch: true } }, academicYear: true, tpoUser: { select: { id: true, firstName: true, lastName: true } } },
+      });
+    });
+    await recordAuditLog({
+      institutionId, userId: actor.id, action: "placements.season.updated",
+      entityType: "PlacementSeason", entityId: seasonId,
+      metadata: { fields: Object.keys(input) },
+    });
+    return updated;
+  } catch (error) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
+      throw new AppError("A placement season with this code already exists in this institution.", 409);
+    }
+    throw error;
+  }
+}
+
+export async function transitionPlacementSeason(
+  institutionId: string,
+  actor: AuthenticatedUser,
+  seasonId: string,
+  status: string,
+) {
+  assertInstitution(actor, institutionId);
+  await assertPlacementEntitlement(institutionId);
+  const season = await assertPlacementSeasonManager(institutionId, actor, seasonId);
+  const next = status.trim().toUpperCase();
+  if (!PLACEMENT_SEASON_TRANSITIONS[season.status]?.includes(next)) {
+    throw new AppError(`Invalid placement season transition: ${season.status} -> ${next}`, 409);
+  }
+  if (next === "REGISTRATION_OPEN") {
+    if (!season.tpoUserId) throw new AppError("Assign a TPO before opening season registration.", 422);
+    if (!season.batchLinks.length) throw new AppError("Assign at least one eligible batch before opening season registration.", 422);
+    if (!season.registrationDeadline) throw new AppError("Set a registration deadline before opening season registration.", 422);
+    if (season.registrationDeadline < new Date()) throw new AppError("Registration deadline must be in the future when opening registration.", 422);
+  }
+  if (next === "ACTIVE" && season.registrationDeadline && season.registrationDeadline > new Date()) {
+    throw new AppError("Close the registration window before activating the placement season.", 409);
+  }
+  const changed = await prisma.placementSeason.updateMany({
+    where: { id: seasonId, institutionId, status: season.status, updatedAt: season.updatedAt },
+    data: { status: next },
+  });
+  if (changed.count !== 1) throw new AppError("The season was changed by another user. Refresh and try again.", 409);
+  await recordAuditLog({
+    institutionId, userId: actor.id, action: "placements.season.status_changed",
+    entityType: "PlacementSeason", entityId: seasonId,
+    metadata: { from: season.status, to: next },
+  });
+  return prisma.placementSeason.findFirst({
+    where: { id: seasonId, institutionId },
+    include: { academicYear: true, batchLinks: { include: { batch: true } }, tpoUser: { select: { id: true, firstName: true, lastName: true } } },
+  });
+}
+
+export async function assignPlacementSeasonCoordinator(
+  institutionId: string,
+  actor: AuthenticatedUser,
+  seasonId: string,
+  input: { userId: string; role: "DEPARTMENT_COORDINATOR" | "CAMPUS_COORDINATOR"; campusId?: string; departmentId?: string },
+) {
+  assertInstitution(actor, institutionId);
+  await assertPlacementEntitlement(institutionId);
+  const season = await assertPlacementSeasonManager(institutionId, actor, seasonId);
+  if (["CLOSED", "ARCHIVED", "CANCELLED"].includes(season.status)) {
+    throw new AppError("Coordinators cannot be assigned to a closed or archived placement season.", 409);
+  }
+  const acceptedRoles = input.role === "DEPARTMENT_COORDINATOR"
+    ? ["FACULTY", "HOD", "DEAN", "PLACEMENT"]
+    : ["DIRECTOR", "INSTITUTION_ADMIN", "PLACEMENT"];
+  const user = await prisma.user.findFirst({
+    where: {
+      id: input.userId, institutionId, isActive: true,
+      userRoles: { some: { role: { name: { in: acceptedRoles } } } },
+    },
+    select: { id: true },
+  });
+  if (!user) throw new AppError("Coordinator must be an active authorised academic or Placement user in this institution.", 422);
+  if (input.role === "DEPARTMENT_COORDINATOR" && !input.departmentId) {
+    throw new AppError("Select a department for a department coordinator.", 422);
+  }
+  if (input.departmentId) {
+    const department = await prisma.department.findFirst({
+      where: { id: input.departmentId, institutionId, isActive: true },
+      select: { id: true, campusId: true },
+    });
+    if (!department) throw new AppError("Department must be active and belong to this institution.", 422);
+    if (input.campusId && department.campusId && department.campusId !== input.campusId) {
+      throw new AppError("The selected department does not belong to the selected campus.", 422);
+    }
+  }
+  if (input.campusId && !(await prisma.campus.findFirst({
+    where: { id: input.campusId, institutionId, isActive: true }, select: { id: true },
+  }))) throw new AppError("Campus must be active and belong to this institution.", 422);
+  const existing = await prisma.placementSeasonCoordinator.findFirst({
+    where: {
+      institutionId, seasonId, userId: input.userId, role: input.role,
+      campusId: input.campusId ?? null,
+      departmentId: input.departmentId ?? null,
+    },
+    select: { id: true },
+  });
+  if (existing) throw new AppError("This coordinator is already assigned to the season and scope.", 409);
+  const coordinator = await prisma.placementSeasonCoordinator.create({
+    data: {
+      institutionId, seasonId, userId: input.userId, role: input.role,
+      campusId: input.campusId ?? null, departmentId: input.departmentId ?? null,
+      createdById: actor.id,
+    },
+    include: {
+      user: { select: { id: true, firstName: true, lastName: true, email: true } },
+      campus: { select: { id: true, name: true } },
+      department: { select: { id: true, name: true } },
+    },
+  });
+  await recordAuditLog({
+    institutionId, userId: actor.id, action: "placements.season.coordinator_assigned",
+    entityType: "PlacementSeasonCoordinator", entityId: coordinator.id,
+    metadata: { seasonId, userId: input.userId, role: input.role, campusId: input.campusId ?? null, departmentId: input.departmentId ?? null },
+  });
+  return coordinator;
+}
+
+export async function listPlacementSeasonPolicies(
+  institutionId: string,
+  actor: AuthenticatedUser,
+  seasonId: string,
+) {
+  await assertPlacementSeasonVisible(institutionId, actor, seasonId);
+  return prisma.placementSeasonPolicyRevision.findMany({
+    where: { institutionId, seasonId },
+    include: { createdBy: { select: { id: true, firstName: true, lastName: true } } },
+    orderBy: [{ version: "desc" }],
+    take: 100,
+  });
+}
+
+export async function createPlacementSeasonPolicyRevision(
+  institutionId: string,
+  actor: AuthenticatedUser,
+  seasonId: string,
+  input: { policy: Record<string, unknown>; changeReason: string; effectiveAt?: string },
+) {
+  assertInstitution(actor, institutionId);
+  await assertPlacementEntitlement(institutionId);
+  const season = await assertPlacementSeasonManager(institutionId, actor, seasonId);
+  if (["CLOSED", "ARCHIVED", "CANCELLED"].includes(season.status)) {
+    throw new AppError("Policy revisions cannot be added to a closed, archived or cancelled season.", 409);
+  }
+  const reason = input.changeReason.trim();
+  if (reason.length < 8) throw new AppError("Explain the reason for this policy revision (at least 8 characters).", 422);
+  const effectiveAt = input.effectiveAt ? new Date(input.effectiveAt) : new Date();
+  if (Number.isNaN(effectiveAt.getTime())) throw new AppError("Policy effective date is invalid.", 422);
+  try {
+    const revision = await prisma.$transaction(async (tx) => {
+      const latest = await tx.placementSeasonPolicyRevision.findFirst({
+        where: { institutionId, seasonId },
+        orderBy: { version: "desc" },
+        select: { version: true },
+      });
+      return tx.placementSeasonPolicyRevision.create({
+        data: {
+          institutionId, seasonId, version: (latest?.version ?? 0) + 1,
+          policy: input.policy as Prisma.InputJsonValue,
+          changeReason: reason,
+          effectiveAt,
+          createdById: actor.id,
+        },
+        include: { createdBy: { select: { id: true, firstName: true, lastName: true } } },
+      });
+    });
+    await recordAuditLog({
+      institutionId, userId: actor.id, action: "placements.season.policy_revision_created",
+      entityType: "PlacementSeasonPolicyRevision", entityId: revision.id,
+      metadata: { seasonId, version: revision.version, changeReason: reason },
+    });
+    return revision;
+  } catch (error) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
+      throw new AppError("A policy revision was created concurrently. Refresh and retry to obtain the next version.", 409);
+    }
+    throw error;
+  }
+}
