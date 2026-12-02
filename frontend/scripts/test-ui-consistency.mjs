@@ -72,6 +72,7 @@ for (const [name, source] of [["Phase 1", phase1], ["Phase 2", phase2]]) {
 
 assert.match(student, /LoadingState/, "student loading must use the shared loading component");
 assert.match(student, /DashboardPageHeader/, "student dashboard must use the shared route title");
+assert.match(student, /description=\\{/, "student academic context must be retained as shared route metadata");
 assert.doesNotMatch(student, /<h1\b|rounded-2xl border border-slate-200 bg-white p-6 shadow-sm/, "student dashboard must not wrap its route title in a bespoke hero card");
 assert.match(admissions, /DashboardPageHeader/, "Admissions must use the shared route title");
 assert.doesNotMatch(admissions, /<h1\b|rounded-3xl border border-slate-200 bg-white p-6 shadow-sm/, "Admissions must not render a bespoke page title card");
@@ -96,16 +97,16 @@ assert.match(faculty, /LoadingState/, "faculty loading must use the shared loadi
 assert.match(faculty, /ErrorState/, "faculty errors must use the shared error component");
 assert.doesNotMatch(faculty, /handleLogout|ACADLYX Faculty Portal/, "faculty page must not duplicate shell sign-out or branding");
 assert.match(facultyAssignments, /DashboardPageHeader/, "faculty assignments must use the shared route header");
-assert.doesNotMatch(facultyAssignments, /<h1\\b|Loading assignments…|bg-slate-50/, "faculty assignments must not keep custom title or loading shells");
+assert.doesNotMatch(facultyAssignments, /<h1\b|Loading assignments…|min-h-screen/, "faculty assignments must not keep custom title or loading shells");
 assert.match(facultyAssignments, /SharedErrorState|ErrorState/, "faculty assignments must use the shared error state");
 assert.match(facultyAssignmentDetail, /DashboardPageHeader/, "faculty assignment detail must use the shared route header");
-assert.doesNotMatch(facultyAssignmentDetail, /<h1\\b|Loading…|bg-slate-50/, "faculty assignment detail must not keep custom title or loading shells");
+assert.doesNotMatch(facultyAssignmentDetail, /<h1\b|Loading…|min-h-screen/, "faculty assignment detail must not keep custom title or loading shells");
 assert.match(facultyAssignmentDetail, /SharedErrorState|ErrorState/, "faculty assignment detail must use the shared error state");
 assert.match(facultyAttendanceDetail, /DashboardPageHeader/, "faculty attendance detail must use the shared route header");
-assert.doesNotMatch(facultyAttendanceDetail, /<h1\\b|Loading attendance roster…|bg-slate-50/, "faculty attendance detail must not keep custom title or loading shells");
+assert.doesNotMatch(facultyAttendanceDetail, /<h1\b|Loading attendance roster…|min-h-screen/, "faculty attendance detail must not keep custom title or loading shells");
 assert.match(facultyAttendanceDetail, /SharedErrorState|ErrorState/, "faculty attendance detail must use the shared error state");
 assert.match(parentStudentDetail, /DashboardPageHeader/, "parent student detail must use the shared route header");
-assert.doesNotMatch(parentStudentDetail, /<h1\\b|bg-slate-950 p-6 text-white|Loading student portal…/, "parent student detail must not use the old dark hero or custom loading shell");
+assert.doesNotMatch(parentStudentDetail, /<h1\b|bg-slate-950 p-6 text-white|Loading student portal…/, "parent student detail must not use the old dark hero or custom loading shell");
 assert.match(parentStudentDetail, /SharedErrorState|ErrorState/, "parent student detail must use the shared error state");
 
 assert.match(intelligence, /DashboardPageHeader/, "intelligence page must use the shared page header");
