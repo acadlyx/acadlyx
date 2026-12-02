@@ -10,10 +10,6 @@ import { getNormalBalance, isIndependentJournalApprover, isIndependentJournalPos
 
 type Meta = { ipAddress?: string; userAgent?: string };
 type LineInput = { accountId: string; description?: string; debit: string; credit: string };
-const ACCOUNT_NORMAL_BALANCE: Record<string, "DEBIT" | "CREDIT"> = {
-  ASSET: "DEBIT", EXPENSE: "DEBIT", LIABILITY: "CREDIT", EQUITY: "CREDIT", INCOME: "CREDIT",
-};
-
 function decimal(value: string | Prisma.Decimal) {
   try { return new Prisma.Decimal(value); }
   catch { throw new AppError("Journal amounts must be valid decimal values", 422); }
@@ -255,7 +251,7 @@ export async function approveJournal(institutionId: string, actor: Authenticated
   if (!isIndependentJournalApprover(existing.createdById, existing.submittedById, actor.id)) throw new AppError("The creator and submitter cannot approve their own journal", 403);
   const lines = existing.lines.map((line) => ({ accountId: line.accountId, debit: line.debit.toString(), credit: line.credit.toString() }));
   const totals = assertBalanced(lines);
-  await assertActiveAccounts(institutionId, lines);
+  if (!existing.reversalOfId) await assertActiveAccounts(institutionId, lines);
   const updated = await prisma.$transaction(async (tx) => {
     const changed = await tx.accountingJournalEntry.updateMany({
       where: { id, institutionId, status: "PENDING_APPROVAL", updatedAt: existing.updatedAt },
@@ -334,6 +330,9 @@ export async function createReversalJournal(institutionId: string, actor: Authen
 export async function trialBalance(
   institutionId: string, filters: { dateFrom?: string; dateTo?: string },
 ) {
+  if (filters.dateFrom && filters.dateTo && filters.dateFrom > filters.dateTo) {
+    throw new AppError("Trial balance start date cannot be after its end date", 422);
+  }
   const entryDate = filters.dateFrom || filters.dateTo ? {
     ...(filters.dateFrom ? { gte: dateOnly(filters.dateFrom) } : {}),
     ...(filters.dateTo ? { lte: dateOnly(filters.dateTo) } : {}),
