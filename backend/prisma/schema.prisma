@@ -936,6 +936,9 @@ model AttendanceSession {
   sessionDate DateTime  @db.Date
   isSubmitted Boolean   @default(false)
   submittedAt DateTime?
+  /// A cancelled class is recorded at session level, not as student absences.
+  isSuspended Boolean @default(false)
+  suspensionReason String?
 
   /// Finalisation. A locked session can only be changed through an
   /// approved AttendanceCorrectionRequest, never by direct marking.
