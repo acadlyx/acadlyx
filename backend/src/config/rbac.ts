@@ -480,6 +480,7 @@ export const PERMISSIONS = [
   { key: "integrations.sso.manage", module: "integrations", description: "Configure Google Workspace, Microsoft Entra and institutional SSO" },
   { key: "integrations.mappings.manage", module: "integrations", description: "Manage external API and field mappings" },
   { key: "integrations.webhooks.manage", module: "integrations", description: "Manage API webhooks and delivery retries" },
+  { key: "analytics.read", module: "analytics", description: "View institutional analytics and reporting snapshots" },
   { key: "analytics.manage", module: "analytics", description: "Generate and manage institutional analytics snapshots" },
   { key: "ai.assistants.manage", module: "intelligence", description: "Configure AI assistants and permitted tools" },
   { key: "documents.extract", module: "documents", description: "Run and review document extraction and validation" },
