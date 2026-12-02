@@ -94,6 +94,7 @@ model Institution {
   opportunities         Opportunity[]
   studentSkills         StudentSkill[]
   applications          Application[]
+  placementApplicationEvents PlacementApplicationEvent[]
   placementCompanies        PlacementCompany[]
   placementCompanyContacts  PlacementCompanyContact[]
   placementCompanyHistory    PlacementCompanyHistory[]
@@ -371,6 +372,7 @@ model User {
   studentSkills           StudentSkill[]
   careerPaths             CareerPath[]
   placementApplicationsOwned Application[] @relation("PlacementApplicationStudent")
+  placementApplicationEventsCreated PlacementApplicationEvent[] @relation("PlacementApplicationEventActor")
   placementInterviews        PlacementInterviewParticipant[]
   placementOffers             PlacementOffer[]
   placementJoiningAsStudent PlacementJoiningVerification[] @relation("PlacementJoiningStudent")
@@ -1414,6 +1416,9 @@ model Application {
   placementDrive PlacementDrive? @relation(fields: [placementDriveId], references: [id], onDelete: SetNull)
   placementOpeningId String?
   placementOpening PlacementOpening? @relation(fields: [placementOpeningId], references: [id], onDelete: SetNull)
+  placementResumeId String?
+  placementResume PlacementResume? @relation("ApplicationResumeSnapshot", fields: [placementResumeId], references: [id], onDelete: SetNull)
+  events PlacementApplicationEvent[]
   status        String      @default("APPLICATION_SUBMITTED")
   appliedAt     DateTime    @default(now())
 
@@ -1425,6 +1430,26 @@ model Application {
   @@index([institutionId, placementOpeningId, status])
   @@unique([studentId, placementDriveId])
   @@map("applications")
+}
+
+model PlacementApplicationEvent {
+  id String @id @default(uuid())
+  institutionId String
+  institution Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  applicationId String
+  application Application @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  actorId String?
+  actor User? @relation("PlacementApplicationEventActor", fields: [actorId], references: [id], onDelete: SetNull)
+  eventType String
+  fromStatus String?
+  toStatus String?
+  visibility String @default("STUDENT") // STUDENT | INTERNAL
+  message String?
+  metadata Json?
+  createdAt DateTime @default(now())
+  @@index([institutionId, applicationId, createdAt])
+  @@index([institutionId, actorId, createdAt])
+  @@map("placement_application_events")
 }
 
 // ==========================================================
@@ -1891,6 +1916,7 @@ model PlacementResume {
   url String
   fileName String?
   isCurrent Boolean @default(true)
+  applications Application[] @relation("ApplicationResumeSnapshot")
   createdAt DateTime @default(now())
   @@index([institutionId, studentId, isCurrent])
   @@map("placement_resumes")
