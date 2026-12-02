@@ -176,7 +176,6 @@ model Institution {
   accreditationSubmissions AccreditationSubmission[]
   regulatoryReports RegulatoryReport[]
   regulatoryReportEvents RegulatoryReportEvent[]
-  regulatoryReportAttachments RegulatoryReportAttachment[]
   complianceRegisterItems ComplianceRegisterItem[]
   complianceRegisterEvents ComplianceRegisterEvent[]
   communicationConsents CommunicationConsent[]
@@ -2238,6 +2237,7 @@ model FileAsset {
   institution   Institution? @relation(fields: [institutionId], references: [id], onDelete: SetNull)
   employeeDocument EmployeeDocument?
   accreditationEvidence AccreditationEvidence[]
+  regulatoryReportAttachments RegulatoryReportAttachment[]
   ownerId       String?
   provider      String
   publicId      String
