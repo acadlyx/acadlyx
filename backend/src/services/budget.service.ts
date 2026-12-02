@@ -11,7 +11,7 @@ import {
 } from "./budget.domain";
 
 type Meta = { ipAddress?: string; userAgent?: string };
-type BudgetLineInput = { accountId: string; allocatedAmount: string; reserveAmount?: string; notes?: string };
+type BudgetLineInput = { accountId: string; allocatedAmount: string; reserveAmount?: string; notes?: string; costCenterId?:string; departmentId?:string; programId?:string };
 type BudgetInput = {
   fiscalYear: string; title: string; currency?: string; startDate: string; endDate: string;
   notes?: string; lines: BudgetLineInput[];
@@ -38,6 +38,34 @@ async function assertExpenseAccounts(institutionId: string, lines: BudgetLineInp
   });
   if(accounts.length!==ids.length) throw new AppError("Every budget allocation must reference a distinct active expense account in this institution",422);
 }
+async function assertBudgetDimensions(institutionId:string,lines:BudgetLineInput[]) {
+ const costCenterIds=[...new Set(lines.map(line=>line.costCenterId).filter((id):id is string=>Boolean(id)))];
+ const departmentIds=[...new Set(lines.map(line=>line.departmentId).filter((id):id is string=>Boolean(id)))];
+ const programIds=[...new Set(lines.map(line=>line.programId).filter((id):id is string=>Boolean(id)))];
+ const [costCenters,departments,programs]=await Promise.all([
+  costCenterIds.length?prisma.costCenter.findMany({where:{institutionId,id:{in:costCenterIds}},select:{id:true,departmentId:true}}):Promise.resolve([]),
+  departmentIds.length?prisma.department.findMany({where:{institutionId,id:{in:departmentIds}},select:{id:true}}):Promise.resolve([]),
+  programIds.length?prisma.program.findMany({where:{institutionId,id:{in:programIds}},select:{id:true,departmentId:true}}):Promise.resolve([]),
+ ]);
+ if(costCenters.length!==costCenterIds.length||departments.length!==departmentIds.length||programs.length!==programIds.length) {
+  throw new AppError("Budget dimensions must reference records in this institution",422);
+ }
+ const costById=new Map(costCenters.map(item=>[item.id,item.departmentId]));
+ const programById=new Map(programs.map(item=>[item.id,item.departmentId]));
+ for(const line of lines) {
+  const departmentId=line.departmentId??(line.programId?programById.get(line.programId)??undefined:undefined);
+  if(line.programId&&line.departmentId&&programById.get(line.programId)!==line.departmentId) {
+   throw new AppError("Selected programme does not belong to the selected department",422);
+  }
+  if(line.costCenterId&&line.departmentId&&costById.get(line.costCenterId)&&costById.get(line.costCenterId)!==line.departmentId) {
+   throw new AppError("Selected cost centre does not belong to the selected department",422);
+  }
+  if(line.costCenterId&&!line.departmentId&&line.programId&&costById.get(line.costCenterId)&&costById.get(line.costCenterId)!==departmentId) {
+   throw new AppError("Selected cost centre does not match the programme department",422);
+  }
+ }
+}
+
 async function findBudget(institutionId:string,id:string) {
   const budget=await prisma.institutionBudget.findFirst({
     where:{institutionId,id},
@@ -68,7 +96,7 @@ async function calculateActuals(institutionId:string,budget:Awaited<ReturnType<t
   const accountIds=budget.lines.map(line=>line.accountId);
   if(!accountIds.length)return [];
   const grouped=await prisma.accountingJournalLine.groupBy({
-    by:["accountId"],
+    by:["accountId","costCenterId","departmentId","programId"],
     where:{
       institutionId,accountId:{in:accountIds},
       journalEntry:{
@@ -78,12 +106,14 @@ async function calculateActuals(institutionId:string,budget:Awaited<ReturnType<t
     },
     _sum:{debit:true,credit:true},
   });
+  const dimensionKey=(row:{accountId:string;costCenterId:string|null;departmentId:string|null;programId:string|null})=>
+    [row.accountId,row.costCenterId??"",row.departmentId??"",row.programId??""].join("|");
   const actuals=new Map(grouped.map(row=>[
-    row.accountId,
+    dimensionKey(row),
     (row._sum.debit??new Prisma.Decimal(0)).minus(row._sum.credit??new Prisma.Decimal(0)),
   ]));
   return budget.lines.map(line=>{
-    const actual=actuals.get(line.accountId)??new Prisma.Decimal(0);
+    const actual=actuals.get(dimensionKey({accountId:line.accountId,costCenterId:line.costCenterId,departmentId:line.departmentId,programId:line.programId}))??new Prisma.Decimal(0);
     const available=line.allocatedAmount.minus(actual);
     const afterReserve=available.minus(line.reserveAmount);
     return {
@@ -175,6 +205,7 @@ export async function createBudget(
 ) {
   const totals=validateBudgetInput(input);
   await assertExpenseAccounts(institutionId,input.lines);
+  await assertBudgetDimensions(institutionId,input.lines);
   try {
     const budget=await prisma.$transaction(async tx=>{
       const created=await tx.institutionBudget.create({
@@ -187,6 +218,7 @@ export async function createBudget(
             allocatedAmount:new Prisma.Decimal(line.allocatedAmount),
             reserveAmount:new Prisma.Decimal(line.reserveAmount??"0"),
             notes:line.notes?.trim()||null,
+            costCenterId:line.costCenterId??null,departmentId:line.departmentId??null,programId:line.programId??null,
           }))},
         },
       });
@@ -211,6 +243,7 @@ export async function updateBudget(
   if(!["DRAFT","RETURNED"].includes(existing.status))throw new AppError("Only draft or returned budgets can be edited",409);
   const totals=validateBudgetInput(input);
   await assertExpenseAccounts(institutionId,input.lines);
+  await assertBudgetDimensions(institutionId,input.lines);
   const result=await prisma.$transaction(async tx=>{
     const changed=await tx.institutionBudget.updateMany({
       where:{id,institutionId,status:existing.status,updatedAt:existing.updatedAt},
@@ -227,6 +260,7 @@ export async function updateBudget(
         allocatedAmount:new Prisma.Decimal(line.allocatedAmount),
         reserveAmount:new Prisma.Decimal(line.reserveAmount??"0"),
         notes:line.notes?.trim()||null,
+        costCenterId:line.costCenterId??null,departmentId:line.departmentId??null,programId:line.programId??null,
         updatedAt:new Date(),
       })),
     });

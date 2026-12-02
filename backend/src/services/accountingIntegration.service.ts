@@ -301,3 +301,98 @@ export async function postProcurementGoodsReceipt(tx: LedgerTx, input: {
   });
   return journal;
 }
+
+
+/** Posts an approved payroll run as balanced, department-attributed ledger lines. */
+export async function postPayrollJournal(tx: LedgerTx, input: {
+  institutionId: string; actorId: string; payrollRunId: string;
+}) {
+  if (!(await accountingEnabled(tx,input.institutionId))) {
+    throw new AppError("Accounting is not enabled for this institution",403);
+  }
+  const run=await tx.payrollRun.findFirst({
+    where:{id:input.payrollRunId,institutionId:input.institutionId},
+  });
+  if(!run) throw new AppError("Payroll run not found",404);
+  if(run.status!=="APPROVED"&&run.status!=="PAID") {
+    throw new AppError("Only an approved or paid payroll run can be posted to the general ledger",409);
+  }
+  const sourceEventKey="PAYROLL_RUN_POSTED:"+run.id;
+  const existing=await tx.accountingJournalEntry.findFirst({
+    where:{institutionId:input.institutionId,sourceEventKey},
+    select:{id:true,entryNumber:true},
+  });
+  if(existing) return existing;
+
+  const lines=await tx.payrollLine.findMany({
+    where:{institutionId:input.institutionId,payrollRunId:run.id},
+    include:{employeeProfile:{select:{departmentId:true,department:{select:{name:true}}}}},
+  });
+  if(!lines.length) throw new AppError("Payroll run has no employee lines",409);
+
+  const salaryByDepartment=new Map<string,{name:string;salary:Prisma.Decimal;employer:Prisma.Decimal}>();
+  for(const line of lines) {
+    const departmentId=line.employeeProfile.departmentId??"UNASSIGNED";
+    const departmentName=line.employeeProfile.department?.name??"Unassigned department";
+    const current=salaryByDepartment.get(departmentId)??{name:departmentName,salary:new Prisma.Decimal(0),employer:new Prisma.Decimal(0)};
+    current.salary=current.salary.plus(line.grossAmount);
+    current.employer=current.employer.plus(line.employerContribution);
+    salaryByDepartment.set(departmentId,current);
+  }
+  const actorId=await systemActor(tx,input.institutionId,input.actorId);
+  const accountDefinitions={
+    salaryExpense:{code:"5000-PAYROLL-SALARY",name:"Employee salary expense",accountType:"EXPENSE"},
+    employerExpense:{code:"5010-EMPLOYER-STATUTORY",name:"Employer statutory contribution expense",accountType:"EXPENSE"},
+    salaryPayable:{code:"2200-PAYROLL-PAYABLE",name:"Net salary payable",accountType:"LIABILITY"},
+    employeeDeductions:{code:"2210-EMPLOYEE-DEDUCTIONS",name:"Employee statutory deductions payable",accountType:"LIABILITY"},
+    employerPayable:{code:"2220-EMPLOYER-STATUTORY-PAYABLE",name:"Employer statutory contributions payable",accountType:"LIABILITY"},
+  };
+  const accounts:Record<string,string>={};
+  for(const [key,definition] of Object.entries(accountDefinitions)) {
+    accounts[key]=await ensureFeeAccount(tx,input.institutionId,actorId,definition);
+  }
+  const journalLines:Array<{accountId:string;description:string;debit:Prisma.Decimal;credit:Prisma.Decimal;departmentId?:string|null}>=[];
+  for(const [departmentId,amounts] of salaryByDepartment) {
+    if(amounts.salary.gt(0)) journalLines.push({
+      accountId:accounts.salaryExpense,description:"Salary expense — "+amounts.name,
+      debit:amounts.salary,credit:new Prisma.Decimal(0),departmentId:departmentId==="UNASSIGNED"?null:departmentId,
+    });
+    if(amounts.employer.gt(0)) journalLines.push({
+      accountId:accounts.employerExpense,description:"Employer statutory cost — "+amounts.name,
+      debit:amounts.employer,credit:new Prisma.Decimal(0),departmentId:departmentId==="UNASSIGNED"?null:departmentId,
+    });
+  }
+  const net=new Prisma.Decimal(run.netTotal),employeeDeductions=new Prisma.Decimal(run.employeeDeductions),
+    employerContributions=new Prisma.Decimal(run.employerContributions);
+  if(net.gt(0)) journalLines.push({accountId:accounts.salaryPayable,description:"Net salary payable for payroll "+run.id,debit:new Prisma.Decimal(0),credit:net});
+  if(employeeDeductions.gt(0)) journalLines.push({accountId:accounts.employeeDeductions,description:"Employee statutory deductions payable",debit:new Prisma.Decimal(0),credit:employeeDeductions});
+  if(employerContributions.gt(0)) journalLines.push({accountId:accounts.employerPayable,description:"Employer statutory contributions payable",debit:new Prisma.Decimal(0),credit:employerContributions});
+  const debit=journalLines.reduce((sum,line)=>sum.plus(line.debit),new Prisma.Decimal(0));
+  const credit=journalLines.reduce((sum,line)=>sum.plus(line.credit),new Prisma.Decimal(0));
+  if(journalLines.length<2||!debit.equals(credit)) {
+    throw new AppError("Payroll journal is not balanced; reconcile payroll totals before posting",409);
+  }
+  const periodEnd=run.periodEnd.toISOString().slice(0,10);
+  const now=new Date();
+  const journal=await tx.accountingJournalEntry.create({
+    data:{
+      institutionId:input.institutionId,
+      entryNumber:"AUTO-PAYROLL-"+periodEnd.replaceAll("-","")+"-"+randomUUID().slice(0,8).toUpperCase(),
+      entryDate:new Date(periodEnd+"T00:00:00.000Z"),
+      description:"Payroll expense and statutory liabilities",
+      referenceType:"AUTOMATED_PAYROLL",referenceNumber:periodEnd,sourceModule:"HRMS",
+      sourceType:"PAYROLL_RUN",sourceEntityId:run.id,sourceEventKey,status:"POSTED",
+      createdById:actorId,postedById:actorId,postedAt:now,
+      lines:{create:journalLines.map((line,index)=>({
+        institutionId:input.institutionId,accountId:line.accountId,lineNumber:index+1,
+        description:line.description,debit:line.debit,credit:line.credit,departmentId:line.departmentId??null,
+      }))},
+    },
+    select:{id:true,entryNumber:true},
+  });
+  await tx.accountingJournalEvent.create({data:{
+    institutionId:input.institutionId,journalEntryId:journal.id,fromStatus:null,toStatus:"POSTED",
+    changedById:actorId,note:"Department-attributed payroll journal posted from run "+run.id,
+  }});
+  return journal;
+}

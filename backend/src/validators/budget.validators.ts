@@ -9,6 +9,9 @@ const line = z.object({
   allocatedAmount: amount,
   reserveAmount: amount.default("0"),
   notes: z.string().trim().max(1000).optional(),
+  costCenterId: uuid.optional(),
+  departmentId: uuid.optional(),
+  programId: uuid.optional(),
 });
 export const budgetCreateSchema = z.object({
   fiscalYear: z.string().regex(/^FY\d{4}-\d{2}$/),

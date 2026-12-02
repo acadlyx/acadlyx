@@ -433,6 +433,70 @@ export const PERMISSIONS = [
 
   { key: "plans.manage", module: "saas", description: "Manage platform subscription plans" },
 
+  { key: "accounting.cost-centres.read", module: "accounting", description: "View cost centres and department/programme accounting" },
+  { key: "accounting.cost-centres.manage", module: "accounting", description: "Create and manage cost centres" },
+  { key: "accounting.bank.read", module: "accounting", description: "View bank accounts, statements and reconciliations" },
+  { key: "accounting.bank.manage", module: "accounting", description: "Manage bank accounts and statement imports" },
+  { key: "accounting.reconcile", module: "accounting", description: "Match and approve bank reconciliations" },
+  { key: "accounting.payables.read", module: "accounting", description: "View accounts payable and vendor payment liabilities" },
+  { key: "accounting.payables.manage", module: "accounting", description: "Create and settle vendor payables" },
+  { key: "accounting.receivables.read", module: "accounting", description: "View accounts receivable" },
+  { key: "accounting.receivables.manage", module: "accounting", description: "Create and reconcile receivables" },
+  { key: "accounting.assets.read", module: "accounting", description: "View fixed assets and depreciation schedules" },
+  { key: "accounting.assets.manage", module: "accounting", description: "Manage fixed assets and post depreciation" },
+  { key: "procurement.rfq.manage", module: "procurement", description: "Create RFQs and compare vendor quotations" },
+  { key: "procurement.committee.manage", module: "procurement", description: "Manage purchase committees and decisions" },
+  { key: "procurement.invoice.manage", module: "procurement", description: "Manage purchase invoices and returns" },
+  { key: "procurement.vendor.verify", module: "procurement", description: "Verify vendor credentials and statutory documents" },
+  { key: "procurement.vendor.review", module: "procurement", description: "Record vendor performance reviews" },
+  { key: "inventory.transfers.manage", module: "inventory", description: "Manage department-wise store transfers" },
+  { key: "inventory.batches.manage", module: "inventory", description: "Manage barcode, batch and expiry tracking" },
+  { key: "inventory.stocktake.manage", module: "inventory", description: "Run physical inventory verification and valuation" },
+  { key: "scholarships.disburse", module: "scholarships", description: "Approve and process scholarship disbursements" },
+  { key: "student-grievances.read", module: "students", description: "View grievance and anti-ragging cases within authority" },
+  { key: "student-grievances.manage", module: "students", description: "Assign, investigate and resolve student grievances" },
+  { key: "student-grievances.submit", module: "students", description: "Submit a confidential student grievance" },
+  { key: "student-welfare.read", module: "students", description: "View student mentorship, counselling and welfare cases" },
+  { key: "student-welfare.manage", module: "students", description: "Manage student welfare and disciplinary cases" },
+  { key: "mentorship.manage", module: "students", description: "Assign and manage faculty mentors" },
+  { key: "feedback.read", module: "students", description: "View feedback and institutional surveys" },
+  { key: "feedback.submit", module: "students", description: "Submit student and parent feedback" },
+  { key: "ptm.manage", module: "students", description: "Schedule parent-teacher meetings and follow-ups" },
+  { key: "hostel.applications.read", module: "hostel", description: "View hostel applications and waiting lists" },
+  { key: "hostel.applications.manage", module: "hostel", description: "Review and allocate hostel applications" },
+  { key: "hostel.mess.manage", module: "hostel", description: "Manage mess subscriptions, menus and meal attendance" },
+  { key: "hostel.complaints.manage", module: "hostel", description: "Manage hostel complaints and warden dashboard" },
+  { key: "hostel.movement.approve", module: "hostel", description: "Approve student outings and late-entry requests" },
+  { key: "hostel.movement.request", module: "hostel", description: "Request hostel outings and late-entry permissions" },
+  { key: "hostel.application.submit", module: "hostel", description: "Apply for hostel accommodation" },
+  { key: "transport.staff.manage", module: "transport", description: "Manage drivers, conductors and verification" },
+  { key: "transport.tracking.read", module: "transport", description: "View live fleet location and route telemetry" },
+  { key: "transport.maintenance.manage", module: "transport", description: "Manage fuel, insurance, fleet and maintenance records" },
+  { key: "security.incidents.read", module: "operations", description: "View security incidents and response timelines" },
+  { key: "security.incidents.manage", module: "operations", description: "Manage emergency response and incident resolution" },
+  { key: "facilities.bookings.read", module: "facilities", description: "View classroom, lab and auditorium bookings" },
+  { key: "facilities.bookings.manage", module: "facilities", description: "Request and approve facility bookings" },
+  { key: "facilities.maintenance.manage", module: "facilities", description: "Manage preventive maintenance plans and tasks" },
+  { key: "integrations.sso.manage", module: "integrations", description: "Configure Google Workspace, Microsoft Entra and institutional SSO" },
+  { key: "integrations.mappings.manage", module: "integrations", description: "Manage external API and field mappings" },
+  { key: "integrations.webhooks.manage", module: "integrations", description: "Manage API webhooks and delivery retries" },
+  { key: "analytics.manage", module: "analytics", description: "Generate and manage institutional analytics snapshots" },
+  { key: "ai.assistants.manage", module: "intelligence", description: "Configure AI assistants and permitted tools" },
+  { key: "documents.extract", module: "documents", description: "Run and review document extraction and validation" },
+  { key: "workflow.definitions.manage", module: "operations", description: "Build and publish no-code workflows" },
+  { key: "workflow.tasks.read", module: "operations", description: "View assigned workflow tasks and SLA status" },
+  { key: "workflow.tasks.act", module: "operations", description: "Complete conditional approval and escalation tasks" },
+  { key: "workflow.sla.manage", module: "operations", description: "Configure workflow SLA and escalation policies" },
+  { key: "data.migration.manage", module: "import_export", description: "Manage validated data migration jobs" },
+  { key: "data.warehouse.manage", module: "analytics", description: "Manage centralized warehouse and campus consolidation" },
+  { key: "tenants.branding.manage", module: "cms", description: "Manage tenant white-label branding" },
+  { key: "tenants.analytics.read", module: "analytics", description: "View tenant usage and adoption analytics" },
+  { key: "backup.read", module: "audit", description: "View backup and disaster-recovery status" },
+  { key: "backup.manage", module: "audit", description: "Manage backup verification and restore tests" },
+  { key: "security.access-review.manage", module: "audit", description: "Run periodic user access and permission reviews" },
+
+  { key: "hr.payroll.accounting.post", module: "accounting", description: "Post approved payroll runs to the general ledger" },
+
   // Typed capabilities granted by getRolePermissions() for scoped communications.
   { key: "notices.read", module: "notices", description: "View notices within the user's authorized scope" },
   { key: "notices.manage", module: "notices", description: "Create and manage notices within the user's authorized scope" },
@@ -640,6 +704,41 @@ const ENTERPRISE_CAMPUS_ADMIN: PermissionKey[] = [
   "hostel.read","hostel.manage","hostel.allocate","transport.read","transport.manage","transport.assign",
   "visitors.read","visitors.manage","facilities.read","facilities.manage","facilities.close",
 ];
+
+const ENTERPRISE_FINANCE_ADMIN: PermissionKey[] = [
+ "accounting.read","accounting.cost-centres.read","accounting.cost-centres.manage","accounting.bank.read","accounting.bank.manage","accounting.reconcile",
+ "accounting.payables.read","accounting.payables.manage","accounting.receivables.read","accounting.receivables.manage","accounting.assets.read","accounting.assets.manage",
+];
+const ENTERPRISE_PROCUREMENT_ADVANCED: PermissionKey[] = [
+ "procurement.rfq.manage","procurement.committee.manage","procurement.invoice.manage","procurement.vendor.verify","procurement.vendor.review",
+ "inventory.transfers.manage","inventory.batches.manage","inventory.stocktake.manage","scholarships.disburse",
+];
+const ENTERPRISE_STUDENT_SERVICES: PermissionKey[] = [
+ "student-grievances.read","student-grievances.manage","student-welfare.read","student-welfare.manage","mentorship.manage","feedback.read","ptm.manage",
+];
+const ENTERPRISE_HOSTEL_SERVICES: PermissionKey[] = [
+ "hostel.applications.read","hostel.applications.manage","hostel.mess.manage","hostel.complaints.manage","hostel.movement.approve",
+];
+const ENTERPRISE_TRANSPORT_SERVICES: PermissionKey[] = [
+ "transport.staff.manage","transport.tracking.read","transport.maintenance.manage",
+];
+const ENTERPRISE_FACILITY_SERVICES: PermissionKey[] = [
+ "security.incidents.read","security.incidents.manage","facilities.bookings.read","facilities.bookings.manage","facilities.maintenance.manage",
+];
+const ENTERPRISE_GOVERNANCE_ADMIN: PermissionKey[] = [
+ "integrations.sso.manage","integrations.mappings.manage","integrations.webhooks.manage","analytics.manage","ai.assistants.manage","documents.extract",
+ "workflow.definitions.manage","workflow.tasks.read","workflow.tasks.act","workflow.sla.manage","data.migration.manage","data.warehouse.manage",
+ "tenants.branding.manage","tenants.analytics.read","backup.read","backup.manage","security.access-review.manage",
+];
+const ENTERPRISE_GOVERNANCE_READ: PermissionKey[] = [
+ "analytics.read","intelligence.read","student-grievances.read","student-welfare.read","feedback.read",
+ "facilities.bookings.read","security.incidents.read","hostel.applications.read","transport.tracking.read",
+];
+
+const ENTERPRISE_STUDENT_SELF_SERVICE_V2: PermissionKey[] = [
+ "student-grievances.submit","feedback.submit","hostel.application.submit","hostel.movement.request",
+];
+
 const ENTERPRISE_RESEARCH_ADMIN: PermissionKey[] = ["research.read","research.manage"];
 const ENTERPRISE_INTERNSHIP_ADMIN: PermissionKey[] = ["internships.read","internships.manage"];
 const ENTERPRISE_ALUMNI_ADMIN: PermissionKey[] = ["alumni.read","alumni.manage"];
@@ -671,6 +770,13 @@ export const ROLE_PERMISSIONS: Record<
     ...ENTERPRISE_INVENTORY_ADMIN,
     ...ENTERPRISE_SCHOLARSHIP_ADMIN,
     ...ENTERPRISE_CAMPUS_ADMIN,
+    ...ENTERPRISE_FINANCE_ADMIN,
+    ...ENTERPRISE_PROCUREMENT_ADVANCED,
+    ...ENTERPRISE_STUDENT_SERVICES,
+    ...ENTERPRISE_HOSTEL_SERVICES,
+    ...ENTERPRISE_TRANSPORT_SERVICES,
+    ...ENTERPRISE_FACILITY_SERVICES,
+    ...ENTERPRISE_GOVERNANCE_ADMIN,
     ...ENTERPRISE_RESEARCH_ADMIN,
     ...ENTERPRISE_INTERNSHIP_ADMIN,
     ...ENTERPRISE_ALUMNI_ADMIN,
@@ -848,6 +954,9 @@ export const ROLE_PERMISSIONS: Record<
   ],
 
   CHAIRMAN: [
+    ...ENTERPRISE_FINANCE_ADMIN,
+    ...ENTERPRISE_PROCUREMENT_ADVANCED,
+    ...ENTERPRISE_GOVERNANCE_READ,
     ...ENTERPRISE_PROCUREMENT_ADMIN,
     ...ENTERPRISE_INVENTORY_ADMIN,
     ...ENTERPRISE_SCHOLARSHIP_ADMIN,
@@ -905,6 +1014,10 @@ export const ROLE_PERMISSIONS: Record<
   ],
 
   MANAGEMENT: [
+    ...ENTERPRISE_FINANCE_ADMIN,
+    ...ENTERPRISE_PROCUREMENT_ADVANCED,
+    ...ENTERPRISE_STUDENT_SERVICES,
+    ...ENTERPRISE_GOVERNANCE_READ,
     ...ENTERPRISE_PROCUREMENT_ADMIN,
     ...ENTERPRISE_INVENTORY_ADMIN,
     ...ENTERPRISE_SCHOLARSHIP_ADMIN,
@@ -956,6 +1069,10 @@ export const ROLE_PERMISSIONS: Record<
   ],
 
   DIRECTOR: [
+    ...ENTERPRISE_FINANCE_ADMIN,
+    ...ENTERPRISE_PROCUREMENT_ADVANCED,
+    ...ENTERPRISE_STUDENT_SERVICES,
+    ...ENTERPRISE_GOVERNANCE_READ,
     ...ENTERPRISE_PROCUREMENT_ADMIN,
     ...ENTERPRISE_INVENTORY_ADMIN,
     ...ENTERPRISE_SCHOLARSHIP_ADMIN,
@@ -1038,6 +1155,7 @@ export const ROLE_PERMISSIONS: Record<
   ],
 
   DEAN: [
+    ...ENTERPRISE_GOVERNANCE_READ,
     "placements.read",
     ...EVENTS_READ,
     "fees.collection.read",
@@ -1116,6 +1234,10 @@ export const ROLE_PERMISSIONS: Record<
 
 
   REGISTRAR: [
+    ...ENTERPRISE_GOVERNANCE_READ,
+    "student-grievances.manage",
+    "student-welfare.manage",
+    "ptm.manage",
     "placements.read",
     ...EVENTS_READ,
     "events.manage",
@@ -1208,6 +1330,8 @@ export const ROLE_PERMISSIONS: Record<
   ],
 
   HOD: [
+    ...ENTERPRISE_GOVERNANCE_READ,
+    "mentorship.manage",
     "placements.read",
     ...EVENTS_READ,
     "fees.collection.read",
@@ -1358,6 +1482,9 @@ export const ROLE_PERMISSIONS: Record<
   ],
 
   ACCOUNTS: [
+    "hr.payroll.accounting.post",
+    ...ENTERPRISE_FINANCE_ADMIN,
+    ...ENTERPRISE_PROCUREMENT_ADVANCED,
     ...ENTERPRISE_PROCUREMENT_ADMIN,
     ...ENTERPRISE_INVENTORY_ADMIN,
     ...ENTERPRISE_SCHOLARSHIP_ADMIN,
@@ -1655,6 +1782,7 @@ export const ROLE_PERMISSIONS: Record<
   ],
 
   IT: [
+    ...ENTERPRISE_GOVERNANCE_ADMIN,
     ...ENTERPRISE_INTEGRATION_ADMIN,
     ...EVENTS_READ,
     "users.read",
@@ -1691,6 +1819,7 @@ export const ROLE_PERMISSIONS: Record<
   ],
 
   STUDENT: [
+    ...ENTERPRISE_STUDENT_SELF_SERVICE_V2,
     ...ENTERPRISE_STUDENT_SELF_SERVICE,
     ...EVENTS_READ,
     "placements.read",
@@ -1744,6 +1873,7 @@ export const ROLE_PERMISSIONS: Record<
   ],
 
   PARENT: [
+    "feedback.submit",
     "placements.read",
     ...EVENTS_READ,
     "attendance.read",

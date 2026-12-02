@@ -3663,6 +3663,12 @@ model Vendor {
   taxRegistration String?
   address         String?
   status          String      @default("ACTIVE")
+  verificationStatus String @default("UNVERIFIED")
+  verifiedAt      DateTime?
+  verifiedById    String?
+  paymentTermsDays Int @default(30)
+  performanceScore Decimal? @db.Decimal(5,2)
+  bankDetails     Json?
   createdById     String
   createdAt       DateTime    @default(now())
   updatedAt       DateTime    @updatedAt
@@ -3844,6 +3850,9 @@ model InventoryItem {
   requisitionLines PurchaseRequisitionLine[]
   purchaseOrderLines PurchaseOrderLine[]
   goodsReceiptLines GoodsReceiptLine[]
+  barcode        String?
+  trackExpiry    Boolean @default(false)
+  valuationMethod String @default("WEIGHTED_AVERAGE")
   isActive       Boolean     @default(true)
   description    String?
   createdById    String
@@ -4318,6 +4327,13 @@ model AlumniEngagement {
 }
 
 model IntegrationConnection {
+  authType         String?
+  secretReference  String?
+  syncMode         String? 
+  externalTenantId String?
+  lastError        String?
+  lastSuccessfulSyncAt DateTime?
+
   id              String      @id @default(uuid())
   institutionId   String
   institution     Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
@@ -4487,6 +4503,10 @@ model AccountingJournalLine {
   debit         Decimal               @default(0) @db.Decimal(18, 2)
   credit        Decimal               @default(0) @db.Decimal(18, 2)
 
+  costCenterId String?
+  departmentId String?
+  programId String?
+
   @@unique([institutionId, id])
   @@unique([institutionId, journalEntryId, lineNumber])
   @@index([institutionId, accountId, journalEntryId])
@@ -4556,6 +4576,10 @@ model InstitutionBudgetLine {
   notes          String?
   createdAt      DateTime              @default(now())
   updatedAt      DateTime              @updatedAt
+
+  costCenterId String?
+  departmentId String?
+  programId String?
 
   @@unique([institutionId, id])
   @@unique([institutionId, budgetId, accountId])
@@ -5714,6 +5738,1515 @@ model CommunicationAutomationEvent {
   @@unique([institutionId, ruleId, domainEventId])
   @@index([institutionId, status, createdAt])
   @@map("communication_automation_events")
+}
+
+
+model CostCenter {
+ id String @id @default(uuid())
+ institutionId String
+ code String
+ name String
+ departmentId String?
+ parentId String?
+ isActive Boolean @default(true)
+ createdById String
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ @@unique([institutionId, id])
+ @@unique([institutionId, code])
+ @@index([institutionId, departmentId, isActive])
+ @@map("cost_centers")
+}
+model BankAccount {
+ id String @id @default(uuid())
+ institutionId String
+ code String
+ bankName String
+ branchName String?
+ accountName String
+ accountNumberEncrypted String
+ accountNumberLast4 String
+ ifscCode String?
+ currency String @default("INR")
+ ledgerAccountId String?
+ openingBalance Decimal @default(0) @db.Decimal(18,2)
+ openingDate DateTime @db.Date
+ status String @default("ACTIVE")
+ createdById String
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ @@unique([institutionId, id])
+ @@unique([institutionId, code])
+ @@index([institutionId, status, bankName])
+ @@map("bank_accounts")
+}
+model BankStatementLine {
+ id String @id @default(uuid())
+ institutionId String
+ bankAccountId String
+ externalLineId String?
+ transactionDate DateTime @db.Date
+ valueDate DateTime? @db.Date
+ description String
+ reference String?
+ debit Decimal @default(0) @db.Decimal(18,2)
+ credit Decimal @default(0) @db.Decimal(18,2)
+ balance Decimal? @db.Decimal(18,2)
+ status String @default("UNMATCHED")
+ sourceHash String
+ importBatchId String?
+ createdAt DateTime @default(now())
+ @@unique([institutionId, id])
+ @@unique([institutionId, bankAccountId, sourceHash])
+ @@index([institutionId, bankAccountId, transactionDate, status])
+ @@map("bank_statement_lines")
+}
+model BankReconciliation {
+ id String @id @default(uuid())
+ institutionId String
+ bankAccountId String
+ periodStart DateTime @db.Date
+ periodEnd DateTime @db.Date
+ statementBalance Decimal @db.Decimal(18,2)
+ ledgerBalance Decimal @db.Decimal(18,2)
+ difference Decimal @db.Decimal(18,2)
+ status String @default("DRAFT")
+ completedAt DateTime?
+ completedById String?
+ reviewNote String?
+ createdById String
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ @@unique([institutionId, id])
+ @@unique([institutionId, bankAccountId, periodStart, periodEnd])
+ @@index([institutionId, status, periodEnd])
+ @@map("bank_reconciliations")
+}
+model BankReconciliationMatch {
+ id String @id @default(uuid())
+ institutionId String
+ reconciliationId String
+ statementLineId String
+ journalLineId String?
+ matchType String
+ matchedAmount Decimal @db.Decimal(18,2)
+ matchedById String
+ matchedAt DateTime @default(now())
+ note String?
+ @@unique([institutionId, id])
+ @@unique([institutionId, statementLineId])
+ @@index([institutionId, reconciliationId])
+ @@map("bank_reconciliation_matches")
+}
+model AccountsPayableItem {
+ id String @id @default(uuid())
+ institutionId String
+ vendorId String
+ invoiceId String?
+ referenceNumber String
+ description String
+ invoiceDate DateTime @db.Date
+ dueDate DateTime @db.Date
+ amount Decimal @db.Decimal(18,2)
+ taxAmount Decimal @default(0) @db.Decimal(18,2)
+ paidAmount Decimal @default(0) @db.Decimal(18,2)
+ status String @default("OPEN")
+ ledgerAccountId String?
+ createdById String
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ @@unique([institutionId, id])
+ @@unique([institutionId, vendorId, referenceNumber])
+ @@index([institutionId, status, dueDate])
+ @@index([institutionId, vendorId, invoiceDate])
+ @@map("accounts_payable_items")
+}
+model AccountsReceivableItem {
+ id String @id @default(uuid())
+ institutionId String
+ customerType String
+ customerId String?
+ referenceNumber String
+ description String
+ invoiceDate DateTime @db.Date
+ dueDate DateTime @db.Date
+ amount Decimal @db.Decimal(18,2)
+ receivedAmount Decimal @default(0) @db.Decimal(18,2)
+ status String @default("OPEN")
+ ledgerAccountId String?
+ sourceModule String?
+ sourceEntityId String?
+ createdById String
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ @@unique([institutionId, id])
+ @@unique([institutionId, referenceNumber])
+ @@index([institutionId, status, dueDate])
+ @@index([institutionId, customerType, customerId])
+ @@map("accounts_receivable_items")
+}
+model VendorInvoice {
+ id String @id @default(uuid())
+ institutionId String
+ vendorId String
+ purchaseOrderId String?
+ invoiceNumber String
+ invoiceDate DateTime @db.Date
+ dueDate DateTime? @db.Date
+ currency String @default("INR")
+ subtotal Decimal @default(0) @db.Decimal(18,2)
+ taxAmount Decimal @default(0) @db.Decimal(18,2)
+ totalAmount Decimal @default(0) @db.Decimal(18,2)
+ status String @default("DRAFT")
+ fileAssetId String?
+ reviewNote String?
+ createdById String
+ approvedById String?
+ approvedAt DateTime?
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ @@unique([institutionId, id])
+ @@unique([institutionId, vendorId, invoiceNumber])
+ @@index([institutionId, status, dueDate])
+ @@index([institutionId, vendorId, invoiceDate])
+ @@map("vendor_invoices")
+}
+model VendorPayment {
+ id String @id @default(uuid())
+ institutionId String
+ vendorInvoiceId String
+ paymentNumber String
+ paymentDate DateTime @db.Date
+ amount Decimal @db.Decimal(18,2)
+ mode String
+ bankAccountId String?
+ transactionReference String?
+ status String @default("DRAFT")
+ createdById String
+ approvedById String?
+ paidAt DateTime?
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ @@unique([institutionId, id])
+ @@unique([institutionId, paymentNumber])
+ @@index([institutionId, vendorInvoiceId, paymentDate])
+ @@index([institutionId, status, paymentDate])
+ @@map("vendor_payments")
+}
+model FixedAsset {
+ id String @id @default(uuid())
+ institutionId String
+ assetCode String
+ name String
+ category String
+ departmentId String?
+ costCenterId String?
+ location String?
+ vendorId String?
+ purchaseDate DateTime @db.Date
+ capitalizationDate DateTime @db.Date
+ acquisitionCost Decimal @db.Decimal(18,2)
+ salvageValue Decimal @default(0) @db.Decimal(18,2)
+ usefulLifeMonths Int
+ depreciationMethod String @default("STRAIGHT_LINE")
+ accumulatedDepreciation Decimal @default(0) @db.Decimal(18,2)
+ netBookValue Decimal @db.Decimal(18,2)
+ status String @default("IN_SERVICE")
+ serialNumber String?
+ barcode String?
+ fileAssetId String?
+ createdById String
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ @@unique([institutionId, id])
+ @@unique([institutionId, assetCode])
+ @@index([institutionId, departmentId, status])
+ @@index([institutionId, costCenterId, status])
+ @@map("fixed_assets")
+}
+model AssetDepreciationEntry {
+ id String @id @default(uuid())
+ institutionId String
+ assetId String
+ periodStart DateTime @db.Date
+ periodEnd DateTime @db.Date
+ depreciation Decimal @db.Decimal(18,2)
+ openingBookValue Decimal @db.Decimal(18,2)
+ closingBookValue Decimal @db.Decimal(18,2)
+ journalEntryId String?
+ status String @default("DRAFT")
+ postedAt DateTime?
+ createdById String
+ createdAt DateTime @default(now())
+ @@unique([institutionId, id])
+ @@unique([institutionId, assetId, periodStart, periodEnd])
+ @@index([institutionId, periodEnd, status])
+ @@map("asset_depreciation_entries")
+}
+model RequestForQuotation {
+ id String @id @default(uuid())
+ institutionId String
+ rfqNumber String
+ requisitionId String?
+ title String
+ description String
+ issueDate DateTime @db.Date
+ closingDate DateTime @db.Date
+ status String @default("DRAFT")
+ createdById String
+ approvedById String?
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ @@unique([institutionId, id])
+ @@unique([institutionId, rfqNumber])
+ @@index([institutionId, status, closingDate])
+ @@map("request_for_quotations")
+}
+model VendorQuotation {
+ id String @id @default(uuid())
+ institutionId String
+ rfqId String
+ vendorId String
+ quotationNumber String
+ quotedAt DateTime @db.Date
+ validUntil DateTime? @db.Date
+ currency String @default("INR")
+ subtotal Decimal @default(0) @db.Decimal(18,2)
+ taxAmount Decimal @default(0) @db.Decimal(18,2)
+ totalAmount Decimal @default(0) @db.Decimal(18,2)
+ deliveryDays Int?
+ warrantyMonths Int?
+ terms String?
+ attachmentFileId String?
+ status String @default("RECEIVED")
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ @@unique([institutionId, id])
+ @@unique([institutionId, rfqId, vendorId])
+ @@index([institutionId, rfqId, totalAmount])
+ @@map("vendor_quotations")
+}
+model PurchaseCommittee {
+ id String @id @default(uuid())
+ institutionId String
+ code String
+ name String
+ charter String?
+ status String @default("ACTIVE")
+ chairpersonId String?
+ createdById String
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ @@unique([institutionId, id])
+ @@unique([institutionId, code])
+ @@index([institutionId, status])
+ @@map("purchase_committees")
+}
+model PurchaseCommitteeMember {
+ id String @id @default(uuid())
+ institutionId String
+ committeeId String
+ userId String
+ role String
+ effectiveFrom DateTime @db.Date
+ effectiveTo DateTime? @db.Date
+ @@unique([institutionId, id])
+ @@unique([institutionId, committeeId, userId, effectiveFrom])
+ @@index([institutionId, userId, effectiveTo])
+ @@map("purchase_committee_members")
+}
+model PurchaseInvoice {
+ id String @id @default(uuid())
+ institutionId String
+ purchaseOrderId String
+ vendorInvoiceId String?
+ invoiceNumber String
+ invoiceDate DateTime @db.Date
+ subtotal Decimal @db.Decimal(18,2)
+ taxAmount Decimal @default(0) @db.Decimal(18,2)
+ totalAmount Decimal @db.Decimal(18,2)
+ status String @default("PENDING_MATCH")
+ varianceNote String?
+ approvedById String?
+ approvedAt DateTime?
+ createdById String
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ @@unique([institutionId, id])
+ @@unique([institutionId, invoiceNumber])
+ @@index([institutionId, purchaseOrderId, status])
+ @@map("purchase_invoices")
+}
+model PurchaseReturn {
+ id String @id @default(uuid())
+ institutionId String
+ purchaseInvoiceId String?
+ purchaseOrderId String
+ returnNumber String
+ returnDate DateTime @db.Date
+ reason String
+ amount Decimal @default(0) @db.Decimal(18,2)
+ status String @default("DRAFT")
+ vendorCreditNote String?
+ createdById String
+ approvedById String?
+ approvedAt DateTime?
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ @@unique([institutionId, id])
+ @@unique([institutionId, returnNumber])
+ @@index([institutionId, purchaseOrderId, returnDate])
+ @@map("purchase_returns")
+}
+model VendorVerification {
+ id String @id @default(uuid())
+ institutionId String
+ vendorId String
+ verificationType String
+ documentReference String?
+ validUntil DateTime? @db.Date
+ status String @default("PENDING")
+ reviewedById String?
+ reviewedAt DateTime?
+ reviewNote String?
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ @@unique([institutionId, id])
+ @@index([institutionId, vendorId, status, validUntil])
+ @@map("vendor_verifications")
+}
+model VendorPerformanceReview {
+ id String @id @default(uuid())
+ institutionId String
+ vendorId String
+ purchaseOrderId String?
+ qualityScore Int
+ deliveryScore Int
+ complianceScore Int
+ overallScore Decimal @db.Decimal(5,2)
+ comments String?
+ reviewedById String
+ reviewedAt DateTime @default(now())
+ @@unique([institutionId, id])
+ @@index([institutionId, vendorId, reviewedAt])
+ @@map("vendor_performance_reviews")
+}
+model InventoryTransfer {
+ id String @id @default(uuid())
+ institutionId String
+ transferNumber String
+ fromStoreId String
+ toStoreId String
+ status String @default("DRAFT")
+ requestedById String
+ approvedById String?
+ shippedAt DateTime?
+ receivedAt DateTime?
+ note String?
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ lines InventoryTransferLine[]
+ @@unique([institutionId, id])
+ @@unique([institutionId, transferNumber])
+ @@index([institutionId, status, createdAt])
+ @@map("inventory_transfers")
+}
+model InventoryTransferLine {
+ id String @id @default(uuid())
+ institutionId String
+ transferId String
+ itemId String
+ quantity Decimal @db.Decimal(14,3)
+ receivedQuantity Decimal? @db.Decimal(14,3)
+ unitCost Decimal? @db.Decimal(16,2)
+ createdAt DateTime @default(now())
+ @@unique([institutionId, id])
+ @@unique([institutionId, transferId, itemId])
+ @@index([institutionId, itemId])
+ @@map("inventory_transfer_lines")
+}
+model InventoryBatch {
+ id String @id @default(uuid())
+ institutionId String
+ itemId String
+ storeId String
+ batchNumber String
+ barcode String?
+ quantityOnHand Decimal @default(0) @db.Decimal(14,3)
+ unitCost Decimal @db.Decimal(16,2)
+ receivedAt DateTime @db.Date
+ expiryDate DateTime? @db.Date
+ status String @default("ACTIVE")
+ @@unique([institutionId, id])
+ @@unique([institutionId, itemId, storeId, batchNumber])
+ @@index([institutionId, expiryDate, status])
+ @@index([institutionId, storeId, itemId])
+ @@map("inventory_batches")
+}
+model InventoryStocktake {
+ id String @id @default(uuid())
+ institutionId String
+ countNumber String
+ storeId String
+ countDate DateTime @db.Date
+ status String @default("DRAFT")
+ approvedById String?
+ approvedAt DateTime?
+ note String?
+ createdById String
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ lines InventoryStocktakeLine[]
+ @@unique([institutionId, id])
+ @@unique([institutionId, countNumber])
+ @@index([institutionId, storeId, countDate])
+ @@map("inventory_stocktakes")
+}
+model InventoryStocktakeLine {
+ id String @id @default(uuid())
+ institutionId String
+ stocktakeId String
+ itemId String
+ systemQuantity Decimal @db.Decimal(14,3)
+ countedQuantity Decimal @db.Decimal(14,3)
+ variance Decimal @db.Decimal(14,3)
+ reason String?
+ @@unique([institutionId, id])
+ @@unique([institutionId, stocktakeId, itemId])
+ @@map("inventory_stocktake_lines")
+}
+model ScholarshipDisbursement {
+ id String @id @default(uuid())
+ institutionId String
+ scholarshipAwardId String
+ disbursementNumber String
+ installment Int @default(1)
+ amount Decimal @db.Decimal(14,2)
+ disbursementDate DateTime? @db.Date
+ paymentReference String?
+ status String @default("PENDING")
+ financeJournalId String?
+ processedById String?
+ processedAt DateTime?
+ createdById String
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ @@unique([institutionId, id])
+ @@unique([institutionId, disbursementNumber])
+ @@unique([institutionId, scholarshipAwardId, installment])
+ @@index([institutionId, status, disbursementDate])
+ @@map("scholarship_disbursements")
+}
+
+
+model StudentGrievance {
+ id String @id @default(uuid())
+ institutionId String
+ caseNumber String
+ studentId String?
+ submittedById String?
+ category String
+ subject String
+ description String @db.Text
+ isAnonymous Boolean @default(false)
+ confidentiality String @default("RESTRICTED")
+ severity String @default("MEDIUM")
+ status String @default("SUBMITTED")
+ assignedToId String?
+ committeeName String?
+ receivedAt DateTime @default(now())
+ acknowledgedAt DateTime?
+ dueAt DateTime?
+ resolvedAt DateTime?
+ resolutionSummary String? @db.Text
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ @@unique([institutionId, id])
+ @@unique([institutionId, caseNumber])
+ @@index([institutionId, status, severity, dueAt])
+ @@index([institutionId, category, receivedAt])
+ @@index([institutionId, studentId, receivedAt])
+ @@map("student_grievances")
+}
+model StudentWelfareCase {
+ id String @id @default(uuid())
+ institutionId String
+ caseNumber String
+ studentId String
+ caseType String
+ riskLevel String @default("LOW")
+ privacyLevel String @default("CONFIDENTIAL")
+ summary String
+ actionPlan String? @db.Text
+ assignedCounsellorId String?
+ assignedMentorId String?
+ status String @default("OPEN")
+ openedAt DateTime @default(now())
+ nextReviewAt DateTime?
+ closedAt DateTime?
+ closureNote String?
+ createdById String
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ @@unique([institutionId, id])
+ @@unique([institutionId, caseNumber])
+ @@index([institutionId, caseType, status])
+ @@index([institutionId, assignedCounsellorId, status, nextReviewAt])
+ @@index([institutionId, studentId, openedAt])
+ @@map("student_welfare_cases")
+}
+model StudentMentorshipAssignment {
+ id String @id @default(uuid())
+ institutionId String
+ studentId String
+ mentorId String
+ academicYearId String?
+ effectiveFrom DateTime @db.Date
+ effectiveTo DateTime? @db.Date
+ status String @default("ACTIVE")
+ meetingFrequency String @default("MONTHLY")
+ createdById String
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ @@unique([institutionId, id])
+ @@index([institutionId, mentorId, status])
+ @@index([institutionId, studentId, status])
+ @@map("student_mentorship_assignments")
+}
+model StudentFeedback {
+ id String @id @default(uuid())
+ institutionId String
+ surveyCode String
+ surveyTitle String
+ respondentType String
+ respondentId String?
+ studentId String?
+ courseOfferingId String?
+ facultyId String?
+ rating Decimal? @db.Decimal(4,2)
+ responses Json
+ comments String? @db.Text
+ isAnonymous Boolean @default(true)
+ submittedAt DateTime @default(now())
+ @@unique([institutionId, id])
+ @@index([institutionId, surveyCode, submittedAt])
+ @@index([institutionId, courseOfferingId, facultyId])
+ @@map("student_feedback")
+}
+model ParentTeacherMeeting {
+ id String @id @default(uuid())
+ institutionId String
+ meetingNumber String
+ title String
+ academicYearId String?
+ scheduledAt DateTime
+ endsAt DateTime?
+ mode String @default("IN_PERSON")
+ venueOrLink String?
+ status String @default("SCHEDULED")
+ createdById String
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ @@unique([institutionId, id])
+ @@unique([institutionId, meetingNumber])
+ @@index([institutionId, scheduledAt, status])
+ @@map("parent_teacher_meetings")
+}
+model ParentTeacherMeetingAttendee {
+ id String @id @default(uuid())
+ institutionId String
+ meetingId String
+ studentId String
+ parentUserId String?
+ facultyId String?
+ scheduledSlot DateTime?
+ attendedAt DateTime?
+ status String @default("INVITED")
+ discussionNotes String? @db.Text
+ followUpRequired Boolean @default(false)
+ followUpDueAt DateTime?
+ @@unique([institutionId, id])
+ @@unique([institutionId, meetingId, studentId])
+ @@index([institutionId, facultyId, scheduledSlot, status])
+ @@map("parent_teacher_meeting_attendees")
+}
+model HostelApplication {
+ id String @id @default(uuid())
+ institutionId String
+ applicationNumber String
+ studentId String
+ academicYearId String?
+ preferredBuildingId String?
+ roomType String?
+ reason String?
+ priorityScore Decimal @default(0) @db.Decimal(8,2)
+ waitingListNumber Int?
+ status String @default("SUBMITTED")
+ reviewedById String?
+ reviewedAt DateTime?
+ reviewNote String?
+ allocatedRoomId String?
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ @@unique([institutionId, id])
+ @@unique([institutionId, applicationNumber])
+ @@index([institutionId, status, priorityScore, createdAt])
+ @@index([institutionId, waitingListNumber, status])
+ @@map("hostel_applications")
+}
+model MessPlan {
+ id String @id @default(uuid())
+ institutionId String
+ code String
+ name String
+ mealTypes String[]
+ pricePerMonth Decimal @db.Decimal(12,2)
+ isActive Boolean @default(true)
+ createdById String
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ @@unique([institutionId, id])
+ @@unique([institutionId, code])
+ @@map("mess_plans")
+}
+model MessSubscription {
+ id String @id @default(uuid())
+ institutionId String
+ studentId String
+ hostelAllocationId String?
+ planId String
+ startsAt DateTime @db.Date
+ endsAt DateTime? @db.Date
+ status String @default("ACTIVE")
+ paymentReference String?
+ createdById String
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ @@unique([institutionId, id])
+ @@index([institutionId, studentId, status])
+ @@index([institutionId, planId, status])
+ @@map("mess_subscriptions")
+}
+model MessMenu {
+ id String @id @default(uuid())
+ institutionId String
+ serviceDate DateTime @db.Date
+ mealType String
+ menuItems Json
+ allergens String[]
+ isPublished Boolean @default(false)
+ createdById String
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ @@unique([institutionId, id])
+ @@unique([institutionId, serviceDate, mealType])
+ @@map("mess_menus")
+}
+model MessAttendance {
+ id String @id @default(uuid())
+ institutionId String
+ subscriptionId String
+ studentId String
+ attendanceAt DateTime @default(now())
+ mealType String
+ source String @default("QR")
+ deviceIdentifier String?
+ idempotencyKey String?
+ @@unique([institutionId, id])
+ @@unique([institutionId, idempotencyKey])
+ @@index([institutionId, studentId, attendanceAt])
+ @@index([institutionId, subscriptionId, attendanceAt])
+ @@map("mess_attendance")
+}
+model HostelComplaint {
+ id String @id @default(uuid())
+ institutionId String
+ ticketNumber String
+ studentId String
+ roomId String?
+ category String
+ subject String
+ description String @db.Text
+ priority String @default("NORMAL")
+ status String @default("OPEN")
+ assignedWardenId String?
+ resolutionNote String?
+ resolvedAt DateTime?
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ @@unique([institutionId, id])
+ @@unique([institutionId, ticketNumber])
+ @@index([institutionId, status, priority, createdAt])
+ @@index([institutionId, assignedWardenId, status])
+ @@map("hostel_complaints")
+}
+model HostelMovementRequest {
+ id String @id @default(uuid())
+ institutionId String
+ requestNumber String
+ studentId String
+ movementType String
+ reason String
+ destination String?
+ departureAt DateTime
+ expectedReturnAt DateTime?
+ actualReturnAt DateTime?
+ status String @default("PENDING")
+ requestedAt DateTime @default(now())
+ approvedById String?
+ approvedAt DateTime?
+ approvalNote String?
+ recordedEntryById String?
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ @@unique([institutionId, id])
+ @@unique([institutionId, requestNumber])
+ @@index([institutionId, status, departureAt])
+ @@index([institutionId, studentId, departureAt])
+ @@map("hostel_movement_requests")
+}
+model TransportStaff {
+ id String @id @default(uuid())
+ institutionId String
+ userId String?
+ staffCode String
+ firstName String
+ lastName String
+ staffType String
+ phone String
+ licenceNumber String?
+ licenceExpiry DateTime? @db.Date
+ policeVerificationStatus String @default("PENDING")
+ medicalFitnessExpiry DateTime? @db.Date
+ status String @default("ACTIVE")
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ @@unique([institutionId, id])
+ @@unique([institutionId, staffCode])
+ @@index([institutionId, staffType, status])
+ @@index([institutionId, licenceExpiry, status])
+ @@map("transport_staff")
+}
+model VehicleLocation {
+ id String @id @default(uuid())
+ institutionId String
+ vehicleId String
+ deviceIdentifier String?
+ latitude Decimal @db.Decimal(10,7)
+ longitude Decimal @db.Decimal(10,7)
+ speedKph Decimal? @db.Decimal(7,2)
+ heading Decimal? @db.Decimal(7,2)
+ recordedAt DateTime
+ receivedAt DateTime @default(now())
+ source String @default("GPS")
+ @@unique([institutionId, id])
+ @@index([institutionId, vehicleId, recordedAt])
+ @@index([institutionId, recordedAt])
+ @@map("vehicle_locations")
+}
+model VehicleTrip {
+ id String @id @default(uuid())
+ institutionId String
+ tripNumber String
+ vehicleId String
+ routeId String
+ driverId String?
+ conductorId String?
+ scheduledStart DateTime?
+ actualStart DateTime?
+ actualEnd DateTime?
+ startOdometer Decimal? @db.Decimal(12,2)
+ endOdometer Decimal? @db.Decimal(12,2)
+ status String @default("SCHEDULED")
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ @@unique([institutionId, id])
+ @@unique([institutionId, tripNumber])
+ @@index([institutionId, vehicleId, scheduledStart])
+ @@index([institutionId, status, scheduledStart])
+ @@map("vehicle_trips")
+}
+model VehicleFuelLog {
+ id String @id @default(uuid())
+ institutionId String
+ vehicleId String
+ filledAt DateTime
+ quantityLitres Decimal @db.Decimal(10,3)
+ unitPrice Decimal @db.Decimal(10,2)
+ totalCost Decimal @db.Decimal(12,2)
+ odometer Decimal? @db.Decimal(12,2)
+ vendorName String?
+ invoiceReference String?
+ createdById String
+ createdAt DateTime @default(now())
+ @@unique([institutionId, id])
+ @@index([institutionId, vehicleId, filledAt])
+ @@map("vehicle_fuel_logs")
+}
+model VehicleMaintenanceLog {
+ id String @id @default(uuid())
+ institutionId String
+ vehicleId String
+ maintenanceType String
+ description String
+ serviceDate DateTime @db.Date
+ nextServiceDate DateTime? @db.Date
+ odometer Decimal? @db.Decimal(12,2)
+ cost Decimal @default(0) @db.Decimal(12,2)
+ vendorName String?
+ invoiceReference String?
+ status String @default("OPEN")
+ createdById String
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ @@unique([institutionId, id])
+ @@index([institutionId, vehicleId, serviceDate])
+ @@index([institutionId, status, nextServiceDate])
+ @@map("vehicle_maintenance_logs")
+}
+model DigitalGatePass {
+ id String @id @default(uuid())
+ institutionId String
+ passNumber String
+ passType String
+ personType String
+ personId String?
+ visitorPassId String?
+ purpose String
+ destination String?
+ validFrom DateTime
+ validUntil DateTime
+ status String @default("ISSUED")
+ approvedById String?
+ checkOutAt DateTime?
+ checkInAt DateTime?
+ issuedById String
+ qrTokenHash String
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ @@unique([institutionId, id])
+ @@unique([institutionId, passNumber])
+ @@unique([institutionId, qrTokenHash])
+ @@index([institutionId, status, validFrom])
+ @@map("digital_gate_passes")
+}
+model SecurityIncident {
+ id String @id @default(uuid())
+ institutionId String
+ incidentNumber String
+ incidentType String
+ severity String
+ location String
+ description String @db.Text
+ reportedById String
+ assignedResponderId String?
+ responseStatus String @default("REPORTED")
+ responseStartedAt DateTime?
+ containedAt DateTime?
+ resolvedAt DateTime?
+ emergencyServicesContacted Boolean @default(false)
+ externalReference String?
+ resolutionSummary String? @db.Text
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ @@unique([institutionId, id])
+ @@unique([institutionId, incidentNumber])
+ @@index([institutionId, severity, responseStatus, createdAt])
+ @@index([institutionId, assignedResponderId, responseStatus])
+ @@map("security_incidents")
+}
+model FacilitySpace {
+ id String @id @default(uuid())
+ institutionId String
+ spaceCode String
+ name String
+ spaceType String
+ campusId String?
+ buildingId String?
+ capacity Int?
+ equipment Json?
+ isBookable Boolean @default(true)
+ status String @default("ACTIVE")
+ createdById String
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ @@unique([institutionId, id])
+ @@unique([institutionId, spaceCode])
+ @@index([institutionId, spaceType, status])
+ @@map("facility_spaces")
+}
+model FacilityBooking {
+ id String @id @default(uuid())
+ institutionId String
+ bookingNumber String
+ spaceId String
+ requestedById String
+ purpose String
+ startAt DateTime
+ endAt DateTime
+ attendeeCount Int?
+ status String @default("PENDING")
+ approvedById String?
+ approvedAt DateTime?
+ cancellationNote String?
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ @@unique([institutionId, id])
+ @@unique([institutionId, bookingNumber])
+ @@index([institutionId, spaceId, startAt, endAt, status])
+ @@index([institutionId, requestedById, startAt])
+ @@map("facility_bookings")
+}
+model FacilityMaintenancePlan {
+ id String @id @default(uuid())
+ institutionId String
+ assetId String
+ title String
+ maintenanceType String
+ frequencyDays Int
+ nextDueAt DateTime
+ assignedToId String?
+ status String @default("ACTIVE")
+ createdById String
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ @@unique([institutionId, id])
+ @@index([institutionId, status, nextDueAt])
+ @@index([institutionId, assetId, status])
+ @@map("facility_maintenance_plans")
+}
+model FacilityMaintenanceTask {
+ id String @id @default(uuid())
+ institutionId String
+ planId String?
+ assetId String?
+ workOrderId String?
+ title String
+ dueAt DateTime
+ completedAt DateTime?
+ assignedToId String?
+ status String @default("SCHEDULED")
+ completionNote String?
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ @@unique([institutionId, id])
+ @@index([institutionId, status, dueAt])
+ @@map("facility_maintenance_tasks")
+}
+
+
+model InstitutionIdentityProvider {
+ id String @id @default(uuid())
+ institutionId String
+ provider String
+ protocol String
+ displayName String
+ issuerUrl String?
+ authorizationUrl String?
+ tokenUrl String?
+ jwksUrl String?
+ clientId String?
+ clientSecretReference String?
+ metadataUrl String?
+ entityId String?
+ certificateFingerprint String?
+ allowedDomains String[]
+ defaultRole String?
+ autoProvision Boolean @default(false)
+ isEnforced Boolean @default(false)
+ status String @default("DRAFT")
+ createdById String
+ lastValidatedAt DateTime?
+ lastValidationError String?
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ @@unique([institutionId, id])
+ @@unique([institutionId, provider])
+ @@index([institutionId, status, isEnforced])
+ @@map("institution_identity_providers")
+}
+model IntegrationRun {
+ id String @id @default(uuid())
+ institutionId String
+ connectionId String
+ runType String
+ direction String
+ status String @default("QUEUED")
+ cursorBefore String?
+ cursorAfter String?
+ recordsRead Int @default(0)
+ recordsCreated Int @default(0)
+ recordsUpdated Int @default(0)
+ recordsSkipped Int @default(0)
+ recordsFailed Int @default(0)
+ startedAt DateTime?
+ completedAt DateTime?
+ lastError String? @db.Text
+ initiatedById String?
+ idempotencyKey String?
+ createdAt DateTime @default(now())
+ @@unique([institutionId, id])
+ @@unique([institutionId, idempotencyKey])
+ @@index([institutionId, connectionId, createdAt])
+ @@index([institutionId, status, createdAt])
+ @@map("integration_runs")
+}
+model IntegrationFieldMapping {
+ id String @id @default(uuid())
+ institutionId String
+ connectionId String
+ entityType String
+ sourceField String
+ targetField String
+ transformRule Json?
+ isRequired Boolean @default(false)
+ isEnabled Boolean @default(true)
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ @@unique([institutionId, id])
+ @@unique([institutionId, connectionId, entityType, sourceField])
+ @@index([institutionId, connectionId, entityType])
+ @@map("integration_field_mappings")
+}
+model ApiWebhookEndpoint {
+ id String @id @default(uuid())
+ institutionId String
+ code String
+ url String
+ description String?
+ subscribedEvents String[]
+ signingSecretReference String?
+ isActive Boolean @default(true)
+ retryLimit Int @default(8)
+ timeoutSeconds Int @default(15)
+ createdById String
+ lastDeliveryAt DateTime?
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ @@unique([institutionId, id])
+ @@unique([institutionId, code])
+ @@index([institutionId, isActive])
+ @@map("api_webhook_endpoints")
+}
+model ApiWebhookDelivery {
+ id String @id @default(uuid())
+ institutionId String
+ endpointId String
+ eventId String
+ eventName String
+ payload Json
+ status String @default("PENDING")
+ attempts Int @default(0)
+ nextAttemptAt DateTime?
+ lastAttemptAt DateTime?
+ responseStatus Int?
+ responseSummary String? @db.Text
+ deliveredAt DateTime?
+ deadLetteredAt DateTime?
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ @@unique([institutionId, id])
+ @@unique([institutionId, endpointId, eventId])
+ @@index([institutionId, status, nextAttemptAt])
+ @@map("api_webhook_deliveries")
+}
+model DataMigrationJob {
+ id String @id @default(uuid())
+ institutionId String
+ jobNumber String
+ sourceSystem String
+ targetModule String
+ sourceFormat String
+ fileAssetId String?
+ status String @default("DRAFT")
+ mappingDefinition Json
+ validationSummary Json?
+ totalRows Int @default(0)
+ validRows Int @default(0)
+ invalidRows Int @default(0)
+ importedRows Int @default(0)
+ failedRows Int @default(0)
+ startedAt DateTime?
+ completedAt DateTime?
+ createdById String
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ @@unique([institutionId, id])
+ @@unique([institutionId, jobNumber])
+ @@index([institutionId, status, createdAt])
+ @@map("data_migration_jobs")
+}
+model DataMigrationRowError {
+ id String @id @default(uuid())
+ institutionId String
+ jobId String
+ rowNumber Int
+ fieldName String?
+ errorCode String
+ message String
+ sourceRow Json
+ resolvedAt DateTime?
+ resolvedById String?
+ createdAt DateTime @default(now())
+ @@unique([institutionId, id])
+ @@index([institutionId, jobId, rowNumber])
+ @@map("data_migration_row_errors")
+}
+model DataWarehouseSync {
+ id String @id @default(uuid())
+ institutionId String
+ snapshotDate DateTime @db.Date
+ scope String @default("INSTITUTION")
+ campusId String?
+ status String @default("QUEUED")
+ sourceWatermark String?
+ rowCount BigInt @default(0)
+ checksum String?
+ startedAt DateTime?
+ completedAt DateTime?
+ errorSummary String? @db.Text
+ createdAt DateTime @default(now())
+ @@unique([institutionId, id])
+ @@unique([institutionId, snapshotDate, scope, campusId])
+ @@index([institutionId, status, snapshotDate])
+ @@map("data_warehouse_syncs")
+}
+model InstitutionalAnalyticsSnapshot {
+ id String @id @default(uuid())
+ institutionId String
+ campusId String?
+ periodStart DateTime @db.Date
+ periodEnd DateTime @db.Date
+ snapshotType String
+ metrics Json
+ sourceWatermark String?
+ generatedAt DateTime @default(now())
+ @@unique([institutionId, id])
+ @@index([institutionId, snapshotType, periodStart, periodEnd])
+ @@map("institutional_analytics_snapshots")
+}
+model TenantUsageSnapshot {
+ id String @id @default(uuid())
+ institutionId String
+ snapshotDate DateTime @db.Date
+ activeUsers Int @default(0)
+ apiRequests BigInt @default(0)
+ storageBytes BigInt @default(0)
+ backgroundJobs BigInt @default(0)
+ featureUsage Json
+ generatedAt DateTime @default(now())
+ @@unique([institutionId, snapshotDate])
+ @@map("tenant_usage_snapshots")
+}
+model DropoutRiskPrediction {
+ id String @id @default(uuid())
+ institutionId String
+ studentId String
+ academicYearId String?
+ semesterId String?
+ modelVersion String
+ probability Decimal @db.Decimal(6,5)
+ riskBand String
+ topFactors Json
+ explanation String? @db.Text
+ generatedAt DateTime @default(now())
+ reviewedById String?
+ reviewedAt DateTime?
+ interventionStatus String @default("NOT_REVIEWED")
+ interventionNote String? @db.Text
+ @@unique([institutionId, id])
+ @@index([institutionId, riskBand, generatedAt])
+ @@index([institutionId, studentId, generatedAt])
+ @@map("dropout_risk_predictions")
+}
+model AttendancePrediction {
+ id String @id @default(uuid())
+ institutionId String
+ studentId String
+ courseOfferingId String?
+ predictedAttendance Decimal @db.Decimal(6,3)
+ riskBand String
+ modelVersion String
+ predictionWindowEnd DateTime? @db.Date
+ features Json
+ generatedAt DateTime @default(now())
+ @@unique([institutionId, id])
+ @@index([institutionId, studentId, generatedAt])
+ @@index([institutionId, riskBand, generatedAt])
+ @@map("attendance_predictions")
+}
+model InstitutionalBenchmark {
+ id String @id @default(uuid())
+ institutionId String
+ benchmarkCode String
+ benchmarkName String
+ reportingPeriod String
+ metricValue Decimal @db.Decimal(18,4)
+ unit String
+ cohort String?
+ sourceReference String?
+ peerGroup Json?
+ percentile Decimal? @db.Decimal(6,3)
+ verifiedAt DateTime?
+ verifiedById String?
+ createdAt DateTime @default(now())
+ @@unique([institutionId, id])
+ @@unique([institutionId, benchmarkCode, reportingPeriod, cohort])
+ @@map("institutional_benchmarks")
+}
+model AiAssistantProfile {
+ id String @id @default(uuid())
+ institutionId String
+ assistantCode String
+ name String
+ description String?
+ allowedTools String[]
+ allowedRoles String[]
+ dataScope String @default("INSTITUTION")
+ systemPromptReference String?
+ modelRoute String?
+ isActive Boolean @default(true)
+ requiresHumanApproval Boolean @default(true)
+ createdById String
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ @@unique([institutionId, id])
+ @@unique([institutionId, assistantCode])
+ @@index([institutionId, isActive])
+ @@map("ai_assistant_profiles")
+}
+model DocumentExtractionJob {
+ id String @id @default(uuid())
+ institutionId String
+ fileAssetId String
+ documentType String
+ status String @default("QUEUED")
+ extractedFields Json?
+ confidence Json?
+ validationIssues Json?
+ reviewedById String?
+ reviewedAt DateTime?
+ appliedToModule String?
+ appliedEntityId String?
+ errorSummary String? @db.Text
+ createdById String
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ @@unique([institutionId, id])
+ @@index([institutionId, status, createdAt])
+ @@map("document_extraction_jobs")
+}
+model DocumentValidationRule {
+ id String @id @default(uuid())
+ institutionId String
+ code String
+ documentType String
+ fieldName String
+ ruleType String
+ ruleConfig Json
+ severity String @default("ERROR")
+ isActive Boolean @default(true)
+ createdById String
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ @@unique([institutionId, id])
+ @@unique([institutionId, code])
+ @@index([institutionId, documentType, isActive])
+ @@map("document_validation_rules")
+}
+model WorkflowDefinition {
+ id String @id @default(uuid())
+ institutionId String
+ workflowCode String
+ name String
+ description String?
+ module String
+ triggerEvent String?
+ version Int @default(1)
+ status String @default("DRAFT")
+ isPublished Boolean @default(false)
+ createdById String
+ publishedById String?
+ publishedAt DateTime?
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ @@unique([institutionId, id])
+ @@unique([institutionId, workflowCode, version])
+ @@index([institutionId, module, status])
+ @@map("workflow_definitions")
+}
+model WorkflowStepDefinition {
+ id String @id @default(uuid())
+ institutionId String
+ workflowId String
+ stepOrder Int
+ stepType String
+ name String
+ assigneeRule Json
+ condition Json?
+ approvalPolicy Json?
+ slaMinutes Int?
+ escalationPolicy Json?
+ isRequired Boolean @default(true)
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ @@unique([institutionId, id])
+ @@unique([institutionId, workflowId, stepOrder])
+ @@map("workflow_step_definitions")
+}
+model WorkflowExecution {
+ id String @id @default(uuid())
+ institutionId String
+ workflowId String
+ workflowVersion Int
+ entityType String
+ entityId String
+ status String @default("RUNNING")
+ currentStepOrder Int @default(1)
+ startedAt DateTime @default(now())
+ completedAt DateTime?
+ cancelledAt DateTime?
+ initiatedById String
+ context Json
+ lastError String? @db.Text
+ @@unique([institutionId, id])
+ @@index([institutionId, workflowId, status, startedAt])
+ @@index([institutionId, entityType, entityId])
+ @@map("workflow_executions")
+}
+model WorkflowTask {
+ id String @id @default(uuid())
+ institutionId String
+ executionId String
+ stepId String?
+ title String
+ description String? @db.Text
+ assignedToId String?
+ assignedRole String?
+ status String @default("OPEN")
+ dueAt DateTime?
+ startedAt DateTime?
+ completedAt DateTime?
+ decision String?
+ decisionNote String? @db.Text
+ escalatedAt DateTime?
+ escalationLevel Int @default(0)
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ @@unique([institutionId, id])
+ @@index([institutionId, assignedToId, status, dueAt])
+ @@index([institutionId, status, dueAt])
+ @@map("workflow_tasks")
+}
+model WorkflowSlaPolicy {
+ id String @id @default(uuid())
+ institutionId String
+ workflowCode String
+ stepCode String
+ targetMinutes Int
+ warningMinutes Int?
+ escalationAfterMinutes Int?
+ escalationRole String?
+ isActive Boolean @default(true)
+ createdById String
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ @@unique([institutionId, id])
+ @@unique([institutionId, workflowCode, stepCode])
+ @@map("workflow_sla_policies")
+}
+model TenantBranding {
+ id String @id @default(uuid())
+ institutionId String
+ productName String
+ tagline String?
+ logoFileAssetId String?
+ faviconFileAssetId String?
+ primaryColor String?
+ secondaryColor String?
+ accentColor String?
+ customDomain String?
+ supportEmail String?
+ supportPhone String?
+ footerText String?
+ metadata Json?
+ version Int @default(1)
+ publishedAt DateTime?
+ publishedById String?
+ createdById String
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ @@unique([institutionId, id])
+ @@unique([institutionId, version])
+ @@index([institutionId, publishedAt])
+ @@map("tenant_brandings")
+}
+model CampusConsolidationSnapshot {
+ id String @id @default(uuid())
+ institutionId String
+ periodStart DateTime @db.Date
+ periodEnd DateTime @db.Date
+ metricSet Json
+ campusBreakdown Json
+ generatedAt DateTime @default(now())
+ generatedById String
+ @@unique([institutionId, id])
+ @@index([institutionId, periodStart, periodEnd])
+ @@map("campus_consolidation_snapshots")
+}
+model DisasterRecoveryRun {
+ id String @id @default(uuid())
+ institutionId String?
+ runType String
+ backupProvider String?
+ backupReference String?
+ status String @default("SCHEDULED")
+ startedAt DateTime?
+ completedAt DateTime?
+ verifiedAt DateTime?
+ verifiedById String?
+ restoreTest Boolean @default(false)
+ bytesStored BigInt?
+ checksum String?
+ errorSummary String? @db.Text
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ @@index([institutionId, status, createdAt])
+ @@map("disaster_recovery_runs")
+}
+model SecurityAccessReview {
+ id String @id @default(uuid())
+ institutionId String
+ reviewCode String
+ periodStart DateTime @db.Date
+ periodEnd DateTime @db.Date
+ status String @default("OPEN")
+ openedById String
+ completedById String?
+ completedAt DateTime?
+ summary String? @db.Text
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ @@unique([institutionId, id])
+ @@unique([institutionId, reviewCode])
+ @@index([institutionId, status, periodEnd])
+ @@map("security_access_reviews")
+}
+model SecurityAccessReviewEntry {
+ id String @id @default(uuid())
+ institutionId String
+ reviewId String
+ userId String
+ roleSnapshot Json
+ permissionSnapshot Json
+ decision String @default("PENDING")
+ justification String?
+ reviewedById String?
+ reviewedAt DateTime?
+ @@unique([institutionId, id])
+ @@unique([institutionId, reviewId, userId])
+ @@index([institutionId, decision, reviewedAt])
+ @@map("security_access_review_entries")
 }
 
 model PasswordResetToken {
