@@ -1,9 +1,9 @@
 "use client";
 
-import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { DashboardCard } from "@/components/dashboard/DashboardCard";
+import { DashboardPageHeader } from "@/components/dashboard/DashboardPageHeader";
 import { StatusBadge } from "@/components/dashboard/StatusBadge";
 import { AuthRequiredError, isAuthenticated } from "@/lib/auth";
 import {
@@ -161,27 +161,20 @@ export default function FacultyAssignmentDetailPage() {
 
   return (
     <main className="acadlyx-page-container"><div className="acadlyx-workspace-content">
-        <Link href="/faculty/assignments" className="text-xs font-medium text-slate-500 hover:text-slate-800">
-          ← Back to assignments
-        </Link>
-
-        <div className="mt-3 mb-6 flex items-start justify-between gap-3">
-          <div>
-            <h1 className="text-2xl font-semibold text-slate-900">
-              {assignment.courseOffering.course.code} — {assignment.title}
-            </h1>
-            <p className="mt-1 text-sm text-slate-500">
-              {submittedCount}/{rows.length} submitted · {assignment.maxMarks} marks
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={togglePublish}
-            className="shrink-0 rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
-          >
-            {assignment.status === "PUBLISHED" ? "Unpublish" : "Publish"}
-          </button>
-        </div>
+        <DashboardPageHeader
+          title={`${assignment.courseOffering.course.code} — ${assignment.title}`}
+          description={`${submittedCount}/${rows.length} submitted · ${assignment.maxMarks} marks`}
+          breadcrumbs={[{ label: "Faculty assignments", href: "/faculty/assignments" }, { label: assignment.title }]}
+          actions={
+            <button
+              type="button"
+              onClick={togglePublish}
+              className="acadlyx-button acadlyx-button-secondary"
+            >
+              {assignment.status === "PUBLISHED" ? "Unpublish" : "Publish"}
+            </button>
+          }
+        />
 
         <DashboardCard title="Submissions">
           <ul className="divide-y divide-slate-100">
