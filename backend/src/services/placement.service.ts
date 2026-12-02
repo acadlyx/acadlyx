@@ -590,6 +590,12 @@ export async function transitionApplication(
       include: { opportunity: { select: { id: true, title: true, organization: true } } },
     });
     if (!row) throw new AppError("Placement application not found.", 404);
+    await recordPlacementApplicationEvent(tx, {
+      institutionId, applicationId: id, actorId: actor.id,
+      eventType: "STATUS_CHANGED", fromStatus: application.status, toStatus: next,
+      message: "Application status changed to " + next.replaceAll("_", " "),
+      metadata: { opportunityId: application.opportunityId, driveId: application.placementDriveId },
+    });
     await enqueuePlacementEvent(tx, institutionId, actor.id, "placement.application.status_changed", {
       applicationId: id,
       from: application.status,
