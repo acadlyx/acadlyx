@@ -12,7 +12,6 @@ import { parseDateKey } from "./hrTimekeeping.domain";
 
 type Meta={ipAddress?:string;userAgent?:string};
 const dateOnly=(value:string)=>new Date(value+"T00:00:00.000Z");
-const dateKey=(value:Date)=>value.toISOString().slice(0,10);
 const money=(value:number)=>new Prisma.Decimal(value.toFixed(2));
 function dateRange(start:string,end:string){
   if(!parseDateKey(start)||!parseDateKey(end)||end<start)throw new AppError("Provide a valid date range",422);
