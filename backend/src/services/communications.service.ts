@@ -58,7 +58,7 @@ async function sendTwilio(channel: Channel, recipient: string, body: string) {
   const fromAddress = channel === "WHATSAPP" && !from.startsWith("whatsapp:")
     ? "whatsapp:" + from : from;
   const form = new URLSearchParams({ To: toAddress, From: fromAddress, Body: body });
-  if (env.communicationWebhookBaseUrl && env.communicationWebhookToken) {
+  if (env.communicationWebhookBaseUrl) {
     const callback = env.communicationWebhookBaseUrl.replace(/\/+$/, "")
       + "/communications/webhooks/twilio";
     form.set("StatusCallback", callback);
