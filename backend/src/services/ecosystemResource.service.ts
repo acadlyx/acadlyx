@@ -142,6 +142,11 @@ async function verifyTenantReferences(institutionId:string,data:Record<string,un
  };
  for(const [field,delegateName] of Object.entries(referenceMap)) {
   const value=data[field]; if(value===undefined||value===null||value==="") continue;
+  if(field==="studentId") {
+   const student=await prisma.studentProfile.findFirst({where:{institutionId,OR:[{id:String(value)},{userId:String(value)}]},select:{id:true}});
+   if(!student) throw new AppError(field+" is not a student in this institution",422);
+   continue;
+  }
   const delegate=await getDelegate(delegateName);
   const row=await delegate.findFirst({where:{id:String(value),institutionId},select:{id:true}});
   if(!row) throw new AppError(field+" is not a record in this institution",422);
@@ -170,7 +175,22 @@ export async function createEnterpriseResource(institutionId:string,actor:Authen
  await assertFeature(institutionId,definition.feature);
  const data=sanitize(input,definition.fields,definition.required);
  await verifyTenantReferences(institutionId,data);
- if(definition.fields.includes("createdById")) data.createdById=actor.id;
+ const actorFieldByDelegate:Record<string,string>={
+  costCenter:"createdById",bankAccount:"createdById",bankReconciliation:"createdById",
+  accountsPayableItem:"createdById",accountsReceivableItem:"createdById",vendorInvoice:"createdById",vendorPayment:"createdById",
+  fixedAsset:"createdById",assetDepreciationEntry:"createdById",requestForQuotation:"createdById",purchaseCommittee:"createdById",
+  purchaseInvoice:"createdById",purchaseReturn:"createdById",inventoryStocktake:"createdById",scholarshipDisbursement:"createdById",
+  studentWelfareCase:"createdById",studentMentorshipAssignment:"createdById",parentTeacherMeeting:"createdById",
+  messPlan:"createdById",messMenu:"createdById",facilitySpace:"createdById",facilityMaintenancePlan:"createdById",
+  institutionIdentityProvider:"createdById",apiWebhookEndpoint:"createdById",dataMigrationJob:"createdById",
+  aiAssistantProfile:"createdById",documentValidationRule:"createdById",workflowDefinition:"createdById",workflowStepDefinition:"createdById",
+  workflowSlaPolicy:"createdById",tenantBranding:"createdById",securityAccessReview:"openedById",
+  inventoryTransfer:"requestedById",workflowExecution:"initiatedById",securityIncident:"reportedById",digitalGatePass:"issuedById",
+  facilityBooking:"requestedById",vehicleFuelLog:"createdById",vehicleMaintenanceLog:"createdById",
+  campusConsolidationSnapshot:"generatedById",institutionalAnalyticsSnapshot:"generatedById"
+ };
+ const actorField=actorFieldByDelegate[definition.delegate];
+ if(actorField) data[actorField]=actor.id;
  if(definition.fields.includes("submittedById")&&!data.submittedById) data.submittedById=actor.id;
  const delegate=await getDelegate(definition.delegate);
  const row=await delegate.create({data:{institutionId,...data}});
