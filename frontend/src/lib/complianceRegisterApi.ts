@@ -84,3 +84,18 @@ export async function closeComplianceItem(id: string, note: string) {
 export async function listComplianceEvents(id: string) {
   return (await authedFetch<PageEnvelope<ComplianceEvent>>("/compliance/" + id + "/events?page=1&pageSize=100")).data;
 }
+
+export async function updateComplianceItem(id: string, input: { evidenceFileAssetId?: string | null }) {
+  return (await authedFetch<Envelope<ComplianceItem>>("/compliance/" + id, {
+    method: "PATCH", body: JSON.stringify(input),
+  })).data;
+}
+export async function uploadComplianceEvidence(file: File, itemId: string): Promise<{ id: string; originalName: string }> {
+  const body = new FormData();
+  body.append("file", file);
+  body.append("module", "compliance");
+  body.append("referenceId", itemId);
+  return (await authedFetch<Envelope<{ id: string; originalName: string }>>("/files", {
+    method: "POST", body,
+  })).data;
+}
