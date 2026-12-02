@@ -529,9 +529,9 @@ export default function StudentAttendancePage() {
                     <p className="mt-1 text-xs text-slate-500">{weekLabel} · Rows are subjects, columns are class dates.</p>
                   </div>
                   <div className="flex gap-2 print:hidden">
-                    <button type="button" onClick={() => setWeekCursor((current) => new Date(current.getFullYear(), current.getMonth(), current.getDate() - 7))} className="acadlyx-button acadlyx-button-secondary px-3" aria-label="Previous week">‹</button>
-                    <button type="button" onClick={() => setWeekCursor(new Date())} className="acadlyx-button acadlyx-button-secondary">This week</button>
-                    <button type="button" onClick={() => setWeekCursor((current) => new Date(current.getFullYear(), current.getMonth(), current.getDate() + 7))} className="acadlyx-button acadlyx-button-secondary px-3" aria-label="Next week">›</button>
+                    <button type="button" onClick={() => { setDatePreset("all"); setWeekCursor((current) => new Date(current.getFullYear(), current.getMonth(), current.getDate() - 7)); }} className="acadlyx-button acadlyx-button-secondary px-3" aria-label="Previous week">‹</button>
+                    <button type="button" onClick={() => { setDatePreset("all"); setWeekCursor(new Date()); }} className="acadlyx-button acadlyx-button-secondary">This week</button>
+                    <button type="button" onClick={() => { setDatePreset("all"); setWeekCursor((current) => new Date(current.getFullYear(), current.getMonth(), current.getDate() + 7)); }} className="acadlyx-button acadlyx-button-secondary px-3" aria-label="Next week">›</button>
                   </div>
                 </div>
                 {subjectSummaries.length ? (
