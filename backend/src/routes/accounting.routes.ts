@@ -30,6 +30,12 @@ router.patch("/accounts/:id", authorize("accounting.accounts.manage"), validateP
   sendOk(res, await service.updateAccount(requireInstitution(req), requireAuthenticatedUser(req), req.params.id, req.body, auditMeta(req)))
 ));
 
+router.get("/financial-statements", authorize("accounting.read"), validateQuery(accountingTrialBalanceQuery), asyncHandler(async (req, res) =>
+  sendOk(res, await service.financialStatements(requireInstitution(req), {
+    dateFrom: typeof req.query.dateFrom === "string" ? req.query.dateFrom : undefined,
+    dateTo: typeof req.query.dateTo === "string" ? req.query.dateTo : undefined,
+  }))
+));
 router.get("/trial-balance", authorize("accounting.read"), validateQuery(accountingTrialBalanceQuery), asyncHandler(async (req, res) =>
   sendOk(res, await service.trialBalance(requireInstitution(req), {
     dateFrom: typeof req.query.dateFrom === "string" ? req.query.dateFrom : undefined,

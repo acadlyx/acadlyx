@@ -110,3 +110,31 @@ export async function getAccountingTrialBalance(filters: { dateFrom?: string; da
   Object.entries(filters).forEach(([key, value]) => { if (value) query.set(key, value); });
   return (await authedFetch<Envelope<TrialBalance>>("/accounting/trial-balance" + (query.size ? "?" + query.toString() : ""))).data;
 }
+
+export interface FinancialStatements {
+  basis: string;
+  period: { from: string; to: string };
+  incomeStatement: {
+    income: Array<{code:string;name:string;balance:string}>;
+    expenses: Array<{code:string;name:string;balance:string}>;
+    totalIncome: string; totalExpenses: string; netSurplus: string; netResult: "SURPLUS"|"DEFICIT";
+  };
+  balanceSheet: {
+    asOf: string;
+    assets: Array<{code:string;name:string;balance:string}>;
+    liabilities: Array<{code:string;name:string;balance:string}>;
+    equity: Array<{code:string;name:string;balance:string}>;
+    currentPeriodSurplus:string;totalAssets:string;totalLiabilities:string;
+    totalEquityIncludingCurrentSurplus:string;difference:string;balanced:boolean;
+  };
+  cashMovementSummary: {
+    openingCashAndBank:string;periodNetMovement:string;closingCashAndBank:string;
+    cashAccountCount:number;note:string;
+  };
+  completeness: {postedJournalLineCount:number;accountCount:number;unclassifiedAccountCount:number;note:string};
+}
+export async function getFinancialStatements(filters:{dateFrom?:string;dateTo?:string}={}) {
+  const query=new URLSearchParams();
+  Object.entries(filters).forEach(([key,value])=>{if(value)query.set(key,value);});
+  return (await authedFetch<Envelope<FinancialStatements>>("/accounting/financial-statements"+(query.size?"?"+query.toString():""))).data;
+}

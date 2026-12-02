@@ -7,6 +7,7 @@ export const TENANT_FEATURES = [
   "admissions", "hr", "leave", "library", "calendar", "registration",
   "promotions", "certificates", "audit",
   "lms", "operations", "obe", "accounting", "budgets", "procurement", "inventory", "scholarships",
+  "hostel", "transport", "visitors", "facilities", "research", "internships", "alumni", "integrations",
 ] as const;
 
 export type TenantFeature = typeof TENANT_FEATURES[number];

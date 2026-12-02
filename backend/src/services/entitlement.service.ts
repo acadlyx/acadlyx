@@ -22,6 +22,14 @@ const FEATURE_DEPENDENCIES: Partial<Record<TenantFeature, readonly TenantFeature
   procurement: ["accounting"],
   inventory: ["procurement"],
   scholarships: ["accounting", "students"],
+  hostel: ["students"],
+  transport: ["students"],
+  visitors: ["operations"],
+  facilities: ["operations"],
+  research: ["academics", "faculty"],
+  internships: ["placements", "students"],
+  alumni: ["students"],
+  integrations: [],
 };
 
 function normalizeFeatureChanges(current: Array<{ featureKey: string; isEnabled: boolean }>, changes: Array<{ featureKey: TenantFeature; isEnabled: boolean }> | undefined) {

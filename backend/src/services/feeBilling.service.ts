@@ -25,6 +25,7 @@ import {
 import { recordAuditLog } from "./audit.service";
 import { assertFeeApprovalAuthority } from "./workflowAuthority.service";
 import { getPaymentGateway, paymentCurrency } from "./payments/gateway";
+import { postFeeInvoiceIssued, postFeePaymentSettled, postLateFeeAssessed } from "./accountingIntegration.service";
 
 /**
  * Fee billing.
@@ -554,6 +555,7 @@ export async function generateInvoicesFromStructure(
           prefix,
         });
 
+        const invoiceId = randomUUID();
         await tx.$executeRaw`
           INSERT INTO "fee_invoices"
             ("id", "institutionId", "studentId", "title", "amount", "dueDate",
@@ -562,8 +564,8 @@ export async function generateInvoicesFromStructure(
              "currency", "createdById", "sourceModule", "sourceType",
              "sourceEntityId", "sourceEventKey")
           VALUES
-            (${randomUUID()}, ${institutionId}, ${studentId},
-             ${`${structure.name} — Installment ${item.installmentNumber}`},
+            (${invoiceId}, ${institutionId}, ${studentId},
+             ${structure.name + " — Installment " + item.installmentNumber},
              ${net}, ${dueDate}, 'PENDING', ${invoiceNumber},
              ${input.feeStructureId}, ${structure.academicYearId},
              ${structure.semesterId}, ${item.installmentNumber}, ${item.amount},
@@ -571,6 +573,11 @@ export async function generateInvoicesFromStructure(
              ${"FEES"}, ${"FEE_STRUCTURE_ASSIGNMENT"}, ${input.feeStructureId},
              ${"FEE_STRUCTURE_ASSIGNMENT:" + input.feeStructureId + ":" + studentId + ":" + item.installmentNumber})
         `;
+        await postFeeInvoiceIssued(tx, {
+          institutionId, actorId: actor.id, invoiceId, invoiceNumber,
+          grossAmount: item.amount.toFixed(2), discountAmount: itemDiscount.toFixed(2),
+          netAmount: net.toFixed(2), eventDate: new Date(),
+        });
         created += 1;
       }
 
@@ -709,16 +716,16 @@ export async function applyLateFees(
   const rule = rules[0];
 
   const overdue = await prisma.$queryRaw<
-    Array<{ id: string; amount: number; paidAmount: number; overdueDays: number }>
+    Array<{ id: string; amount: number; paidAmount: number; lateFeeAmount: number; overdueDays: number }>
   >(Prisma.sql`
-    SELECT "id", "amount", "paidAmount",
+    SELECT "id", "amount", "paidAmount", "lateFeeAmount",
            GREATEST(0, DATE_PART('day', CURRENT_TIMESTAMP - "dueDate")::int - ${rule.graceDays}) AS "overdueDays"
     FROM "fee_invoices"
     WHERE "institutionId" = ${institutionId}
       AND "cancelledAt" IS NULL
       AND "dueDate" IS NOT NULL
       AND "dueDate" < CURRENT_TIMESTAMP
-      AND "paidAmount" < "amount"
+      AND "paidAmount" < ("amount" + "lateFeeAmount")
     LIMIT 5000
   `);
 
@@ -737,14 +744,22 @@ export async function applyLateFees(
       if (rule.maxAmount !== null) fee = Math.min(fee, rule.maxAmount);
       fee = round2(fee);
 
+      const previousFee = round2(invoice.lateFeeAmount ?? 0);
+      const increment = round2(Math.max(0, fee - previousFee));
+      if (increment <= 0) continue;
       await tx.$executeRaw`
         UPDATE "fee_invoices"
         SET "lateFeeAmount" = ${fee},
             "status" = CASE WHEN "paidAmount" > 0 THEN 'PARTIALLY_PAID' ELSE 'OVERDUE' END
         WHERE "id" = ${invoice.id} AND "institutionId" = ${institutionId}
       `;
+      await postLateFeeAssessed(tx, {
+        institutionId, actorId: actor.id,
+        sourceEntityId: invoice.id,
+        amount: increment.toFixed(2), eventDate: new Date(),
+      });
       updated += 1;
-      charged += fee;
+      charged += increment;
     }
   });
 
@@ -1086,7 +1101,10 @@ async function settlePayment(
       UPDATE "fee_invoices"
       SET "paidAmount" = ${paidAmount}, "status" = ${nextStatus}
       WHERE "id" = ${input.invoiceId} AND "institutionId" = ${institutionId}
-    `;
+    `;    await postFeePaymentSettled(tx, {
+      institutionId, actorId: actor?.id ?? null, paymentId, invoiceId: input.invoiceId,
+      receiptNumber, amount: input.amount.toFixed(2), method: input.method, eventDate: new Date(),
+    });
 
     await tx.notification.create({
       data: {

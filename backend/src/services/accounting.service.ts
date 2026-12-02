@@ -382,6 +382,120 @@ export async function trialBalance(
   };
 }
 
+
+export async function financialStatements(
+  institutionId: string, filters: { dateFrom?: string; dateTo?: string },
+) {
+  const today = new Date().toISOString().slice(0, 10);
+  const dateTo = filters.dateTo ?? today;
+  const dateFrom = filters.dateFrom ?? dateTo.slice(0, 4) + "-01-01";
+  if (!parseDateKey(dateFrom) || !parseDateKey(dateTo) || dateFrom > dateTo) {
+    throw new AppError("Financial statement period must be a valid ordered YYYY-MM-DD range", 422);
+  }
+  const fromDate = dateOnly(dateFrom);
+  const toDate = dateOnly(dateTo);
+  const [accounts, periodLines, allLinesThroughEnd] = await Promise.all([
+    prisma.accountingAccount.findMany({
+      where: { institutionId },
+      select: { id: true, code: true, name: true, accountType: true, normalBalance: true },
+      orderBy: { code: "asc" },
+    }),
+    prisma.accountingJournalLine.findMany({
+      where: { institutionId, journalEntry: { status: "POSTED", entryDate: { gte: fromDate, lte: toDate } } },
+      select: { accountId: true, debit: true, credit: true },
+    }),
+    prisma.accountingJournalLine.findMany({
+      where: { institutionId, journalEntry: { status: "POSTED", entryDate: { lte: toDate } } },
+      select: { accountId: true, debit: true, credit: true, journalEntry: { select: { entryDate: true } } },
+    }),
+  ]);
+  type Balance = { debit: Prisma.Decimal; credit: Prisma.Decimal };
+  const period = new Map<string, Balance>();
+  const throughEnd = new Map<string, Balance>();
+  const beforeStart = new Map<string, Balance>();
+  const add = (map: Map<string, Balance>, accountId: string, debit: Prisma.Decimal, credit: Prisma.Decimal) => {
+    const current = map.get(accountId) ?? { debit: new Prisma.Decimal(0), credit: new Prisma.Decimal(0) };
+    map.set(accountId, { debit: current.debit.plus(debit), credit: current.credit.plus(credit) });
+  };
+  for (const line of periodLines) add(period, line.accountId, line.debit, line.credit);
+  for (const line of allLinesThroughEnd) {
+    add(throughEnd, line.accountId, line.debit, line.credit);
+    if (line.journalEntry.entryDate < fromDate) add(beforeStart, line.accountId, line.debit, line.credit);
+  }
+  const amountFor = (map: Map<string, Balance>, account: { id: string; normalBalance: string }) => {
+    const row = map.get(account.id) ?? { debit: new Prisma.Decimal(0), credit: new Prisma.Decimal(0) };
+    return account.normalBalance === "DEBIT" ? row.debit.minus(row.credit) : row.credit.minus(row.debit);
+  };
+  const byType = (type: string, balanceMap: Map<string, Balance>) => accounts
+    .filter(account => account.accountType === type)
+    .map(account => {
+      const balance = amountFor(balanceMap, account);
+      return { code: account.code, name: account.name, balance: balance.toFixed(2) };
+    })
+    .filter(row => new Prisma.Decimal(row.balance).abs().gt(0));
+
+  const incomeRows = byType("INCOME", period);
+  const expenseRows = byType("EXPENSE", period);
+  const totalIncome = incomeRows.reduce((sum, row) => sum.plus(row.balance), new Prisma.Decimal(0));
+  const totalExpenses = expenseRows.reduce((sum, row) => sum.plus(row.balance), new Prisma.Decimal(0));
+  const netSurplus = totalIncome.minus(totalExpenses);
+
+  const assets = byType("ASSET", throughEnd);
+  const liabilities = byType("LIABILITY", throughEnd);
+  const equity = byType("EQUITY", throughEnd);
+  const totalAssets = assets.reduce((sum, row) => sum.plus(row.balance), new Prisma.Decimal(0));
+  const totalLiabilities = liabilities.reduce((sum, row) => sum.plus(row.balance), new Prisma.Decimal(0));
+  const totalEquity = equity.reduce((sum, row) => sum.plus(row.balance), new Prisma.Decimal(0));
+  const equityWithCurrentSurplus = totalEquity.plus(netSurplus);
+  const balanceDifference = totalAssets.minus(totalLiabilities).minus(equityWithCurrentSurplus);
+
+  const cashAccounts = accounts.filter(account =>
+    account.accountType === "ASSET" &&
+    (account.code.toUpperCase().startsWith("1000") || /cash|bank|clearing/i.test(account.name))
+  );
+  const cashOpening = cashAccounts.reduce((sum, account) => sum.plus(amountFor(beforeStart, account)), new Prisma.Decimal(0));
+  const cashMovement = cashAccounts.reduce((sum, account) => sum.plus(amountFor(period, account)), new Prisma.Decimal(0));
+  const cashClosing = cashOpening.plus(cashMovement);
+
+  return {
+    basis: "POSTED_GENERAL_LEDGER",
+    period: { from: dateFrom, to: dateTo },
+    incomeStatement: {
+      income: incomeRows,
+      expenses: expenseRows,
+      totalIncome: totalIncome.toFixed(2),
+      totalExpenses: totalExpenses.toFixed(2),
+      netSurplus: netSurplus.toFixed(2),
+      netResult: netSurplus.isNegative() ? "DEFICIT" : "SURPLUS",
+    },
+    balanceSheet: {
+      asOf: dateTo,
+      assets, liabilities, equity,
+      currentPeriodSurplus: netSurplus.toFixed(2),
+      totalAssets: totalAssets.toFixed(2),
+      totalLiabilities: totalLiabilities.toFixed(2),
+      totalEquityIncludingCurrentSurplus: equityWithCurrentSurplus.toFixed(2),
+      difference: balanceDifference.toFixed(2),
+      balanced: balanceDifference.abs().lte("0.01"),
+    },
+    cashMovementSummary: {
+      openingCashAndBank: cashOpening.toFixed(2),
+      periodNetMovement: cashMovement.toFixed(2),
+      closingCashAndBank: cashClosing.toFixed(2),
+      cashAccountCount: cashAccounts.length,
+      note: "Cash and bank accounts are identified by account codes beginning 1000 or account names containing Cash, Bank or Clearing. This is a ledger movement summary, not a classified statutory cash-flow statement. Map institution-specific cash accounts before relying on it.",
+    },
+    completeness: {
+      postedJournalLineCount: periodLines.length,
+      accountCount: accounts.length,
+      unclassifiedAccountCount: accounts.filter(account =>
+        !["ASSET", "LIABILITY", "EQUITY", "INCOME", "EXPENSE"].includes(account.accountType)
+      ).length,
+      note: "Management statements from posted journals only. Unposted drafts, unrecorded accruals and unreconciled source records are excluded.",
+    },
+  };
+}
+
 export async function listJournalEvents(institutionId: string, id: string, pagination: PaginationParams) {
   await getJournal(institutionId, id);
   const where = { institutionId, journalEntryId: id };
