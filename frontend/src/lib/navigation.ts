@@ -1085,6 +1085,15 @@ export const ROLE_NAVIGATION: NavigationItem[] = [
     activeMatch: "nested",
   },
   {
+    label: "Expenses & Advances",
+    href: "/hr/expenses-advances",
+    icon: "↗",
+    roles: ["HR", "FACULTY", "INSTITUTION_ADMIN", "CHAIRMAN", "MANAGEMENT", "DIRECTOR", "DEAN", "REGISTRAR", "HOD", "ACCOUNTS", "ADMISSIONS", "EXAMINATION", "LIBRARIAN", "PLACEMENT", "IT"],
+    permissions: ["hr.expenses.self", "hr.expenses.read"],
+    group: "People",
+    activeMatch: "nested",
+  },
+  {
     label: "Leave management",
     href: "/leave-management",
     icon: "◫",
