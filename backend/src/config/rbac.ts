@@ -258,6 +258,10 @@ export const PERMISSIONS = [
   { key: "hr.manage", module: "hr", description: "Manage employee records" },
   { key: "hr.recruitment.read", module: "hr", description: "View recruitment requisitions and applicants" },
   { key: "hr.recruitment.manage", module: "hr", description: "Create requisitions and manage applicant stages" },
+  { key: "hr.documents.read", module: "hr", description: "View employee personnel files" },
+  { key: "hr.documents.manage", module: "hr", description: "Upload and verify employee personnel files" },
+  { key: "hr.onboarding.read", module: "hr", description: "View employee onboarding tasks" },
+  { key: "hr.onboarding.manage", module: "hr", description: "Manage employee onboarding tasks" },
 
   { key: "leave.apply", module: "leave", description: "Apply for leave" },
   { key: "leave.read", module: "leave", description: "View leave requests within scope" },
@@ -1013,6 +1017,10 @@ export const ROLE_PERMISSIONS: Record<
     "hr.manage",
     "hr.recruitment.read",
     "hr.recruitment.manage",
+    "hr.documents.read",
+    "hr.documents.manage",
+    "hr.onboarding.read",
+    "hr.onboarding.manage",
 
     "leave.read",
     "leave.approve",

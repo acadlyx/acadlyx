@@ -10,6 +10,7 @@ import { parsePagination } from "../utils/pagination";
 import { requireAuthenticatedUser, requireInstitution } from "../utils/requireInstitution";
 import { idParams } from "../validators/common";
 import hrRecruitmentRoutes from "./hrRecruitment.routes";
+import hrPeopleOpsRoutes from "./hrPeopleOps.routes";
 import {
   createEmployeeSchema,
   employeeListQuery,
@@ -20,6 +21,7 @@ const router = Router();
 
 router.use(authenticate, requireFeature("hr"));
 router.use("/recruitment", hrRecruitmentRoutes);
+router.use("/people", hrPeopleOpsRoutes);
 
 /** Own employee record — self scope only, no permission grant needed. */
 router.get(

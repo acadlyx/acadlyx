@@ -135,6 +135,8 @@ model Institution {
 
   admissionApplications AdmissionApplication[]
   employeeProfiles EmployeeProfile[]
+  employeeDocuments EmployeeDocument[]
+  employeeOnboardingTasks EmployeeOnboardingTask[]
   hrRequisitions HrRequisition[]
   hrApplicants HrApplicant[]
   hrApplicantEvents HrApplicantEvent[]
@@ -314,6 +316,11 @@ model User {
   deletedUsers            User[] @relation("UserDeletedBy")
 
   employeeProfile EmployeeProfile?
+  uploadedEmployeeDocuments EmployeeDocument[] @relation("HrEmployeeDocumentUploader")
+  verifiedEmployeeDocuments EmployeeDocument[] @relation("HrEmployeeDocumentVerifier")
+  createdOnboardingTasks EmployeeOnboardingTask[] @relation("HrOnboardingTaskCreator")
+  assignedOnboardingTasks EmployeeOnboardingTask[] @relation("HrOnboardingTaskAssignee")
+  completedOnboardingTasks EmployeeOnboardingTask[] @relation("HrOnboardingTaskCompleter")
   hrRequisitionsCreated HrRequisition[] @relation("HrRequisitionCreatedBy")
   hrRequisitionsApproved HrRequisition[] @relation("HrRequisitionApprovedBy")
   hrApplicantEvents HrApplicantEvent[] @relation("HrApplicantEventChangedBy")
@@ -2109,6 +2116,7 @@ model FileAsset {
   id            String       @id @default(uuid())
   institutionId String?
   institution   Institution? @relation(fields: [institutionId], references: [id], onDelete: SetNull)
+  employeeDocument EmployeeDocument?
   ownerId       String?
   provider      String
   publicId      String
@@ -2236,11 +2244,11 @@ model EmployeeProfile {
   id                    String      @id @default(uuid())
   institutionId         String
   institution           Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
-  userId                String      @unique
-  user                  User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId                String
+  user                  User        @relation(fields: [institutionId, userId], references: [institutionId, id], onDelete: Cascade)
   employeeCode          String
   departmentId          String?
-  department            Department? @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+  department            Department? @relation(fields: [institutionId, departmentId], references: [institutionId, id], onDelete: Restrict)
   designation           String
   /// FULL_TIME | PART_TIME | CONTRACT | VISITING
   employmentType        String      @default("FULL_TIME")
@@ -2251,13 +2259,73 @@ model EmployeeProfile {
   address               String?
   emergencyContactName  String?
   emergencyContactPhone String?
+  documents             EmployeeDocument[]
+  onboardingTasks       EmployeeOnboardingTask[]
   createdAt             DateTime    @default(now())
   updatedAt             DateTime    @updatedAt
 
   @@unique([institutionId, employeeCode])
+  @@unique([institutionId, id])
+  @@unique([institutionId, userId])
   @@index([institutionId, status])
   @@index([departmentId])
   @@map("employee_profiles")
+}
+
+model EmployeeDocument {
+  id                String          @id @default(uuid())
+  institutionId     String
+  institution       Institution     @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  employeeProfileId String
+  employeeProfile   EmployeeProfile @relation(fields: [institutionId, employeeProfileId], references: [institutionId, id], onDelete: Cascade)
+  fileAssetId       String           @unique
+  fileAsset         FileAsset        @relation(fields: [fileAssetId], references: [id], onDelete: Restrict)
+  uploadedById      String
+  uploadedBy        User             @relation("HrEmployeeDocumentUploader", fields: [institutionId, uploadedById], references: [institutionId, id], onDelete: Restrict)
+  verifiedById      String?
+  verifiedBy        User?            @relation("HrEmployeeDocumentVerifier", fields: [institutionId, verifiedById], references: [institutionId, id], onDelete: Restrict)
+  title             String
+  category          String
+  issueDate         DateTime?
+  expiryDate        DateTime?
+  status            String           @default("PENDING_VERIFICATION")
+  verificationNote  String?
+  verifiedAt        DateTime?
+  version           Int              @default(1)
+  createdAt         DateTime         @default(now())
+  updatedAt         DateTime         @updatedAt
+
+  @@index([institutionId, employeeProfileId, category, status])
+  @@index([institutionId, expiryDate, status])
+  @@map("employee_documents")
+}
+
+model EmployeeOnboardingTask {
+  id                String          @id @default(uuid())
+  institutionId     String
+  institution       Institution     @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  employeeProfileId String
+  employeeProfile   EmployeeProfile @relation(fields: [institutionId, employeeProfileId], references: [institutionId, id], onDelete: Cascade)
+  title             String
+  description       String?
+  isRequired        Boolean         @default(true)
+  dueDate           DateTime?
+  assignedToId      String?
+  assignedTo        User?           @relation("HrOnboardingTaskAssignee", fields: [institutionId, assignedToId], references: [institutionId, id], onDelete: Restrict)
+  status            String          @default("PENDING")
+  completedAt       DateTime?
+  completedById     String?
+  completedBy       User?           @relation("HrOnboardingTaskCompleter", fields: [institutionId, completedById], references: [institutionId, id], onDelete: Restrict)
+  completionNote    String?
+  createdById       String
+  createdBy         User            @relation("HrOnboardingTaskCreator", fields: [institutionId, createdById], references: [institutionId, id], onDelete: Restrict)
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+
+  @@unique([institutionId, employeeProfileId, title])
+  @@index([institutionId, employeeProfileId, status, dueDate])
+  @@index([institutionId, assignedToId, status, dueDate])
+  @@map("employee_onboarding_tasks")
 }
 
 model HrRequisition {

@@ -1,6 +1,7 @@
 import { Request, Response } from "express";
 import { AppError } from "../middleware/errorHandler";
 import { requireInstitution } from "../utils/requireInstitution";
+import { prisma } from "../lib/prisma";
 import {
   deleteFile,
   getFileDelivery,
@@ -15,6 +16,7 @@ const MODULE_PERMISSIONS: Record<string, string[]> = {
   students: ["students.create", "students.update"],
   faculty: ["users.update"],
   staff: ["users.update"],
+  hr: ["hr.documents.manage"],
   admissions: ["admissions.manage"],
   assignments: ["assignments.create", "assignments.update", "assignments.submit"],
   notices: ["notices.manage"],
@@ -36,6 +38,10 @@ const BLOCKED_MIME_TYPES = new Set([
   "application/javascript",
   "image/svg+xml",
 ]);
+
+const MODULE_READ_PERMISSIONS: Record<string, string[]> = {
+  hr: ["hr.documents.read", "hr.documents.manage"],
+};
 
 function assertModuleAccess(req: Request, module: string): void {
   if (!req.user) throw new AppError("Authentication required", 401);
@@ -70,6 +76,13 @@ export const upload = async (req: Request, res: Response): Promise<void> => {
   const allowed = allowedMimeTypesForModule(module);
   if (!allowed.length) throw new AppError("Unsupported storage module", 400);
 
+  const referenceId = typeof req.body?.referenceId === "string" ? req.body.referenceId : undefined;
+  if (module === "hr") {
+    if (!referenceId) throw new AppError("Employee reference is required for HR documents", 400);
+    const employee = await prisma.employeeProfile.findFirst({ where: { id: referenceId, institutionId }, select: { id: true } });
+    if (!employee) throw new AppError("Employee record not found in this institution", 404);
+  }
+
   const visibility = req.body?.visibility === "public" ? "public" : "private";
   if (visibility === "public" && !["site"].includes(module)) {
     throw new AppError("Only public website media may use public delivery", 403);
@@ -82,7 +95,7 @@ export const upload = async (req: Request, res: Response): Promise<void> => {
     filename: req.file.originalname,
     mimeType: req.file.mimetype,
     ownerId: req.user!.id,
-    referenceId: typeof req.body?.referenceId === "string" ? req.body.referenceId : undefined,
+    referenceId,
     visibility,
     resourceType: resourceTypeFor(req.file.mimetype),
   });
@@ -98,7 +111,7 @@ export const get = async (req: Request, res: Response): Promise<void> => {
   const result = await getFileDelivery(req.params.id, institutionId, req.query.download === "true");
 
   if (!req.user?.roles.includes("SUPER_ADMIN")) {
-    const modulePermissions = MODULE_PERMISSIONS[result.file.module] ?? ["documents.read"];
+    const modulePermissions = MODULE_READ_PERMISSIONS[result.file.module] ?? MODULE_PERMISSIONS[result.file.module] ?? ["documents.read"];
     const canRead = modulePermissions.some((permission) => req.user!.permissions.includes(permission));
     const isOwner = result.file.ownerId === req.user!.id;
     const publicSiteAsset = result.file.module === "site" && result.file.visibility === "public";
@@ -124,6 +137,7 @@ export const remove = async (req: Request, res: Response): Promise<void> => {
   const institutionId = requireInstitution(req);
   const result = await getFileDelivery(req.params.id, institutionId);
   assertModuleAccess(req, result.file.module);
+  if (result.file.module === "hr") throw new AppError("Personnel files must be archived through HR, not deleted directly", 409);
   await deleteFile(req.params.id, institutionId);
   res.json({ success: true, data: { id: req.params.id, deleted: true } });
 };
