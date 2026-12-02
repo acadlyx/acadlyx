@@ -791,3 +791,118 @@
     min-height: 100px;
   }
 }
+
+
+/* -------------------------------------------------------------------------- */
+/* Shell-wide legacy action normalization                                      */
+/*                                                                            */
+/* Keep these selectors restricted to real interactive elements. Informational */
+/* status colours (success, warning, danger, neutral) remain semantic.         */
+/* -------------------------------------------------------------------------- */
+
+/* The account/profile menu and portal actions sit outside the page main node. */
+.acadlyx-dashboard-root :where(button, a[href], [role="button"])[class~="bg-blue-600"],
+.acadlyx-dashboard-root :where(button, a[href], [role="button"])[class~="bg-indigo-600"],
+.acadlyx-dashboard-root :where(button, a[href], [role="button"])[class~="bg-sky-600"],
+.acadlyx-dashboard-root :where(button, a[href], [role="button"])[class~="bg-violet-600"],
+.acadlyx-dashboard-root :where(button, a[href], [role="button"])[class~="bg-slate-950"],
+.acadlyx-dashboard-root :where(button, a[href], [role="button"])[class~="bg-slate-900"] {
+  border-color: var(--acadlyx-primary) !important;
+  border-radius: var(--acadlyx-ui-radius-control) !important;
+  background: var(--acadlyx-primary) !important;
+  background-image: none !important;
+  color: #ffffff !important;
+  box-shadow: none !important;
+}
+.acadlyx-dashboard-root :where(button, a[href], [role="button"])[class~="hover:bg-blue-700"]:hover,
+.acadlyx-dashboard-root :where(button, a[href], [role="button"])[class~="hover:bg-indigo-700"]:hover,
+.acadlyx-dashboard-root :where(button, a[href], [role="button"])[class~="hover:bg-sky-700"]:hover,
+.acadlyx-dashboard-root :where(button, a[href], [role="button"])[class~="hover:bg-violet-700"]:hover,
+.acadlyx-dashboard-root :where(button, a[href], [role="button"])[class~="hover:bg-slate-800"]:hover,
+.acadlyx-dashboard-root :where(button, a[href], [role="button"])[class~="hover:bg-blue-600"]:hover {
+  border-color: var(--acadlyx-primary-dark) !important;
+  background: var(--acadlyx-primary-dark) !important;
+  color: #ffffff !important;
+}
+
+/* A few portal/modal controls are rendered in a body-level portal. */
+button[class~="bg-blue-600"],
+a[href][class~="bg-blue-600"],
+[role="button"][class~="bg-blue-600"],
+button[class~="bg-indigo-600"],
+a[href][class~="bg-indigo-600"],
+[role="button"][class~="bg-indigo-600"],
+button[class~="bg-sky-600"],
+a[href][class~="bg-sky-600"],
+[role="button"][class~="bg-sky-600"],
+button[class~="bg-violet-600"],
+a[href][class~="bg-violet-600"],
+[role="button"][class~="bg-violet-600"] {
+  border-color: var(--acadlyx-primary) !important;
+  border-radius: var(--acadlyx-ui-radius-control) !important;
+  background: var(--acadlyx-primary) !important;
+  background-image: none !important;
+  color: #ffffff !important;
+  box-shadow: none !important;
+}
+button[class~="hover:bg-blue-700"]:hover,
+a[href][class~="hover:bg-blue-700"]:hover,
+button[class~="hover:bg-indigo-700"]:hover,
+a[href][class~="hover:bg-indigo-700"]:hover,
+button[class~="hover:bg-sky-700"]:hover,
+a[href][class~="hover:bg-sky-700"]:hover,
+button[class~="hover:bg-violet-700"]:hover,
+a[href][class~="hover:bg-violet-700"]:hover {
+  border-color: var(--acadlyx-primary-dark) !important;
+  background: var(--acadlyx-primary-dark) !important;
+  color: #ffffff !important;
+}
+
+/* Replace feature-page violet/indigo decoration with the same green accent. */
+.acadlyx-dashboard-main :where(.text-violet-200, .text-violet-300, .text-violet-400, .text-violet-500, .text-violet-600, .text-violet-700, .text-indigo-500, .text-indigo-600, .text-indigo-700) {
+  color: var(--acadlyx-primary) !important;
+}
+.acadlyx-dashboard-main :where(.bg-violet-50, .bg-indigo-50) {
+  background-color: var(--acadlyx-primary-soft) !important;
+}
+.acadlyx-dashboard-main :where(.border-violet-100, .border-violet-200, .border-violet-400\/40, .border-indigo-100, .border-indigo-200, .border-indigo-400) {
+  border-color: #c8dfcf !important;
+}
+.acadlyx-dashboard-main :where(.ring-violet-100, .ring-violet-500\/20, .ring-indigo-100) {
+  --tw-ring-color: rgba(49, 92, 74, 0.16) !important;
+}
+.acadlyx-dashboard-main :where(.bg-violet-500, .bg-indigo-500) {
+  background-color: var(--acadlyx-primary) !important;
+}
+.acadlyx-dashboard-main :where(.focus\:border-violet-400\/50:focus, .focus\:border-indigo-400:focus) {
+  border-color: var(--acadlyx-primary) !important;
+}
+
+/* The intelligence composer is a light workspace panel, never a second dark theme. */
+.acadlyx-ai-workspace {
+  color: var(--acadlyx-text);
+  background: var(--acadlyx-surface) !important;
+  border-color: var(--acadlyx-border) !important;
+  box-shadow: var(--acadlyx-ui-panel-shadow) !important;
+}
+.acadlyx-ai-workspace :where(.text-white, .text-slate-200, .text-slate-300) {
+  color: var(--acadlyx-text) !important;
+}
+.acadlyx-ai-workspace :where(.text-slate-400, .text-slate-500, .text-slate-600) {
+  color: var(--acadlyx-muted) !important;
+}
+.acadlyx-ai-workspace :where(.bg-white\/10, .bg-white\/\[0\.06\], .bg-white\/\[0\.05\], .bg-white\/\[0\.04\]) {
+  background: var(--acadlyx-surface-soft) !important;
+}
+.acadlyx-ai-workspace :where(.border-white\/10, .border-white\/20) {
+  border-color: var(--acadlyx-border) !important;
+}
+.acadlyx-ai-workspace :where(.text-red-300) {
+  color: #a3271f !important;
+}
+.acadlyx-ai-workspace :where(.bg-red-400\/10) {
+  background: #fff3f1 !important;
+}
+.acadlyx-ai-workspace :where(.border-red-400\/20) {
+  border-color: #efc6c2 !important;
+}
