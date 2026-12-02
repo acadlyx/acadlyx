@@ -25,6 +25,7 @@ import {
 import { recordAuditLog } from "./audit.service";
 import { assertFeeApprovalAuthority } from "./workflowAuthority.service";
 import { getPaymentGateway, paymentCurrency } from "./payments/gateway";
+import { postFeeInvoiceIssued, postFeePaymentSettled, postLateFeeAssessed } from "./accountingIntegration.service";
 
 /**
  * Fee billing.
@@ -554,6 +555,7 @@ export async function generateInvoicesFromStructure(
           prefix,
         });
 
+        const invoiceId = randomUUID();
         await tx.$executeRaw`
           INSERT INTO "fee_invoices"
             ("id", "institutionId", "studentId", "title", "amount", "dueDate",
@@ -562,8 +564,8 @@ export async function generateInvoicesFromStructure(
              "currency", "createdById", "sourceModule", "sourceType",
              "sourceEntityId", "sourceEventKey")
           VALUES
-            (${randomUUID()}, ${institutionId}, ${studentId},
-             ${`${structure.name} — Installment ${item.installmentNumber}`},
+            (${invoiceId}, ${institutionId}, ${studentId},
+             ${structure.name + " — Installment " + item.installmentNumber},
              ${net}, ${dueDate}, 'PENDING', ${invoiceNumber},
              ${input.feeStructureId}, ${structure.academicYearId},
              ${structure.semesterId}, ${item.installmentNumber}, ${item.amount},
@@ -571,6 +573,11 @@ export async function generateInvoicesFromStructure(
              ${"FEES"}, ${"FEE_STRUCTURE_ASSIGNMENT"}, ${input.feeStructureId},
              ${"FEE_STRUCTURE_ASSIGNMENT:" + input.feeStructureId + ":" + studentId + ":" + item.installmentNumber})
         `;
+        await postFeeInvoiceIssued(tx, {
+          institutionId, actorId: actor.id, invoiceId, invoiceNumber,
+          grossAmount: item.amount.toFixed(2), discountAmount: itemDiscount.toFixed(2),
+          netAmount: net.toFixed(2), eventDate: new Date(),
+        });
         created += 1;
       }
 
@@ -1086,7 +1093,10 @@ async function settlePayment(
       UPDATE "fee_invoices"
       SET "paidAmount" = ${paidAmount}, "status" = ${nextStatus}
       WHERE "id" = ${input.invoiceId} AND "institutionId" = ${institutionId}
-    `;
+    `;    await postFeePaymentSettled(tx, {
+      institutionId, actorId: actor?.id ?? null, paymentId, invoiceId: input.invoiceId,
+      receiptNumber, amount: input.amount.toFixed(2), method: input.method, eventDate: new Date(),
+    });
 
     await tx.notification.create({
       data: {
