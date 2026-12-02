@@ -321,8 +321,6 @@ export async function updateSessionSuspension(
       data: {
         isSuspended: true,
         suspensionReason: input.reason?.trim() || null,
-        isSubmitted: true,
-        submittedAt: new Date(),
       },
     });
   } else {
@@ -333,8 +331,6 @@ export async function updateSessionSuspension(
       data: {
         isSuspended: false,
         suspensionReason: null,
-        isSubmitted: false,
-        submittedAt: null,
       },
     });
   }
