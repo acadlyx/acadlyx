@@ -171,10 +171,10 @@ export default function CertificatesPage() {
   if (state === "loading") {
     return (
       <DashboardShell title="Certificates" subtitle="Requests and issuance">
-        <main className="acadlyx-content-standard space-y-5">
+        <div className="acadlyx-content-standard space-y-5">
           <DashboardPageHeader title="Certificates" />
           <LoadingState label="Loading certificates" />
-        </main>
+        </div>
       </DashboardShell>
     );
   }
@@ -182,10 +182,10 @@ export default function CertificatesPage() {
   if (state === "error") {
     return (
       <DashboardShell title="Certificates" subtitle="Requests and issuance">
-        <main className="acadlyx-content-standard space-y-5">
+        <div className="acadlyx-content-standard space-y-5">
           <DashboardPageHeader title="Certificates" />
           <ErrorState title="Certificates could not be loaded" description={errorMessage} />
-        </main>
+        </div>
       </DashboardShell>
     );
   }
@@ -201,7 +201,7 @@ export default function CertificatesPage() {
       title="Certificates"
       subtitle="Request, issue and verify institutional certificates"
     >
-      <main className="acadlyx-content-standard space-y-6">
+      <div className="acadlyx-content-standard space-y-6">
         <DashboardPageHeader title="Certificates" />
         <nav className="flex flex-wrap gap-2" aria-label="Certificate sections">
           {tabs.map(([key, label]) => (
@@ -596,7 +596,7 @@ export default function CertificatesPage() {
             )}
           </section>
         )}
-      </main>
+      </div>
     </DashboardShell>
   );
 }
