@@ -30,7 +30,7 @@ test("Director scope create and edit persist CampusAccess in the same transactio
   assert.match(create, /await prisma\.\$transaction\(\s*async \(tx\) =>/);
   assert.match(create, /await syncCampusAccess\(tx, created\.id, targetInstitutionId, input\.role, input\.campusIds\)/);
 
-  assert.match(update, /const targetRoleInstitutionId = isPlatformRole\(input\.role\)[\s\S]*?existing\.institutionId/);
+  assert.match(update, /const targetRoleInstitutionId = isPlatformRole\(input\.role\)\s*\?\s*null\s*:\s*existing\.institutionId;/);
   assert.match(update, /await validateCampusIds\(input\.campusIds, targetRoleInstitutionId, input\.role\)/);
   assert.match(update, /await prisma\.\$transaction\(\s*async \(tx\) =>/);
   assert.match(update, /await syncCampusAccess\(tx, id, targetRoleInstitutionId, resolvedTargetRoleName, input\.campusIds\)/);
