@@ -144,8 +144,11 @@ export async function placeIntern(institutionId:string,actor:AuthenticatedUser,i
  const start=dateOnly(input.startDate),end=dateOnly(input.endDate);
  if(end<start)throw new AppError("Internship end date must follow start date",422);
  if(input.supervisorId){const emp=await prisma.employeeProfile.findFirst({where:{institutionId,userId:input.supervisorId,status:"ACTIVE"}});if(!emp)throw new AppError("Supervisor must be an active employee",422);}
- const row=await prisma.internshipPlacement.create({data:{institutionId,applicationId:app.id,supervisorId:input.supervisorId??null,startDate:start,endDate:end,status:"ACTIVE"}});
- await prisma.internshipApplication.update({where:{id:app.id},data:{status:"PLACED"}});
+ const row=await prisma.$transaction(async tx=>{
+  const changed=await tx.internshipApplication.updateMany({where:{id:app.id,institutionId,status:"ACCEPTED",updatedAt:app.updatedAt},data:{status:"PLACED"}});
+  if(changed.count!==1)throw new AppError("Internship application changed concurrently",409);
+  return tx.internshipPlacement.create({data:{institutionId,applicationId:app.id,supervisorId:input.supervisorId??null,startDate:start,endDate:end,status:"ACTIVE"}});
+ });
  await recordAuditLog({institutionId,userId:actor.id,action:"internships.placement.created",entityType:"InternshipPlacement",entityId:row.id,metadata:{applicationId:app.id},...meta});
  return row;
 }
@@ -154,8 +157,11 @@ export async function completeInternship(institutionId:string,actor:Authenticate
  if(!row)throw new AppError("Active internship placement not found",404);
  if(!Number.isFinite(input.finalRating)||input.finalRating<0||input.finalRating>5)throw new AppError("Final rating must be from 0 to 5",422);
  if(!input.completionNote.trim())throw new AppError("Completion note is required",422);
- const updated=await prisma.internshipPlacement.updateMany({where:{id,institutionId,status:"ACTIVE",updatedAt:row.updatedAt},data:{status:"COMPLETED",finalRating:input.finalRating,completionNote:input.completionNote.trim(),certificateReference:input.certificateReference?.trim()||null}});
- if(updated.count!==1)throw new AppError("Internship placement changed concurrently",409);
+ await prisma.$transaction(async tx=>{
+  const updated=await tx.internshipPlacement.updateMany({where:{id,institutionId,status:"ACTIVE",updatedAt:row.updatedAt},data:{status:"COMPLETED",finalRating:input.finalRating,completionNote:input.completionNote.trim(),certificateReference:input.certificateReference?.trim()||null}});
+  if(updated.count!==1)throw new AppError("Internship placement changed concurrently",409);
+  await tx.internshipApplication.updateMany({where:{id:row.applicationId,institutionId,status:"PLACED"},data:{status:"COMPLETED"}});
+ });
  await recordAuditLog({institutionId,userId:actor.id,action:"internships.placement.completed",entityType:"InternshipPlacement",entityId:id,metadata:{finalRating:input.finalRating},...meta});
  return prisma.internshipPlacement.findFirstOrThrow({where:{id,institutionId}});
 }
