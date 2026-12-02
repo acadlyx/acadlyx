@@ -4,8 +4,12 @@ import { AppError } from "../middleware/errorHandler";
 import { AuthenticatedUser } from "../types/auth";
 import { PaginationParams } from "../utils/pagination";
 import { recordAuditLog } from "./audit.service";
-import { hasPermission } from "../config/rbac";
+import { hasPermission, PermissionKey } from "../config/rbac";
 import { assertTenantFeature } from "./entitlement.service";
+
+function hasRolePermission(actor: AuthenticatedUser, permission: string): boolean {
+ return hasRolePermission(actor, permission as PermissionKey);
+}
 
 type Meta = { ipAddress?: string; userAgent?: string };
 type Definition = { delegate: string; feature: string; read: string; write: string; fields: string[]; required: string[]; filters: string[]; transitions?: Record<string,string[]> };
@@ -88,17 +92,6 @@ const definitions: Record<string,Definition> = {
 "security-access-review-entries":{delegate:"securityAccessReviewEntry",feature:"audit",read:"audit.read",write:"security.access-review.manage",fields:fields("reviewId userId roleSnapshot permissionSnapshot decision justification reviewedById reviewedAt"),required:fields("reviewId userId roleSnapshot permissionSnapshot"),filters:fields("reviewId userId decision"),transitions:{PENDING:["RETAIN","REVOKE","MODIFY"]}}
 };
 
-const referenceDelegates: Record<string,string> = {
- vendor:"vendor", bankAccount:"bankAccount", accountingAccount:"accountingAccount", costCenter:"costCenter", department:"department", campus:"campus",
- purchaseOrder:"purchaseOrder", purchaseRequisition:"purchaseRequisition", fileAsset:"fileAsset", requestForQuotation:"requestForQuotation",
- purchaseCommittee:"purchaseCommittee", inventoryStore:"inventoryStore", inventoryItem:"inventoryItem", inventoryTransfer:"inventoryTransfer",
- inventoryStocktake:"inventoryStocktake", scholarshipAward:"scholarshipAward", fixedAsset:"fixedAsset", vendorInvoice:"vendorInvoice",
- studentProfile:"studentProfile", user:"user", hostelBuilding:"hostelBuilding", hostelRoom:"hostelRoom", hostelAllocation:"hostelAllocation",
- messPlan:"messPlan", transportVehicle:"transportVehicle", transportRoute:"transportRoute", transportStaff:"transportStaff",
- visitorPass:"visitorPass", facilityAsset:"facilityAsset", facilityWorkOrder:"facilityWorkOrder", facilitySpace:"facilitySpace",
- integrationConnection:"integrationConnection", apiWebhookEndpoint:"apiWebhookEndpoint", workflowDefinition:"workflowDefinition",
- workflowExecution:"workflowExecution", dataMigrationJob:"dataMigrationJob", parentTeacherMeeting:"parentTeacherMeeting"
-};
 const dateFields = new Set(["openingDate","transactionDate","valueDate","periodStart","periodEnd","invoiceDate","dueDate","purchaseDate","capitalizationDate","validUntil","expiryDate","receivedAt","countDate","disbursementDate","issueDate","closingDate","quotedAt","effectiveFrom","effectiveTo","serviceDate","startsAt","endsAt","licenceExpiry","medicalFitnessExpiry","predictionWindowEnd","snapshotDate","scheduledAt"]);
 function normalizeValue(key:string,value:unknown):unknown {
  if(typeof value!=="string") return value;
@@ -108,10 +101,6 @@ function normalizeValue(key:string,value:unknown):unknown {
   return parsed;
  }
  return value;
-}
-function assertPermission(actor:AuthenticatedUser,definition:Definition,action:"read"|"write") {
- const permission=action==="read"?definition.read:definition.write;
- if(!hasPermission(actor.roles,permission)) throw new AppError("Insufficient permission for this enterprise operation",403);
 }
 async function assertFeature(institutionId:string,feature:string) {
  await assertTenantFeature(institutionId,feature as never);
@@ -172,7 +161,7 @@ function definitionFor(resource:string,actor:AuthenticatedUser,action:"read"|"wr
  if(!definition) throw new AppError("Unknown enterprise resource",404);
  const permission=action==="read"?definition.read:definition.write;
  const selfPermission=selfServicePermission(resource);
- if(!hasPermission(actor.roles,permission)&&!(allowSelfService&&selfPermission&&hasPermission(actor.roles,selfPermission))) {
+ if(!hasRolePermission(actor,permission)&&!(allowSelfService&&selfPermission&&hasRolePermission(actor,selfPermission))) {
   throw new AppError("Insufficient permission for this enterprise operation",403);
  }
  return definition;
@@ -188,7 +177,7 @@ export async function listEnterpriseResource(institutionId:string,actor:Authenti
  const delegate=await getDelegate(definition.delegate);
  const where:Record<string,unknown>={institutionId};
  const selfPermission=selfServicePermission(resource);
- if(selfPermission&&hasPermission(actor.roles,selfPermission)&&!hasPermission(actor.roles,definition.read)) {
+ if(selfPermission&&hasRolePermission(actor,selfPermission)&&!hasRolePermission(actor,definition.read)) {
   where.studentId=await ownStudentProfile(institutionId,actor);
  } else {
   for(const key of definition.filters) if(filters[key]!==undefined&&filters[key]!==null&&filters[key]!=="") where[key]=filters[key];
@@ -204,7 +193,7 @@ export async function createEnterpriseResource(institutionId:string,actor:Authen
  await assertFeature(institutionId,definition.feature);
  const data=sanitize(input,definition.fields,definition.required);
  const selfPermission=selfServicePermission(resource);
- if(selfPermission&&hasPermission(actor.roles,selfPermission)&&!hasPermission(actor.roles,definition.write)) {
+ if(selfPermission&&hasRolePermission(actor,selfPermission)&&!hasRolePermission(actor,definition.write)) {
   data.studentId=await ownStudentProfile(institutionId,actor);
  }
  if(resource==="student-grievances") data.submittedById=input.isAnonymous===true?null:actor.id;
@@ -235,7 +224,7 @@ export async function updateEnterpriseResource(institutionId:string,actor:Authen
  const definition=definitionFor(resource,actor,"write");
  await assertFeature(institutionId,definition.feature);
  const data=sanitize(input,definition.fields,[]);
- await verifyTenantReferences(institutionId,data);
+ await verifyTenantReferences(institutionId,data,resource);
  const delegate=await getDelegate(definition.delegate);
  const changed=await delegate.updateMany({where:{id,institutionId},data});
  if(changed.count!==1) throw new AppError("Enterprise record not found",404);
@@ -283,7 +272,7 @@ export async function transitionEnterpriseResource(institutionId:string,actor:Au
 
 
 function requireCustomPermission(actor:AuthenticatedUser,permission:string) {
- if(!hasPermission(actor.roles,permission)) throw new AppError("Insufficient permission",403);
+ if(!hasRolePermission(actor,permission)) throw new AppError("Insufficient permission",403);
 }
 export async function importBankStatementLines(institutionId:string,actor:AuthenticatedUser,bankAccountId:string,lines:Array<Record<string,unknown>>,meta:Meta) {
  requireCustomPermission(actor,"accounting.bank.manage");
