@@ -1095,37 +1095,61 @@ export async function checkDriveEligibility(institutionId: string, actor: Authen
   if (!target) throw new AppError("Student scope is required.", 400);
   await assertCanViewStudent(institutionId, actor, target);
   const [drive, enrollment, academic, existingApplication] = await Promise.all([
-    prisma.placementDrive.findFirst({ where: { id: driveId, institutionId }, select: { id: true, campusId: true, status: true, applicationDeadline: true, cgpaRequirement: true, maxBacklogs: true, eligiblePrograms: true, eligibleDepartments: true, eligibleBatches: true, eligibleSemesters: true, requiredSkills: true, academicRequirements: true } }),
+    prisma.placementDrive.findFirst({ where: { id: driveId, institutionId }, select: { id: true, campusId: true, status: true, updatedAt: true, applicationDeadline: true, cgpaRequirement: true, maxBacklogs: true, eligiblePrograms: true, eligibleDepartments: true, eligibleBatches: true, eligibleSemesters: true, requiredSkills: true, academicRequirements: true } }),
     prisma.studentEnrollment.findFirst({ where: { institutionId, userId: target, status: "ACTIVE" }, orderBy: { enrolledAt: "desc" }, select: { programId: true, batchId: true, semesterId: true, program: { select: { departmentId: true, department: { select: { campusId: true } } } } } }),
     prisma.placementAcademicSnapshot.findFirst({ where: { institutionId, studentId: target } }),
     prisma.application.findFirst({ where: { institutionId, studentId: target, placementDriveId: driveId }, select: { id: true } }),
   ]);
   if (!drive) throw new AppError("Placement drive not found.", 404);
-  if (!enrollment) return { eligible: false, reasons: ["No active academic enrollment found."] };
+  const evaluatedAt = new Date();
+  const policyVersion = drive.updatedAt.toISOString();
+  const criteriaEvaluated: Array<{ key: string; passed: boolean; explanation?: string }> = [];
   const reasons: string[] = [];
+  const evaluate = (key: string, passed: boolean, explanation: string) => {
+    criteriaEvaluated.push({ key, passed, ...(passed ? {} : { explanation }) });
+    if (!passed) reasons.push(explanation);
+  };
+  if (!enrollment) {
+    evaluate("active_enrollment", false, "No active academic enrollment found.");
+    return {
+      eligible: false, reasons, studentId: target, evaluatedAt: evaluatedAt.toISOString(),
+      policyVersion, criteriaEvaluated,
+      passedConditions: [], failedConditions: criteriaEvaluated.filter((item) => !item.passed),
+      overrideApplied: false,
+    };
+  }
   const list = (v: unknown): string[] => Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : [];
-  if (drive.campusId && enrollment.program.department.campusId !== drive.campusId) reasons.push("This drive is restricted to a different campus.");
-  if (existingApplication) reasons.push("You have already applied to this drive.");
-  if (drive.status !== "APPLICATION_OPEN") reasons.push("Applications are not open for this drive.");
-  if (drive.applicationDeadline && drive.applicationDeadline.getTime() < Date.now()) reasons.push("The application deadline has passed.");
-  if (list(drive.eligiblePrograms).length && !list(drive.eligiblePrograms).includes(enrollment.programId)) reasons.push("Program is not eligible.");
-  if (list(drive.eligibleDepartments).length && !list(drive.eligibleDepartments).includes(enrollment.program.departmentId)) reasons.push("Department is not eligible.");
-  if (list(drive.eligibleBatches).length && (!enrollment.batchId || !list(drive.eligibleBatches).includes(enrollment.batchId))) reasons.push("Batch is not eligible.");
-  if (list(drive.eligibleSemesters).length && (!enrollment.semesterId || !list(drive.eligibleSemesters).includes(enrollment.semesterId))) reasons.push("Semester is not eligible.");
+  evaluate("active_enrollment", true, "No active academic enrollment found.");
+  if (drive.campusId) evaluate("campus", enrollment.program.department.campusId === drive.campusId, "This drive is restricted to a different campus.");
+  evaluate("not_already_applied", !existingApplication, "You have already applied to this drive.");
+  evaluate("drive_open", drive.status === "APPLICATION_OPEN", "Applications are not open for this drive.");
+  if (drive.applicationDeadline) evaluate("application_deadline", drive.applicationDeadline.getTime() >= evaluatedAt.getTime(), "The application deadline has passed.");
+
+  const eligibleProgramIds = list(drive.eligiblePrograms);
+  const eligibleDepartmentIds = list(drive.eligibleDepartments);
+  const eligibleBatchIds = list(drive.eligibleBatches);
+  const eligibleSemesterIds = list(drive.eligibleSemesters);
+  if (eligibleProgramIds.length) evaluate("programme", eligibleProgramIds.includes(enrollment.programId), "Program is not eligible.");
+  if (eligibleDepartmentIds.length) evaluate("department", eligibleDepartmentIds.includes(enrollment.program.departmentId), "Department is not eligible.");
+  if (eligibleBatchIds.length) evaluate("batch", Boolean(enrollment.batchId && eligibleBatchIds.includes(enrollment.batchId)), "Batch is not eligible.");
+  if (eligibleSemesterIds.length) evaluate("semester", Boolean(enrollment.semesterId && eligibleSemesterIds.includes(enrollment.semesterId)), "Semester is not eligible.");
   if (drive.cgpaRequirement != null) {
-    if (academic?.cgpa == null) reasons.push("Authoritative CGPA is not available for this student.");
-    else if (academic.cgpa < drive.cgpaRequirement) reasons.push("CGPA does not meet the drive requirement.");
+    evaluate("cgpa", academic?.cgpa != null && academic.cgpa >= drive.cgpaRequirement,
+      academic?.cgpa == null ? "Authoritative CGPA is not available for this student." : "CGPA does not meet the drive requirement.");
   }
   if (drive.maxBacklogs != null) {
-    if (academic?.backlogCount == null) reasons.push("Authoritative backlog count is not available for this student.");
-    else if (academic.backlogCount > drive.maxBacklogs) reasons.push("Backlog count exceeds the drive limit.");
+    evaluate("backlogs", academic?.backlogCount != null && academic.backlogCount <= drive.maxBacklogs,
+      academic?.backlogCount == null ? "Authoritative backlog count is not available for this student." : "Backlog count exceeds the drive limit.");
   }
   const academicRules = drive.academicRequirements && typeof drive.academicRequirements === "object" && !Array.isArray(drive.academicRequirements)
     ? drive.academicRequirements as Record<string, unknown>
     : {};
-  if (typeof academicRules.academicStatus === "string" && academic?.academicStatus !== academicRules.academicStatus) reasons.push("Academic status is not eligible.");
-  if (academicRules.graduationEligible === true && academic?.graduationEligible !== true) reasons.push("Graduation eligibility is not confirmed.");
-
+  if (typeof academicRules.academicStatus === "string") {
+    evaluate("academic_status", academic?.academicStatus === academicRules.academicStatus, "Academic status is not eligible.");
+  }
+  if (academicRules.graduationEligible === true) {
+    evaluate("graduation_eligibility", academic?.graduationEligible === true, "Graduation eligibility is not confirmed.");
+  }
 
   const requiredSkillIds = list(drive.requiredSkills);
   if (requiredSkillIds.length) {
@@ -1135,22 +1159,21 @@ export async function checkDriveEligibility(institutionId: string, actor: Authen
     });
     const owned = new Set(skillRows.map((row) => row.skillId));
     const missingSkills = requiredSkillIds.filter((skillId) => !owned.has(skillId));
-    if (missingSkills.length) reasons.push("Required placement skills are missing from the student profile.");
+    evaluate("required_skills", missingSkills.length === 0, "Required placement skills are missing from the student profile.");
   }
 
-  const allowIneligibleStudents = academicRules.allowIneligibleStudents === true;
-  const nonOverrideableReasons = reasons.filter((reason) =>
-    reason.startsWith("This drive is restricted") ||
-    reason.startsWith("You have already applied") ||
-    reason.startsWith("Applications are not open") ||
-    reason.startsWith("The application deadline has passed")
-  );
-  const effectiveReasons = allowIneligibleStudents ? nonOverrideableReasons : reasons;
   return {
-    eligible: effectiveReasons.length === 0,
+    eligible: reasons.length === 0,
     reasons,
     studentId: target,
-    overrideApplied: allowIneligibleStudents && reasons.length > nonOverrideableReasons.length,
+    evaluatedAt: evaluatedAt.toISOString(),
+    policyVersion,
+    criteriaEvaluated,
+    passedConditions: criteriaEvaluated.filter((item) => item.passed),
+    failedConditions: criteriaEvaluated.filter((item) => !item.passed),
+    // No implicit/global eligibility override is accepted. A separately
+    // permissioned and reasoned student-level override is not yet implemented.
+    overrideApplied: false,
   };
 }
 
@@ -1610,7 +1633,7 @@ export async function transitionPlacementOffer(institutionId: string, actor: Aut
         where: { id: offer.applicationId, institutionId },
         select: { id: true, status: true },
       });
-      const targetStatus = next === "JOINED" ? "JOINED" : next;
+      const targetStatus = next;
       if (application && application.status !== targetStatus) {
         const valid = APPLICATION_TRANSITIONS[application.status]?.includes(targetStatus);
         if (valid) {
