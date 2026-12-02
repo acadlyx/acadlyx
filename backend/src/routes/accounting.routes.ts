@@ -20,7 +20,7 @@ router.use(authenticate, requireFeature("accounting"));
 router.get("/accounts", authorize("accounting.read"), validateQuery(accountingAccountListQuery), asyncHandler(async (req, res) =>
   sendOk(res, await service.listAccounts(requireInstitution(req), {
     accountType: typeof req.query.accountType === "string" ? req.query.accountType : undefined,
-    activeOnly: req.query.activeOnly === true || req.query.activeOnly === "true",
+    activeOnly: req.query.activeOnly === "true",
   }))
 ));
 router.post("/accounts", authorize("accounting.accounts.manage"), validateBody(accountingAccountCreateSchema), asyncHandler(async (req, res) =>
