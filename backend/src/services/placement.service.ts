@@ -4079,16 +4079,21 @@ export async function listPlacementSeasons(
   if (!actor.permissions.includes("placements.read")) throw new AppError("Placement season access is not permitted.", 403);
   const scope = await placementSeasonScopeWhere(institutionId, actor);
   return prisma.placementSeason.findMany({
+    // Keep the caller's tenant/coordinator/campus/department scope AND
+    // the search expression. Combining both with object spreads would let
+    // a search OR overwrite the scope OR for restricted workspaces.
     where: {
-      ...scope,
-      ...(options.status ? { status: options.status.toUpperCase() } : {}),
-      ...(options.search ? {
-        OR: [
-          { name: { contains: options.search.trim(), mode: "insensitive" } },
-          { code: { contains: options.search.trim(), mode: "insensitive" } },
-          { academicYear: { name: { contains: options.search.trim(), mode: "insensitive" } } },
-        ],
-      } : {}),
+      AND: [
+        scope,
+        ...(options.status ? [{ status: options.status.toUpperCase() }] : []),
+        ...(options.search ? [{
+          OR: [
+            { name: { contains: options.search.trim(), mode: "insensitive" as const } },
+            { code: { contains: options.search.trim(), mode: "insensitive" as const } },
+            { academicYear: { name: { contains: options.search.trim(), mode: "insensitive" as const } } },
+          ],
+        }] : []),
+      ],
     },
     include: {
       academicYear: { select: { id: true, name: true, startDate: true, endDate: true } },
