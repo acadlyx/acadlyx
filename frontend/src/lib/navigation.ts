@@ -1266,7 +1266,7 @@ export const ROLE_NAVIGATION: NavigationItem[] = [
     label: "Seasons & Policies",
     href: "/placements/seasons",
     icon: "◷",
-    roles: ["PLACEMENT"],
+    roles: ["PLACEMENT", "DIRECTOR", "DEAN", "HOD", "FACULTY"],
     permissions: ["placements.read"],
     group: "Placement",
     activeMatch: "nested",
