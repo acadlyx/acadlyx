@@ -1880,6 +1880,15 @@ export const ROLE_NAVIGATION: NavigationItem[] = [
     group: "Institution",
     activeMatch: "nested",
   },
+  {
+    label: "Compliance Register",
+    href: "/compliance",
+    icon: "▣",
+    roles: ["INSTITUTION_ADMIN", "CHAIRMAN", "MANAGEMENT", "DIRECTOR", "DEAN", "REGISTRAR", "HOD", "HR", "ACCOUNTS", "IT"],
+    permissions: ["compliance.read"],
+    group: "Institution",
+    activeMatch: "nested",
+  },
 ].filter((item): item is NavigationItem => Boolean(item));
 
 const NAMESPACE_OWNERS: Array<[string, string[]]> = [
