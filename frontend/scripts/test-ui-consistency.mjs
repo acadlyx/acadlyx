@@ -68,9 +68,9 @@ for (const [name, source] of [["Phase 1", phase1], ["Phase 2", phase2]]) {
 
 assert.match(student, /LoadingState/, "student loading must use the shared loading component");
 assert.match(student, /DashboardPageHeader/, "student dashboard must use the shared route title");
-assert.doesNotMatch(student, /<h1\\b|rounded-2xl border border-slate-200 bg-white p-6 shadow-sm/, "student dashboard must not wrap its route title in a bespoke hero card");
+assert.doesNotMatch(student, /<h1\b|rounded-2xl border border-slate-200 bg-white p-6 shadow-sm/, "student dashboard must not wrap its route title in a bespoke hero card");
 assert.match(admissions, /DashboardPageHeader/, "Admissions must use the shared route title");
-assert.doesNotMatch(admissions, /<h1\\b|rounded-3xl border border-slate-200 bg-white p-6 shadow-sm/, "Admissions must not render a bespoke page title card");
+assert.doesNotMatch(admissions, /<h1\b|rounded-3xl border border-slate-200 bg-white p-6 shadow-sm/, "Admissions must not render a bespoke page title card");
 assert.match(student, /SharedErrorState/, "student errors must use the shared error component");
 assert.doesNotMatch(student, /\b(?:bg|text|border)-blue-\d{2,3}\b|hover:(?:bg|text|border)-blue-\d{2,3}\b/, "student page must not retain page-specific blue utility styles");
 assert.doesNotMatch(studentCalendar, /indigo-/, "student calendar must use the shared brand selection and event colours");
@@ -82,7 +82,7 @@ assert.doesNotMatch(studentManagement, /blue-|bg-amber-600/, "student management
 
 assert.match(parent, /DashboardPageHeader/, "parent portal must use the shared page header");
 assert.match(parent, /SectionHeader/, "parent page sections must use the shared section header");
-assert.equal((parent.match(/<DashboardPageHeader\\b/g) || []).length, 1, "parent portal must have exactly one route-level H1 header");
+assert.equal((parent.match(/<DashboardPageHeader\b/g) || []).length, 1, "parent portal must have exactly one route-level H1 header");
 assert.match(parent, /LoadingState/, "parent portal must use the shared loading component");
 assert.match(parent, /SharedErrorState/, "parent portal must use the shared error component");
 assert.doesNotMatch(parent, /handleLogout|bg-slate-950 p-6 text-white|Parent Portal<\/h1>/, "parent portal must not duplicate shell controls or its old dark hero");
