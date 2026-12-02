@@ -728,6 +728,7 @@ export const ROLE_PERMISSIONS: Record<
     "accreditation.review",
     "accreditation.atr.manage",
     "accreditation.reports.manage",
+    "regulatory.read",
   ],
 
   CHAIRMAN: [
@@ -772,6 +773,7 @@ export const ROLE_PERMISSIONS: Record<
     "accreditation.read",
     "accreditation.evidence.read",
     "accreditation.reports.manage",
+    "regulatory.read",
   ],
 
   MANAGEMENT: [
@@ -808,6 +810,7 @@ export const ROLE_PERMISSIONS: Record<
     "accreditation.read",
     "accreditation.evidence.read",
     "accreditation.reports.manage",
+    "regulatory.read",
   ],
 
   DIRECTOR: [
@@ -866,6 +869,7 @@ export const ROLE_PERMISSIONS: Record<
     "accreditation.review",
     "accreditation.atr.manage",
     "accreditation.reports.manage",
+    "regulatory.read",
   ],
 
   DEAN: [
@@ -934,6 +938,7 @@ export const ROLE_PERMISSIONS: Record<
     "accreditation.evidence.manage",
     "accreditation.review",
     "accreditation.atr.manage",
+    "regulatory.read",
   ],
 
 
@@ -1015,6 +1020,7 @@ export const ROLE_PERMISSIONS: Record<
     "accreditation.evidence.manage",
     "accreditation.review",
     "accreditation.atr.manage",
+    "regulatory.read",
   ],
 
   HOD: [
@@ -1101,6 +1107,7 @@ export const ROLE_PERMISSIONS: Record<
     "accreditation.evidence.manage",
     "accreditation.review",
     "accreditation.atr.manage",
+    "regulatory.read",
   ],
 
   FACULTY: [

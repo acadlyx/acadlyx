@@ -2474,3 +2474,12 @@ export function workspaceHome(roles: string[]): string {
   };
   return role ? homeByRole[role] ?? "/" : "/";
 }
+  {
+    label: "Regulatory Reports",
+    href: "/regulatory-reports",
+    icon: "▤",
+    roles: ["INSTITUTION_ADMIN", "CHAIRMAN", "MANAGEMENT", "DIRECTOR", "DEAN", "REGISTRAR", "HOD"],
+    permissions: ["regulatory.read"],
+    group: "Institution",
+    activeMatch: "nested",
+  },
