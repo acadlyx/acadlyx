@@ -1091,3 +1091,16 @@ a[href][class~="hover:bg-slate-900"]:hover,
     align-items: flex-start;
   }
 }
+
+
+/* Optional route metadata is aligned with the canonical H1, not treated as a
+   second heading or a page-specific subtitle panel. */
+.acadlyx-route-description {
+  margin: 7px 0 0;
+  color: var(--acadlyx-muted);
+  font-family: var(--acadlyx-font-sans);
+  font-size: 13px;
+  font-weight: 450;
+  line-height: 1.45;
+  letter-spacing: 0;
+}
