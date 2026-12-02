@@ -3599,6 +3599,7 @@ model CommunicationDeliveryEvent {
 model RegulatoryReportAttachment {
   id            String          @id @default(uuid())
   institutionId String
+  institution   Institution     @relation(fields: [institutionId], references: [id], onDelete: Cascade)
   reportId      String
   report        RegulatoryReport @relation(fields: [institutionId, reportId], references: [institutionId, id], onDelete: Cascade)
   fileAssetId   String          @unique
