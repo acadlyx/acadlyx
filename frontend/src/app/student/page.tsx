@@ -85,11 +85,12 @@ export default function StudentDashboardPage() {
 }
 
 function StudentDashboardContent({ data, workflow }: { data: StudentDashboardData; workflow: (MyEnrollmentWorkflow & { registrations: MyRegistrationSummary }) | null }) {
-  const { student, todaysClasses, assignments, announcements, upcomingEvents, academicHealth, academicRisk, recommendations, attendancePercentage } = data;
+  const { student, program, section, todaysClasses, assignments, announcements, upcomingEvents, academicHealth, academicRisk, recommendations, attendancePercentage } = data;
 
   return <div className="acadlyx-content-dashboard space-y-6">
     <DashboardPageHeader
       title={`${greeting()}, ${student.firstName}`}
+      description={`${program?.name || "No program on record"}${section ? ` · Semester ${section.semester.number} · Section ${section.name}` : ""}`}
       actions={
         <div className="flex flex-wrap gap-2">
           <Link href="/student/admit-cards" className="acadlyx-button acadlyx-button-primary">Admit Cards</Link>
