@@ -463,7 +463,7 @@ export async function applyToOpportunity(
 export async function listApplications(
   institutionId: string,
   actor: AuthenticatedUser,
-  options: { opportunityId?: string; studentId?: string } = {},
+  options: { opportunityId?: string; studentId?: string; seasonId?: string } = {},
 ) {
   assertInstitution(actor, institutionId);
   await assertPlacementEntitlement(institutionId);
@@ -471,11 +471,25 @@ export async function listApplications(
   const studentId = activeWorkspace(actor) === "STUDENT" ? actor.id : options.studentId;
   if (studentId) await assertCanViewStudent(institutionId, actor, studentId);
   const scopedStudentWhere = studentId ? { id: studentId } : await getPlacementStudentScope(institutionId, actor);
+  let seasonDriveIds: string[] | null = null;
+  if (options.seasonId) {
+    const season = await prisma.placementSeason.findFirst({
+      where: { id: options.seasonId, institutionId },
+      select: { id: true },
+    });
+    if (!season) throw new AppError("Placement season not found in this institution.", 404);
+    const drives = await prisma.placementDrive.findMany({
+      where: { institutionId, seasonId: season.id },
+      select: { id: true },
+    });
+    seasonDriveIds = drives.map((drive) => drive.id);
+  }
 
   return prisma.application.findMany({
     where: {
       institutionId,
       ...(options.opportunityId ? { opportunityId: options.opportunityId } : {}),
+      ...(seasonDriveIds ? { placementDriveId: { in: seasonDriveIds } } : {}),
       student: scopedStudentWhere,
     },
     include: {
