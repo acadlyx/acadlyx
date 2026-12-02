@@ -4327,6 +4327,13 @@ model AlumniEngagement {
 }
 
 model IntegrationConnection {
+  authType         String?
+  secretReference  String?
+  syncMode         String? 
+  externalTenantId String?
+  lastError        String?
+  lastSuccessfulSyncAt DateTime?
+
   id              String      @id @default(uuid())
   institutionId   String
   institution     Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
@@ -6725,6 +6732,521 @@ model FacilityMaintenanceTask {
  @@unique([institutionId, id])
  @@index([institutionId, status, dueAt])
  @@map("facility_maintenance_tasks")
+}
+
+
+model InstitutionIdentityProvider {
+ id String @id @default(uuid())
+ institutionId String
+ provider String
+ protocol String
+ displayName String
+ issuerUrl String?
+ authorizationUrl String?
+ tokenUrl String?
+ jwksUrl String?
+ clientId String?
+ clientSecretReference String?
+ metadataUrl String?
+ entityId String?
+ certificateFingerprint String?
+ allowedDomains String[]
+ defaultRole String?
+ autoProvision Boolean @default(false)
+ isEnforced Boolean @default(false)
+ status String @default("DRAFT")
+ createdById String
+ lastValidatedAt DateTime?
+ lastValidationError String?
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ @@unique([institutionId, id])
+ @@unique([institutionId, provider])
+ @@index([institutionId, status, isEnforced])
+ @@map("institution_identity_providers")
+}
+model IntegrationRun {
+ id String @id @default(uuid())
+ institutionId String
+ connectionId String
+ runType String
+ direction String
+ status String @default("QUEUED")
+ cursorBefore String?
+ cursorAfter String?
+ recordsRead Int @default(0)
+ recordsCreated Int @default(0)
+ recordsUpdated Int @default(0)
+ recordsSkipped Int @default(0)
+ recordsFailed Int @default(0)
+ startedAt DateTime?
+ completedAt DateTime?
+ lastError String? @db.Text
+ initiatedById String?
+ idempotencyKey String?
+ createdAt DateTime @default(now())
+ @@unique([institutionId, id])
+ @@unique([institutionId, idempotencyKey])
+ @@index([institutionId, connectionId, createdAt])
+ @@index([institutionId, status, createdAt])
+ @@map("integration_runs")
+}
+model IntegrationFieldMapping {
+ id String @id @default(uuid())
+ institutionId String
+ connectionId String
+ entityType String
+ sourceField String
+ targetField String
+ transformRule Json?
+ isRequired Boolean @default(false)
+ isEnabled Boolean @default(true)
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ @@unique([institutionId, id])
+ @@unique([institutionId, connectionId, entityType, sourceField])
+ @@index([institutionId, connectionId, entityType])
+ @@map("integration_field_mappings")
+}
+model ApiWebhookEndpoint {
+ id String @id @default(uuid())
+ institutionId String
+ code String
+ url String
+ description String?
+ subscribedEvents String[]
+ signingSecretReference String?
+ isActive Boolean @default(true)
+ retryLimit Int @default(8)
+ timeoutSeconds Int @default(15)
+ createdById String
+ lastDeliveryAt DateTime?
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ @@unique([institutionId, id])
+ @@unique([institutionId, code])
+ @@index([institutionId, isActive])
+ @@map("api_webhook_endpoints")
+}
+model ApiWebhookDelivery {
+ id String @id @default(uuid())
+ institutionId String
+ endpointId String
+ eventId String
+ eventName String
+ payload Json
+ status String @default("PENDING")
+ attempts Int @default(0)
+ nextAttemptAt DateTime?
+ lastAttemptAt DateTime?
+ responseStatus Int?
+ responseSummary String? @db.Text
+ deliveredAt DateTime?
+ deadLetteredAt DateTime?
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ @@unique([institutionId, id])
+ @@unique([institutionId, endpointId, eventId])
+ @@index([institutionId, status, nextAttemptAt])
+ @@map("api_webhook_deliveries")
+}
+model DataMigrationJob {
+ id String @id @default(uuid())
+ institutionId String
+ jobNumber String
+ sourceSystem String
+ targetModule String
+ sourceFormat String
+ fileAssetId String?
+ status String @default("DRAFT")
+ mappingDefinition Json
+ validationSummary Json?
+ totalRows Int @default(0)
+ validRows Int @default(0)
+ invalidRows Int @default(0)
+ importedRows Int @default(0)
+ failedRows Int @default(0)
+ startedAt DateTime?
+ completedAt DateTime?
+ createdById String
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ @@unique([institutionId, id])
+ @@unique([institutionId, jobNumber])
+ @@index([institutionId, status, createdAt])
+ @@map("data_migration_jobs")
+}
+model DataMigrationRowError {
+ id String @id @default(uuid())
+ institutionId String
+ jobId String
+ rowNumber Int
+ fieldName String?
+ errorCode String
+ message String
+ sourceRow Json
+ resolvedAt DateTime?
+ resolvedById String?
+ createdAt DateTime @default(now())
+ @@unique([institutionId, id])
+ @@index([institutionId, jobId, rowNumber])
+ @@map("data_migration_row_errors")
+}
+model DataWarehouseSync {
+ id String @id @default(uuid())
+ institutionId String
+ snapshotDate DateTime @db.Date
+ scope String @default("INSTITUTION")
+ campusId String?
+ status String @default("QUEUED")
+ sourceWatermark String?
+ rowCount BigInt @default(0)
+ checksum String?
+ startedAt DateTime?
+ completedAt DateTime?
+ errorSummary String? @db.Text
+ createdAt DateTime @default(now())
+ @@unique([institutionId, id])
+ @@unique([institutionId, snapshotDate, scope, campusId])
+ @@index([institutionId, status, snapshotDate])
+ @@map("data_warehouse_syncs")
+}
+model InstitutionalAnalyticsSnapshot {
+ id String @id @default(uuid())
+ institutionId String
+ campusId String?
+ periodStart DateTime @db.Date
+ periodEnd DateTime @db.Date
+ snapshotType String
+ metrics Json
+ sourceWatermark String?
+ generatedAt DateTime @default(now())
+ @@unique([institutionId, id])
+ @@index([institutionId, snapshotType, periodStart, periodEnd])
+ @@map("institutional_analytics_snapshots")
+}
+model TenantUsageSnapshot {
+ id String @id @default(uuid())
+ institutionId String
+ snapshotDate DateTime @db.Date
+ activeUsers Int @default(0)
+ apiRequests BigInt @default(0)
+ storageBytes BigInt @default(0)
+ backgroundJobs BigInt @default(0)
+ featureUsage Json
+ generatedAt DateTime @default(now())
+ @@unique([institutionId, snapshotDate])
+ @@map("tenant_usage_snapshots")
+}
+model DropoutRiskPrediction {
+ id String @id @default(uuid())
+ institutionId String
+ studentId String
+ academicYearId String?
+ semesterId String?
+ modelVersion String
+ probability Decimal @db.Decimal(6,5)
+ riskBand String
+ topFactors Json
+ explanation String? @db.Text
+ generatedAt DateTime @default(now())
+ reviewedById String?
+ reviewedAt DateTime?
+ interventionStatus String @default("NOT_REVIEWED")
+ interventionNote String? @db.Text
+ @@unique([institutionId, id])
+ @@index([institutionId, riskBand, generatedAt])
+ @@index([institutionId, studentId, generatedAt])
+ @@map("dropout_risk_predictions")
+}
+model AttendancePrediction {
+ id String @id @default(uuid())
+ institutionId String
+ studentId String
+ courseOfferingId String?
+ predictedAttendance Decimal @db.Decimal(6,3)
+ riskBand String
+ modelVersion String
+ predictionWindowEnd DateTime? @db.Date
+ features Json
+ generatedAt DateTime @default(now())
+ @@unique([institutionId, id])
+ @@index([institutionId, studentId, generatedAt])
+ @@index([institutionId, riskBand, generatedAt])
+ @@map("attendance_predictions")
+}
+model InstitutionalBenchmark {
+ id String @id @default(uuid())
+ institutionId String
+ benchmarkCode String
+ benchmarkName String
+ reportingPeriod String
+ metricValue Decimal @db.Decimal(18,4)
+ unit String
+ cohort String?
+ sourceReference String?
+ peerGroup Json?
+ percentile Decimal? @db.Decimal(6,3)
+ verifiedAt DateTime?
+ verifiedById String?
+ createdAt DateTime @default(now())
+ @@unique([institutionId, id])
+ @@unique([institutionId, benchmarkCode, reportingPeriod, cohort])
+ @@map("institutional_benchmarks")
+}
+model AiAssistantProfile {
+ id String @id @default(uuid())
+ institutionId String
+ assistantCode String
+ name String
+ description String?
+ allowedTools String[]
+ allowedRoles String[]
+ dataScope String @default("INSTITUTION")
+ systemPromptReference String?
+ modelRoute String?
+ isActive Boolean @default(true)
+ requiresHumanApproval Boolean @default(true)
+ createdById String
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ @@unique([institutionId, id])
+ @@unique([institutionId, assistantCode])
+ @@index([institutionId, isActive])
+ @@map("ai_assistant_profiles")
+}
+model DocumentExtractionJob {
+ id String @id @default(uuid())
+ institutionId String
+ fileAssetId String
+ documentType String
+ status String @default("QUEUED")
+ extractedFields Json?
+ confidence Json?
+ validationIssues Json?
+ reviewedById String?
+ reviewedAt DateTime?
+ appliedToModule String?
+ appliedEntityId String?
+ errorSummary String? @db.Text
+ createdById String
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ @@unique([institutionId, id])
+ @@index([institutionId, status, createdAt])
+ @@map("document_extraction_jobs")
+}
+model DocumentValidationRule {
+ id String @id @default(uuid())
+ institutionId String
+ code String
+ documentType String
+ fieldName String
+ ruleType String
+ ruleConfig Json
+ severity String @default("ERROR")
+ isActive Boolean @default(true)
+ createdById String
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ @@unique([institutionId, id])
+ @@unique([institutionId, code])
+ @@index([institutionId, documentType, isActive])
+ @@map("document_validation_rules")
+}
+model WorkflowDefinition {
+ id String @id @default(uuid())
+ institutionId String
+ workflowCode String
+ name String
+ description String?
+ module String
+ triggerEvent String?
+ version Int @default(1)
+ status String @default("DRAFT")
+ isPublished Boolean @default(false)
+ createdById String
+ publishedById String?
+ publishedAt DateTime?
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ @@unique([institutionId, id])
+ @@unique([institutionId, workflowCode, version])
+ @@index([institutionId, module, status])
+ @@map("workflow_definitions")
+}
+model WorkflowStepDefinition {
+ id String @id @default(uuid())
+ institutionId String
+ workflowId String
+ stepOrder Int
+ stepType String
+ name String
+ assigneeRule Json
+ condition Json?
+ approvalPolicy Json?
+ slaMinutes Int?
+ escalationPolicy Json?
+ isRequired Boolean @default(true)
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ @@unique([institutionId, id])
+ @@unique([institutionId, workflowId, stepOrder])
+ @@map("workflow_step_definitions")
+}
+model WorkflowExecution {
+ id String @id @default(uuid())
+ institutionId String
+ workflowId String
+ workflowVersion Int
+ entityType String
+ entityId String
+ status String @default("RUNNING")
+ currentStepOrder Int @default(1)
+ startedAt DateTime @default(now())
+ completedAt DateTime?
+ cancelledAt DateTime?
+ initiatedById String
+ context Json
+ lastError String? @db.Text
+ @@unique([institutionId, id])
+ @@index([institutionId, workflowId, status, startedAt])
+ @@index([institutionId, entityType, entityId])
+ @@map("workflow_executions")
+}
+model WorkflowTask {
+ id String @id @default(uuid())
+ institutionId String
+ executionId String
+ stepId String?
+ title String
+ description String? @db.Text
+ assignedToId String?
+ assignedRole String?
+ status String @default("OPEN")
+ dueAt DateTime?
+ startedAt DateTime?
+ completedAt DateTime?
+ decision String?
+ decisionNote String? @db.Text
+ escalatedAt DateTime?
+ escalationLevel Int @default(0)
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ @@unique([institutionId, id])
+ @@index([institutionId, assignedToId, status, dueAt])
+ @@index([institutionId, status, dueAt])
+ @@map("workflow_tasks")
+}
+model WorkflowSlaPolicy {
+ id String @id @default(uuid())
+ institutionId String
+ workflowCode String
+ stepCode String
+ targetMinutes Int
+ warningMinutes Int?
+ escalationAfterMinutes Int?
+ escalationRole String?
+ isActive Boolean @default(true)
+ createdById String
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ @@unique([institutionId, id])
+ @@unique([institutionId, workflowCode, stepCode])
+ @@map("workflow_sla_policies")
+}
+model TenantBranding {
+ id String @id @default(uuid())
+ institutionId String
+ productName String
+ tagline String?
+ logoFileAssetId String?
+ faviconFileAssetId String?
+ primaryColor String?
+ secondaryColor String?
+ accentColor String?
+ customDomain String?
+ supportEmail String?
+ supportPhone String?
+ footerText String?
+ metadata Json?
+ version Int @default(1)
+ publishedAt DateTime?
+ publishedById String?
+ createdById String
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ @@unique([institutionId, id])
+ @@unique([institutionId, version])
+ @@index([institutionId, publishedAt])
+ @@map("tenant_brandings")
+}
+model CampusConsolidationSnapshot {
+ id String @id @default(uuid())
+ institutionId String
+ periodStart DateTime @db.Date
+ periodEnd DateTime @db.Date
+ metricSet Json
+ campusBreakdown Json
+ generatedAt DateTime @default(now())
+ generatedById String
+ @@unique([institutionId, id])
+ @@index([institutionId, periodStart, periodEnd])
+ @@map("campus_consolidation_snapshots")
+}
+model DisasterRecoveryRun {
+ id String @id @default(uuid())
+ institutionId String?
+ runType String
+ backupProvider String?
+ backupReference String?
+ status String @default("SCHEDULED")
+ startedAt DateTime?
+ completedAt DateTime?
+ verifiedAt DateTime?
+ verifiedById String?
+ restoreTest Boolean @default(false)
+ bytesStored BigInt?
+ checksum String?
+ errorSummary String? @db.Text
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ @@index([institutionId, status, createdAt])
+ @@map("disaster_recovery_runs")
+}
+model SecurityAccessReview {
+ id String @id @default(uuid())
+ institutionId String
+ reviewCode String
+ periodStart DateTime @db.Date
+ periodEnd DateTime @db.Date
+ status String @default("OPEN")
+ openedById String
+ completedById String?
+ completedAt DateTime?
+ summary String? @db.Text
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ @@unique([institutionId, id])
+ @@unique([institutionId, reviewCode])
+ @@index([institutionId, status, periodEnd])
+ @@map("security_access_reviews")
+}
+model SecurityAccessReviewEntry {
+ id String @id @default(uuid())
+ institutionId String
+ reviewId String
+ userId String
+ roleSnapshot Json
+ permissionSnapshot Json
+ decision String @default("PENDING")
+ justification String?
+ reviewedById String?
+ reviewedAt DateTime?
+ @@unique([institutionId, id])
+ @@unique([institutionId, reviewId, userId])
+ @@index([institutionId, decision, reviewedAt])
+ @@map("security_access_review_entries")
 }
 
 model PasswordResetToken {
