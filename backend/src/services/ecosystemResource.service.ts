@@ -291,8 +291,9 @@ export async function importBankStatementLines(institutionId:string,actor:Authen
   if(!dateValue||!description||!Number.isFinite(debit)||!Number.isFinite(credit)||debit<0||credit<0||(debit>0&&credit>0)) {
    throw new AppError("Invalid bank statement row "+(index+1),422);
   }
-  const transactionDate=normalizeValue("transactionDate",dateValue);
-  const valueDate=line.valueDate?normalizeValue("valueDate",String(line.valueDate)):null;
+  const transactionDate=new Date(dateValue.length===10?dateValue+"T00:00:00.000Z":dateValue);
+  const valueDate=line.valueDate?new Date(String(line.valueDate).length===10?String(line.valueDate)+"T00:00:00.000Z":String(line.valueDate)):null;
+  if(Number.isNaN(transactionDate.getTime())||(valueDate&&Number.isNaN(valueDate.getTime()))) throw new AppError("Invalid statement date at row "+(index+1),422);
   const stable=[dateValue,description,String(line.reference??""),debit.toFixed(2),credit.toFixed(2),String(line.balance??"")].join("|");
   return {institutionId,bankAccountId,transactionDate,valueDate,description,reference:line.reference?String(line.reference):null,debit,credit,balance:line.balance==null?null:Number(line.balance),sourceHash:createHash("sha256").update(stable).digest("hex"),externalLineId:line.externalLineId?String(line.externalLineId):null};
  });
