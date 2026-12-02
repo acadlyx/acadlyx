@@ -258,7 +258,7 @@ export async function createStatutoryRule(
   if (input.fixedAmount !== undefined && input.ratePercent > 0) throw new AppError("Configure either a fixed statutory amount or a percentage, not both", 422);
   if (input.calculationCap !== undefined && input.calculationCap < 0) throw new AppError("Statutory calculation cap cannot be negative", 422);
   if (input.isApplicable && !input.referenceUrl?.trim()) throw new AppError("Applicable statutory rules require an official or institution-approved reference URL", 422);
-  if (input.ruleType === "TDS" && input.contributionSide === "EMPLOYER") throw new AppError("TDS cannot be configured as an employer-only contribution", 422);
+  if (input.ruleType === "TDS" && input.contributionSide !== "EMPLOYEE") throw new AppError("TDS must be configured as an employee-side deduction only", 422);
   if (input.ratePercent === 0 && input.fixedAmount === undefined) throw new AppError("Configure a rate or a fixed amount for this rule", 422);
   try {
     const row = await prisma.payrollStatutoryRule.create({
@@ -415,6 +415,12 @@ export async function createPayrollRun(
           createdById: actor.id,
         },
       });
+      await tx.payrollRunEvent.create({
+        data: {
+          institutionId, payrollRunId: createdRun.id, fromStatus: null, toStatus: "DRAFT",
+          changedById: actor.id, note: "Payroll run generated from approved salary and statutory configuration",
+        },
+      });
       const slips = [];
       for (const { assignment, calculation } of calculations) {
         const safeCode = assignment.employeeProfile.employeeCode.replace(/[^A-Za-z0-9_-]/g, "").toUpperCase();
@@ -521,30 +527,126 @@ export async function listMyPayslips(
   return { items, total };
 }
 
+
 export async function reviewPayrollRun(
   institutionId: string, actor: AuthenticatedUser, id: string,
   input: { status: "APPROVED" | "REJECTED"; reviewNote?: string }, meta: Meta,
 ) {
-  const existing = await prisma.payrollRun.findFirst({ where: { id, institutionId }, select: { id: true, status: true, employeeCount: true, updatedAt: true } });
+  const existing = await prisma.payrollRun.findFirst({
+    where: { id, institutionId },
+    select: { id: true, status: true, employeeCount: true, updatedAt: true, createdById: true },
+  });
   if (!existing) throw new AppError("Payroll run not found", 404);
   if (existing.status !== "DRAFT") throw new AppError("Only draft payroll runs can be reviewed", 409);
   if (existing.employeeCount < 1) throw new AppError("Empty payroll runs cannot be approved", 409);
+  if (existing.createdById === actor.id) throw new AppError("Payroll creator cannot approve or reject their own payroll run", 403);
   if (input.status === "REJECTED" && !input.reviewNote?.trim()) throw new AppError("A reason is required when rejecting payroll", 422);
-  const changed = await prisma.payrollRun.updateMany({
-    where: { id, institutionId, status: "DRAFT", updatedAt: existing.updatedAt },
-    data: {
-      status: input.status,
-      approvedById: input.status === "APPROVED" ? actor.id : null,
-      approvedAt: input.status === "APPROVED" ? new Date() : null,
-      reviewNote: input.reviewNote?.trim() || null,
-    },
+  const row = await prisma.$transaction(async (tx) => {
+    const changed = await tx.payrollRun.updateMany({
+      where: { id, institutionId, status: "DRAFT", updatedAt: existing.updatedAt },
+      data: {
+        status: input.status,
+        approvedById: input.status === "APPROVED" ? actor.id : null,
+        approvedAt: input.status === "APPROVED" ? new Date() : null,
+        reviewNote: input.reviewNote?.trim() || null,
+      },
+    });
+    if (changed.count !== 1) throw new AppError("Payroll run changed concurrently; refresh and retry", 409);
+    await tx.payrollRunEvent.create({
+      data: {
+        institutionId, payrollRunId: id, fromStatus: existing.status, toStatus: input.status,
+        changedById: actor.id, note: input.reviewNote?.trim() || null,
+      },
+    });
+    return tx.payrollRun.findFirstOrThrow({ where: { id, institutionId } });
   });
-  if (changed.count !== 1) throw new AppError("Payroll run changed concurrently; refresh and retry", 409);
-  const row = await prisma.payrollRun.findFirstOrThrow({ where: { id, institutionId } });
   await recordAuditLog({
     institutionId, userId: actor.id, action: "hr.payroll.run.reviewed",
     entityType: "PayrollRun", entityId: id,
     metadata: { from: existing.status, to: row.status, employeeCount: existing.employeeCount }, ...meta,
   });
   return row;
+}
+
+export async function markPayrollRunPaid(
+  institutionId: string, actor: AuthenticatedUser, id: string,
+  input: { paymentReference: string }, meta: Meta,
+) {
+  const paymentReference = input.paymentReference.trim();
+  if (paymentReference.length < 3 || paymentReference.length > 160) {
+    throw new AppError("Payment reference must contain 3 to 160 characters", 422);
+  }
+  const existing = await prisma.payrollRun.findFirst({
+    where: { id, institutionId },
+    select: { id: true, status: true, createdById: true, approvedById: true, updatedAt: true, netTotal: true, currency: true },
+  });
+  if (!existing) throw new AppError("Payroll run not found", 404);
+  if (existing.status !== "APPROVED") throw new AppError("Only approved payroll runs can be marked paid", 409);
+  if (existing.createdById === actor.id || existing.approvedById === actor.id) {
+    throw new AppError("Payroll creator and approver cannot record payment for the same run", 403);
+  }
+  const paidAt = new Date();
+  const row = await prisma.$transaction(async (tx) => {
+    const changed = await tx.payrollRun.updateMany({
+      where: { id, institutionId, status: "APPROVED", updatedAt: existing.updatedAt },
+      data: { status: "PAID", paidById: actor.id, paidAt, paymentReference },
+    });
+    if (changed.count !== 1) throw new AppError("Payroll run changed concurrently; refresh and retry", 409);
+    await tx.payrollRunEvent.create({
+      data: {
+        institutionId, payrollRunId: id, fromStatus: "APPROVED", toStatus: "PAID",
+        changedById: actor.id, note: "Payment recorded: " + paymentReference,
+      },
+    });
+    return tx.payrollRun.findFirstOrThrow({
+      where: { id, institutionId },
+      include: { paidBy: { select: { id: true, firstName: true, lastName: true } } },
+    });
+  });
+  await recordAuditLog({
+    institutionId, userId: actor.id, action: "hr.payroll.run.paid",
+    entityType: "PayrollRun", entityId: id,
+    metadata: { paymentReference, paidAt: paidAt.toISOString(), netTotal: existing.netTotal.toString(), currency: existing.currency }, ...meta,
+  });
+  return row;
+}
+
+export async function buildPayrollRunExport(institutionId: string, id: string) {
+  const run = await prisma.payrollRun.findFirst({
+    where: { id, institutionId, status: { in: ["APPROVED", "PAID"] } },
+    include: {
+      lines: {
+        include: {
+          employeeProfile: {
+            select: {
+              employeeCode: true, designation: true,
+              user: { select: { firstName: true, lastName: true, email: true } },
+              department: { select: { name: true } },
+            },
+          },
+          items: { orderBy: [{ category: "asc" }, { code: "asc" }] },
+        },
+        orderBy: { employeeProfile: { employeeCode: "asc" } },
+      },
+    },
+  });
+  if (!run) throw new AppError("Approved or paid payroll run not found", 404);
+  const fields = ["employeeCode", "employeeName", "email", "department", "designation", "basic", "gross", "employeeDeductions", "employerContributions", "netPay", "itemCode", "itemName", "itemCategory", "itemAmount", "sourceType"];
+  const quote = (value: unknown) => '"' + String(value ?? "").replace(/"/g, '""') + '"';
+  const rows = [fields.map(quote).join(",")];
+  for (const line of run.lines) {
+    const base = [
+      line.employeeProfile.employeeCode,
+      [line.employeeProfile.user.firstName, line.employeeProfile.user.lastName].filter(Boolean).join(" "),
+      line.employeeProfile.user.email,
+      line.employeeProfile.department?.name ?? "",
+      line.employeeProfile.designation ?? "",
+      line.basicAmount.toString(), line.grossAmount.toString(),
+      line.employeeDeduction.toString(), line.employerContribution.toString(),
+      line.netAmount.toString(),
+    ];
+    if (!line.items.length) rows.push([...base, "", "", "", "", ""].map(quote).join(","));
+    for (const item of line.items) rows.push([...base, item.code, item.name, item.category, item.amount.toString(), item.sourceType].map(quote).join(","));
+  }
+  return { filename: "payroll-" + run.periodStart.toISOString().slice(0, 7) + ".csv", csv: "\uFEFF" + rows.join("\r\n") };
 }
