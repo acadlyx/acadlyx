@@ -5,7 +5,7 @@ import test from "node:test";
 import { prisma } from "../lib/prisma";
 import { drainDomainEventOutbox } from "../services/domainEvent.service";
 import "../services/placementAutomation.service";
-import { createPlacementTest, createPlacementVisit, listPlacementTests, listPlacementVisits, updatePlacementTest, updatePlacementVisit } from "../services/placement.service";
+import { createPlacementInterview, createPlacementTest, createPlacementVisit, listPlacementInterviews, listPlacementTests, listPlacementVisits, updatePlacementTest, updatePlacementVisit } from "../services/placement.service";
 
 async function createActiveStudentEnrollment(institutionId: string, userId: string, suffix: string) {
   const campus = await prisma.campus.create({
@@ -196,6 +196,22 @@ test("scheduled assessment is persisted for its explicit candidates and invisibl
     assert.equal(intended[0].instructions, "Join five minutes early");
     assert.equal(other.length, 0);
     assert.equal(await prisma.notification.count({ where: { institutionId: institution.id, userId: intendedStudent.id, dedupeKey: { startsWith: `placement:test:${created.id}:published:` } } }), 1, "publishing assessment notifies assigned student exactly once");
+
+    const interview = await createPlacementInterview(institution.id, staffActor, {
+      driveId: drive.id,
+      roundNumber: 1,
+      roundType: "Technical interview",
+      startsAt: "2030-03-01T12:00:00.000Z",
+      endsAt: "2030-03-01T13:00:00.000Z",
+      status: "SCHEDULED",
+      studentIds: [intendedStudent.id],
+    });
+    const [ownInterviews, forgedOtherStudentInterviews] = await Promise.all([
+      listPlacementInterviews(institution.id, intendedActor),
+      listPlacementInterviews(institution.id, intendedActor, { studentId: otherStudent.id }),
+    ]);
+    assert.equal(ownInterviews.some((item) => item.id === interview.id), true, "candidate must see their own interview");
+    assert.equal(forgedOtherStudentInterviews.length, 0, "query-string studentId must not override the authenticated student's private interview scope");
   } finally {
     await prisma.placementVisit.deleteMany({ where: { institutionId: institution.id } });
     await prisma.placementTest.deleteMany({ where: { institutionId: institution.id } });
