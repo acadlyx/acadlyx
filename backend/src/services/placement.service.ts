@@ -5066,3 +5066,315 @@ export async function createPlacementSeasonPolicyRevision(
     throw error;
   }
 }
+
+
+// ---------------------------------------------------------------------------
+// Placement season student registration and TPO verification.
+// ---------------------------------------------------------------------------
+
+export async function listOpenPlacementSeasonsForStudent(
+  institutionId: string,
+  actor: AuthenticatedUser,
+) {
+  assertInstitution(actor, institutionId);
+  await assertPlacementEntitlement(institutionId);
+  if (activeWorkspace(actor) !== "STUDENT" || !actor.permissions.includes("placements.read")) {
+    throw new AppError("Student placement season access is not permitted.", 403);
+  }
+  const now = new Date();
+  const enrollments = await prisma.studentEnrollment.findMany({
+    where: { institutionId, userId: actor.id, status: "ACTIVE", batchId: { not: null } },
+    select: { batchId: true },
+  });
+  const batchIds = [...new Set(enrollments.map((item) => item.batchId).filter((id): id is string => Boolean(id)))];
+  if (!batchIds.length) return [];
+  return prisma.placementSeason.findMany({
+    where: {
+      institutionId,
+      status: "REGISTRATION_OPEN",
+      batchLinks: { some: { institutionId, batchId: { in: batchIds } } },
+      AND: [
+        { OR: [{ registrationOpensAt: null }, { registrationOpensAt: { lte: now } }] },
+        { OR: [{ registrationDeadline: null }, { registrationDeadline: { gte: now } }] },
+      ],
+    },
+    include: {
+      academicYear: { select: { id: true, name: true } },
+      batchLinks: { include: { batch: { select: { id: true, name: true, code: true, completionYear: true } } } },
+      registrations: {
+        where: { institutionId, studentId: actor.id },
+        select: { id: true, status: true, submittedAt: true, reviewedAt: true, reviewReason: true },
+        take: 1,
+      },
+    },
+    orderBy: [{ registrationDeadline: "asc" }, { name: "asc" }],
+    take: 100,
+  });
+}
+
+export async function listMyPlacementSeasonRegistrations(
+  institutionId: string,
+  actor: AuthenticatedUser,
+) {
+  assertInstitution(actor, institutionId);
+  await assertPlacementEntitlement(institutionId);
+  if (activeWorkspace(actor) !== "STUDENT" || !actor.permissions.includes("placements.read")) {
+    throw new AppError("Student placement registration access is not permitted.", 403);
+  }
+  return prisma.placementSeasonRegistration.findMany({
+    where: { institutionId, studentId: actor.id },
+    include: {
+      season: {
+        select: {
+          id: true, name: true, code: true, status: true,
+          registrationDeadline: true, applicationDeadline: true,
+          academicYear: { select: { id: true, name: true } },
+        },
+      },
+      reviewedBy: { select: { id: true, firstName: true, lastName: true } },
+    },
+    orderBy: [{ updatedAt: "desc" }],
+    take: 100,
+  });
+}
+
+export async function registerStudentForPlacementSeason(
+  institutionId: string,
+  actor: AuthenticatedUser,
+  seasonId: string,
+  input: { consentAccepted: boolean; undertakingAccepted?: boolean },
+) {
+  assertInstitution(actor, institutionId);
+  await assertPlacementEntitlement(institutionId);
+  if (activeWorkspace(actor) !== "STUDENT" || !actor.permissions.includes("placements.apply")) {
+    throw new AppError("Only the owning student can register for a placement season.", 403);
+  }
+  if (input.consentAccepted !== true) {
+    throw new AppError("Accept the placement participation consent before submitting registration.", 422);
+  }
+  const now = new Date();
+  const [season, enrollment] = await Promise.all([
+    prisma.placementSeason.findFirst({
+      where: { id: seasonId, institutionId, status: "REGISTRATION_OPEN" },
+      include: {
+        batchLinks: { select: { batchId: true } },
+        policyRevisions: {
+          where: { effectiveAt: { lte: now } },
+          orderBy: { version: "desc" },
+          take: 1,
+          select: { policy: true, version: true },
+        },
+      },
+    }),
+    prisma.studentEnrollment.findFirst({
+      where: { institutionId, userId: actor.id, status: "ACTIVE" },
+      orderBy: { enrolledAt: "desc" },
+      include: {
+        program: { select: { id: true, name: true, departmentId: true, department: { select: { id: true, name: true, campusId: true } } } },
+        batch: { select: { id: true, name: true, code: true, completionYear: true } },
+        semester: { select: { id: true, name: true } },
+        academicYear: { select: { id: true, name: true } },
+        section: { select: { id: true, name: true } },
+      },
+    }),
+  ]);
+  if (!season) throw new AppError("Placement season registration is not open.", 409);
+  if (season.registrationOpensAt && season.registrationOpensAt > now) {
+    throw new AppError("Registration for this season has not opened yet.", 409);
+  }
+  if (season.registrationDeadline && season.registrationDeadline < now) {
+    throw new AppError("The placement season registration deadline has passed.", 409);
+  }
+  if (!enrollment?.batchId || !season.batchLinks.some((link) => link.batchId === enrollment.batchId)) {
+    throw new AppError("Your active academic batch is not included in this placement season.", 403);
+  }
+  const policy = season.policyRevisions[0]?.policy && typeof season.policyRevisions[0].policy === "object" && !Array.isArray(season.policyRevisions[0].policy)
+    ? season.policyRevisions[0].policy as Record<string, unknown>
+    : {};
+  if (policy.requirePlacementUndertaking === true && input.undertakingAccepted !== true) {
+    throw new AppError("Accept the placement undertaking required by this season before registering.", 422);
+  }
+
+  const [profile, resume, skills] = await Promise.all([
+    prisma.placementProfile.findUnique({ where: { studentId: actor.id }, select: { placementStatus: true, updatedAt: true } }),
+    prisma.placementResume.findFirst({ where: { institutionId, studentId: actor.id, isCurrent: true }, select: { id: true, fileName: true, fileAssetId: true } }),
+    prisma.studentSkill.findMany({ where: { institutionId, studentId: actor.id }, select: { skillId: true, proficiency: true } }),
+  ]);
+  const profileSnapshot = {
+    enrollmentId: enrollment.id,
+    program: { id: enrollment.program.id, name: enrollment.program.name },
+    department: { id: enrollment.program.department.id, name: enrollment.program.department.name },
+    campusId: enrollment.program.department.campusId,
+    batch: enrollment.batch,
+    semester: enrollment.semester,
+    academicYear: enrollment.academicYear,
+    section: enrollment.section,
+    placementStatus: profile?.placementStatus ?? "SEEKING",
+    profileUpdatedAt: profile?.updatedAt.toISOString() ?? null,
+    currentResume: resume,
+    skills,
+    policyVersion: season.policyRevisions[0]?.version ?? 0,
+  } as Prisma.InputJsonValue;
+
+  let registration;
+  let resubmitted = false;
+  try {
+    registration = await prisma.$transaction(async (tx) => {
+      const existing = await tx.placementSeasonRegistration.findUnique({
+        where: {
+          institutionId_seasonId_studentId: {
+            institutionId, seasonId, studentId: actor.id,
+          },
+        },
+      });
+      if (existing?.status === "VERIFIED" || existing?.status === "PENDING") return existing;
+      if (existing) {
+        const changed = await tx.placementSeasonRegistration.updateMany({
+          where: { id: existing.id, institutionId, status: existing.status, updatedAt: existing.updatedAt },
+          data: {
+            status: "PENDING",
+            consentAcceptedAt: now,
+            undertakingAcceptedAt: input.undertakingAccepted ? now : null,
+            submittedAt: now,
+            reviewedAt: null,
+            reviewedById: null,
+            reviewReason: null,
+            profileSnapshot,
+          },
+        });
+        if (changed.count !== 1) {
+          throw new AppError("Your placement registration changed while being resubmitted. Refresh and try again.", 409);
+        }
+        resubmitted = true;
+        return tx.placementSeasonRegistration.findUnique({
+          where: { institutionId_seasonId_studentId: { institutionId, seasonId, studentId: actor.id } },
+        });
+      }
+      return tx.placementSeasonRegistration.create({
+        data: {
+          institutionId, seasonId, studentId: actor.id,
+          status: "PENDING",
+          consentAcceptedAt: now,
+          undertakingAcceptedAt: input.undertakingAccepted ? now : null,
+          submittedAt: now,
+          profileSnapshot,
+        },
+      });
+    });
+  } catch (error) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
+      throw new AppError("A registration for this placement season already exists. Refresh to view its status.", 409);
+    }
+    throw error;
+  }
+  if (!registration) throw new AppError("Placement season registration could not be saved.", 500);
+  await recordAuditLog({
+    institutionId, userId: actor.id,
+    action: resubmitted ? "placements.season.registration_resubmitted" : "placements.season.registration_submitted",
+    entityType: "PlacementSeasonRegistration", entityId: registration.id,
+    metadata: { seasonId, batchId: enrollment.batchId, policyVersion: season.policyRevisions[0]?.version ?? 0 },
+  });
+  return registration;
+}
+
+export async function listPlacementSeasonRegistrations(
+  institutionId: string,
+  actor: AuthenticatedUser,
+  seasonId: string,
+  options: { status?: string; search?: string } = {},
+) {
+  assertInstitution(actor, institutionId);
+  await assertPlacementEntitlement(institutionId);
+  if (!actor.permissions.includes("placements.read")) {
+    throw new AppError("Placement season registration access is not permitted.", 403);
+  }
+  const season = await assertPlacementSeasonVisible(institutionId, actor, seasonId);
+  const studentScope = await getPlacementStudentScope(institutionId, actor);
+  return prisma.placementSeasonRegistration.findMany({
+    where: {
+      institutionId,
+      seasonId,
+      student: studentScope,
+      ...(options.status ? { status: options.status.toUpperCase() } : {}),
+      ...(options.search ? {
+        student: {
+          AND: [
+            studentScope,
+            { OR: [
+              { firstName: { contains: options.search.trim(), mode: "insensitive" } },
+              { lastName: { contains: options.search.trim(), mode: "insensitive" } },
+              { email: { contains: options.search.trim(), mode: "insensitive" } },
+              { idNumber: { contains: options.search.trim(), mode: "insensitive" } },
+            ] },
+          ],
+        },
+      } : {}),
+    },
+    include: {
+      student: {
+        select: {
+          id: true, firstName: true, lastName: true, email: true, avatarUrl: true,
+          profile: { select: { admissionNumber: true } },
+          studentEnrollments: {
+            where: { institutionId, status: "ACTIVE" },
+            orderBy: { enrolledAt: "desc" },
+            take: 1,
+            select: {
+              batch: { select: { id: true, name: true, completionYear: true } },
+              program: { select: { id: true, name: true, department: { select: { id: true, name: true, campusId: true } } } },
+            },
+          },
+        },
+      },
+      reviewedBy: { select: { id: true, firstName: true, lastName: true } },
+    },
+    orderBy: [{ submittedAt: "asc" }],
+    take: 500,
+  });
+}
+
+export async function reviewPlacementSeasonRegistration(
+  institutionId: string,
+  actor: AuthenticatedUser,
+  seasonId: string,
+  studentId: string,
+  input: { status: "VERIFIED" | "REJECTED"; reason: string },
+) {
+  assertInstitution(actor, institutionId);
+  await assertPlacementEntitlement(institutionId);
+  if (!isPlacementManager(actor)) throw new AppError("Placement season registration review authority is required.", 403);
+  const reason = input.reason.trim();
+  if (reason.length < 10 || reason.length > 2000) {
+    throw new AppError("A review reason between 10 and 2,000 characters is required.", 422);
+  }
+  const registration = await prisma.placementSeasonRegistration.findFirst({
+    where: { institutionId, seasonId, studentId },
+    select: { id: true, status: true, updatedAt: true },
+  });
+  if (!registration) throw new AppError("Placement season registration not found.", 404);
+  await assertCanViewStudent(institutionId, actor, studentId);
+  if (registration.status !== "PENDING") {
+    throw new AppError("Only pending placement season registrations can be reviewed. Rejected students must resubmit first.", 409);
+  }
+  const now = new Date();
+  const changed = await prisma.placementSeasonRegistration.updateMany({
+    where: { id: registration.id, institutionId, status: "PENDING", updatedAt: registration.updatedAt },
+    data: {
+      status: input.status,
+      reviewedAt: now,
+      reviewedById: actor.id,
+      reviewReason: reason,
+    },
+  });
+  if (changed.count !== 1) throw new AppError("The registration was reviewed by another user. Refresh and try again.", 409);
+  await recordAuditLog({
+    institutionId, userId: actor.id,
+    action: input.status === "VERIFIED" ? "placements.season.registration_verified" : "placements.season.registration_rejected",
+    entityType: "PlacementSeasonRegistration", entityId: registration.id,
+    metadata: { seasonId, studentId, reason },
+  });
+  return prisma.placementSeasonRegistration.findFirst({
+    where: { id: registration.id, institutionId },
+    include: { student: { select: { id: true, firstName: true, lastName: true, email: true } }, reviewedBy: { select: { id: true, firstName: true, lastName: true } } },
+  });
+}
