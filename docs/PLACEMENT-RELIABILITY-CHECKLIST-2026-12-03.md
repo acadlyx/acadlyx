@@ -33,8 +33,8 @@ This is a source inventory, not proof of a successful live deployment or full en
 | Placement reporting | Joined offers, placed students and package statistics count verified joinings only. Distinct students are used for placed-student count. | Implemented but not fully verified |
 | Reporting denominator | The current denominator is explicitly returned and labelled as active enrolled students; it is no longer falsely called the eligible graduating cohort. | Implemented but not fully verified |
 | Package analytics | Median package added; mean/highest/lowest package values are computed from verified joined offers. | Implemented but not fully verified |
-| Eligibility | Live evaluations now return evaluation time, a policy revision timestamp, evaluated criteria and passed/failed explanations. Unknown required academic values fail closed. | Implemented but not fully verified |
-| Eligibility bypass | The drive-wide `allowIneligibleStudents` JSON flag no longer bypasses eligibility in either the student check or automation audience calculation. | Implemented but not fully verified |
+| Eligibility | Live evaluations now return evaluation time, policy/source version, evaluated criteria and passed/failed explanations. Decisions are persisted idempotently by policy version and authoritative source fingerprint; unknown required academic values fail closed. | Implemented but not fully verified |
+| Eligibility bypass and exceptions | The drive-wide `allowIneligibleStudents` flag no longer bypasses criteria. Student/drive-specific overrides require Placement management authority, a reason, source/policy binding, one-active-record constraint, audit and revocation. Structural failures are non-overridable. | Implemented but not fully verified |
 | Interview privacy | A student cannot replace their own interview scope using a query-string `studentId`; participant feedback is scoped to the caller's authorised population. | Implemented but not fully verified |
 | Assessment privacy | Placement assessment queries and returned participant results use the same student/department scope. | Implemented but not fully verified |
 | Drive/department scope | Department/campus scoping is applied in the database query for drive lists, company lists and dashboard metrics rather than filtering only after pagination. | Implemented but not fully verified |
@@ -46,7 +46,7 @@ This is a source inventory, not proof of a successful live deployment or full en
 | Resume storage | Student resumes use the existing private file-storage provider and are linked to a tenant-owned file asset, rather than accepting an arbitrary URL. PDF/DOCX only. | Implemented but not fully verified |
 | Resume history | Resume versions are retained; the migration normalises multiple current flags without deleting records, adds a private file-asset relation, and enforces one current resume per student. | Implemented but not fully verified |
 | UI workflow | Legacy placement dashboard actions that used invalid application statuses or bypassed the offer flow were removed or replaced with canonical transitions/links. | Implemented but not fully verified |
-| Tests | Added integration assertions for blocked direct joining, verified-only metrics, student resume ownership and interview query-scope bypass. Added file MIME policy assertions. | Implemented but not fully verified |
+| Tests | Added integration assertions for blocked direct joining, verified-only metrics, resume ownership and submission snapshot, interview query-scope bypass, application timeline visibility, season policy/cohort reports and eligibility override/revocation/source invalidation. Added file MIME policy assertions. | Implemented but not fully verified |
 
 ## Full requirement status
 
@@ -79,7 +79,7 @@ Status meanings:
 | Resume uploads | Implemented but not fully verified | PDF/DOCX uploads now use private tenant-scoped FileAsset records; migration and authenticated upload/read flows still require CI and runtime tests. |
 | Profile completion score and TPO verification queue | Not implemented | Add completion definitions, verified-by/status history, reviewer queue and dashboard metrics. |
 | Eligibility with AND/OR/custom rule groups | Partially implemented | Current evaluator handles selected fixed criteria and returns explanations; add persisted rule groups, versioned policy and configurable condition DSL. |
-| Persisted eligibility decisions, reevaluation history and manual override | Not implemented | Add student-drive eligibility decision records, trigger-based reevaluation and per-student override workflow requiring permission, reason and audit history. The insecure global bypass has been disabled. |
+| Persisted eligibility decisions, reevaluation history and manual override | Implemented but not fully verified | Decisions are stored per policy version and authoritative source fingerprint; checks refresh matching snapshots and material changes create new history. Overrides require Placement management permission, reason, policy/source binding, audit and revocation. Automatic background reevaluation triggers on all source changes remain. |
 
 ### Company, recruiter, jobs and applications
 
@@ -89,7 +89,7 @@ Status meanings:
 | External recruiter accounts and company-only portal | Not implemented | Add recruiter identity, invitation/verification, company membership and company-bound authorization. |
 | Full opening/job lifecycle and approvals | Partially implemented | Opening records and drive lifecycle exist; opening submission/review/approval/publication/close lifecycle is not complete. |
 | Eligibility-to-application end-to-end flow | Partially implemented | Drive applications have eligibility checks and database uniqueness; opportunity-based and drive-based application paths need consolidation and status-history tests. |
-| Application timeline, remarks, resume snapshot and withdrawal policy | Partially implemented | Existing state changes/outbox/audit exist; add first-class timeline, candidate resume version snapshot and institution-configured withdrawal rules. |
+| Application timeline, remarks, resume snapshot and withdrawal policy | Partially implemented | Append-only events capture application submission, status transitions, scheduled-round progression, offer release/response and verified joining. Applications snapshot the private resume version; student timeline hides internal events/metadata. Reviewer remarks, rules for replacing a resume after submission and configurable withdrawal policies remain. |
 | All requested application statuses | Partially implemented | Current application model uses canonical subset and offers are a separate entity; implement remaining states only where separate operational meaning is required. |
 
 ### Drives, rounds, tests and interviews
@@ -144,7 +144,7 @@ Status meanings:
 - GitHub Actions workflow files were updated to include this development branch, but GitHub returned no workflow runs or check suites for the inspected branch commits. The tests/build therefore remain unverified.
 - **Not run:** live Render database inspection or production browser validation.
 - **Not run:** any migration or data command against production.
-- Existing integration tests are gated by `RUN_POSTGRES_INTEGRATION=1` and `DATABASE_URL`. The new resume migration has not been applied anywhere.
+- Existing integration tests are gated by `RUN_POSTGRES_INTEGRATION=1` and `DATABASE_URL`. Resume, season, application-timeline and eligibility-decision/override migrations have not been applied anywhere.
 
 ## Recommended next verified execution order
 
