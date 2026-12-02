@@ -160,10 +160,10 @@ export interface StudentAttendanceHistory {
 }
 
 /**
- * Return the signed-in student's submitted session history. Ordinary sessions
- * are included only when the student has a record. Suspended sessions have
- * no per-student records, so approved course registration is used to include
- * the class-level suspension in the student's timetable.
+ * Return the signed-in student's submitted and suspended sessions for
+ * approved course offerings. If an individual mark is missing from an
+ * otherwise submitted session, the student sees UNMARKED rather than a
+ * misleading empty calendar cell.
  */
 export async function getStudentAttendanceHistory(
   institutionId: string,
@@ -171,20 +171,12 @@ export async function getStudentAttendanceHistory(
 ): Promise<StudentAttendanceHistory> {
   const where: Prisma.AttendanceSessionWhereInput = {
     institutionId,
-    OR: [
-      {
-        isSubmitted: true,
-        records: { some: { studentId } },
+    courseOffering: {
+      registrations: {
+        some: { institutionId, studentId, status: "APPROVED" },
       },
-      {
-        isSuspended: true,
-        courseOffering: {
-          registrations: {
-            some: { institutionId, studentId, status: "APPROVED" },
-          },
-        },
-      },
-    ],
+    },
+    OR: [{ isSubmitted: true }, { isSuspended: true }],
   };
 
   const [sessions, total] = await Promise.all([
