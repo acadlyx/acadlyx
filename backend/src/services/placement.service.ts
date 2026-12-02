@@ -1402,6 +1402,7 @@ export async function createPlacementOpening(institutionId: string, actor: Authe
 }) {
   assertInstitution(actor, institutionId);
   if (!isPlacementManager(actor)) throw new AppError("Placement management authority is required.", 403);
+  assertOfferCompensation(input.totalCtc, input.fixedCtc, input.variableCtc, input.bonus);
   if (!(await prisma.placementCompany.findFirst({ where: { id: input.companyId, institutionId }, select: { id: true } }))) throw new AppError("Company not found in this institution.", 404);
   const opening = await prisma.placementOpening.create({ data: {
     institutionId, companyId: input.companyId, role: input.role.trim(), description: input.description?.trim() || null, employmentType: input.employmentType?.trim() || null,
@@ -1422,8 +1423,17 @@ export async function updatePlacementOpening(institutionId: string, actor: Authe
 }) {
   assertInstitution(actor, institutionId);
   if (!isPlacementManager(actor)) throw new AppError("Placement management authority is required.", 403);
-  const current = await prisma.placementOpening.findFirst({ where: { id, institutionId }, select: { id: true, companyId: true } });
+  const current = await prisma.placementOpening.findFirst({
+    where: { id, institutionId },
+    select: { id: true, companyId: true, totalCtc: true, fixedCtc: true, variableCtc: true, bonus: true },
+  });
   if (!current) throw new AppError("Placement opening not found.", 404);
+  assertOfferCompensation(
+    input.totalCtc === undefined ? (current.totalCtc == null ? null : Number(current.totalCtc)) : input.totalCtc,
+    input.fixedCtc === undefined ? (current.fixedCtc == null ? null : Number(current.fixedCtc)) : input.fixedCtc,
+    input.variableCtc === undefined ? (current.variableCtc == null ? null : Number(current.variableCtc)) : input.variableCtc,
+    input.bonus === undefined ? (current.bonus == null ? null : Number(current.bonus)) : input.bonus,
+  );
   const companyId = input.companyId ?? current.companyId;
   if (!(await prisma.placementCompany.findFirst({ where: { id: companyId, institutionId }, select: { id: true } }))) throw new AppError("Company must belong to this institution.", 422);
   const updated = await prisma.placementOpening.update({
