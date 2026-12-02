@@ -1592,8 +1592,9 @@ export async function checkDriveEligibility(institutionId: string, actor: Authen
     evaluate("required_skills", missingSkills.length === 0, "Required placement skills are missing from the student profile.");
   }
 
+  let activeApplicationCount = 0;
   if (typeof seasonPolicy.maxActiveApplications === "number" && Number.isInteger(seasonPolicy.maxActiveApplications) && seasonPolicy.maxActiveApplications >= 0) {
-    const activeApplicationCount = await prisma.application.count({
+    activeApplicationCount = await prisma.application.count({
       where: {
         institutionId, studentId: target,
         status: { in: ["APPLICATION_SUBMITTED", "SHORTLISTED", "TEST", "INTERVIEW", "SELECTED", "OFFERED", "ACCEPTED"] },
@@ -1610,22 +1611,6 @@ export async function checkDriveEligibility(institutionId: string, actor: Authen
   }
 
   const failedConditions = criteriaEvaluated.filter((item) => !item.passed);
-  const blockingFailures = failedConditions.filter((item) => NON_OVERRIDEABLE_ELIGIBILITY_KEYS.has(item.key));
-  const override = failedConditions.length && !blockingFailures.length
-    ? await prisma.placementEligibilityOverride.findFirst({
-        where: { institutionId, driveId: drive.id, studentId: target, policyVersion, revokedAt: null },
-        select: { id: true },
-      })
-    : null;
-  const overrideApplied = Boolean(override && blockingFailures.length === 0 && failedConditions.length > 0);
-  if (overrideApplied) {
-    criteriaEvaluated.push({
-      key: "manual_override",
-      passed: true,
-      explanation: "An authorised institutional exception is active for this student and drive.",
-    });
-  }
-  const eligible = reasons.length === 0 || overrideApplied;
   const sourceVersion = createHash("sha256").update(JSON.stringify({
     enrollment: {
       programId: enrollment.programId,
@@ -1643,8 +1628,25 @@ export async function checkDriveEligibility(institutionId: string, actor: Authen
       updatedAt: academic?.updatedAt?.toISOString() ?? null,
     },
     skillIds: ownedSkillIds,
+    activeApplicationCount,
     driveUpdatedAt: drive.updatedAt.toISOString(),
   })).digest("hex");
+  const blockingFailures = failedConditions.filter((item) => NON_OVERRIDEABLE_ELIGIBILITY_KEYS.has(item.key));
+  const override = failedConditions.length && !blockingFailures.length
+    ? await prisma.placementEligibilityOverride.findFirst({
+        where: { institutionId, driveId: drive.id, studentId: target, policyVersion, sourceVersion, revokedAt: null },
+        select: { id: true },
+      })
+    : null;
+  const overrideApplied = Boolean(override && blockingFailures.length === 0 && failedConditions.length > 0);
+  if (overrideApplied) {
+    criteriaEvaluated.push({
+      key: "manual_override",
+      passed: true,
+      explanation: "An authorised institutional exception is active for this student and drive.",
+    });
+  }
+  const eligible = reasons.length === 0 || overrideApplied;
   const effectiveReasons = overrideApplied ? [] : reasons;
   await persistPlacementEligibilityDecision({
     institutionId, driveId: drive.id, studentId: target, policyVersion, sourceVersion,
@@ -1704,6 +1706,7 @@ export async function createPlacementEligibilityOverride(
         driveId,
         studentId,
         policyVersion: evaluation.policyVersion,
+        sourceVersion: evaluation.sourceVersion,
         reason: cleanedReason,
         createdById: actor.id,
       },
@@ -1721,7 +1724,7 @@ export async function createPlacementEligibilityOverride(
     return { override, eligibility: updatedEvaluation };
   } catch (error) {
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
-      throw new AppError("An active eligibility override already exists for this student and policy version.", 409);
+      throw new AppError("An active eligibility override already exists for this student, policy version and academic source snapshot.", 409);
     }
     throw error;
   }
