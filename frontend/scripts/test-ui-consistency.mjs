@@ -45,6 +45,7 @@ assert.doesNotMatch(studentNotifications, /indigo-/, "student notifications must
 assert.match(studentManagement, /DashboardPageHeader/, "student management must use the shared page header");
 assert.match(studentManagement, /DashboardCard/, "student form sections must use the shared card pattern");
 assert.match(studentManagement, /acadlyx-form-control/, "student management fields must use shared form controls");
+assert.doesNotMatch(studentManagement, /blue-|bg-amber-600/, "student management actions must use the shared primary style; status chips remain semantic");
 
 assert.match(parent, /DashboardPageHeader/, "parent portal must use the shared page header");
 assert.match(parent, /LoadingState/, "parent portal must use the shared loading component");
