@@ -309,6 +309,10 @@ export const PERMISSIONS = [
   { key: "accreditation.review", module: "accreditation", description: "Verify accreditation evidence and indicators" },
   { key: "accreditation.atr.manage", module: "accreditation", description: "Manage Action Taken Reports" },
   { key: "accreditation.reports.manage", module: "accreditation", description: "Prepare and manage AQAR, SSR and NBA reports" },
+  { key: "regulatory.read", module: "regulatory", description: "View AISHE and NIRF reporting workspaces" },
+  { key: "regulatory.manage", module: "regulatory", description: "Create and revise statutory reporting datasets" },
+  { key: "regulatory.validate", module: "regulatory", description: "Validate regulatory report data and template mapping" },
+  { key: "regulatory.submit", module: "regulatory", description: "Record external regulatory report submissions" },
 
   { key: "leave.apply", module: "leave", description: "Apply for leave" },
   { key: "leave.read", module: "leave", description: "View leave requests within scope" },
