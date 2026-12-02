@@ -63,3 +63,18 @@ export async function submitAttendanceRecords(
   );
   return res.data;
 }
+
+export async function updateAttendanceSuspension(
+  sessionId: string,
+  isSuspended: boolean,
+  reason?: string
+): Promise<AttendanceSessionData> {
+  const res = await authedFetch<ApiEnvelope<AttendanceSessionData>>(
+    `/attendance-sessions/${sessionId}/suspension`,
+    {
+      method: "PATCH",
+      body: JSON.stringify({ isSuspended, ...(reason ? { reason } : {}) }),
+    }
+  );
+  return res.data;
+}
