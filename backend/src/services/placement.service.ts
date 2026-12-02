@@ -157,6 +157,49 @@ async function enqueuePlacementEvent(
   });
 }
 
+type PlacementRoundRubricCriterion = { criterion: string; maxScore: number; description?: string };
+
+function validatePlacementRoundRubric(rubric?: PlacementRoundRubricCriterion[]) {
+  if (!rubric) return undefined;
+  const keys = rubric.map((item) => item.criterion.trim().toLowerCase());
+  if (new Set(keys).size !== keys.length) {
+    throw new AppError("Evaluation rubric criterion names must be unique.", 422);
+  }
+  if (rubric.some((item) => !item.criterion.trim() || !Number.isFinite(item.maxScore) || item.maxScore <= 0)) {
+    throw new AppError("Each evaluation criterion must have a name and a positive maximum score.", 422);
+  }
+  return rubric.map((item) => ({
+    criterion: item.criterion.trim(),
+    maxScore: item.maxScore,
+    ...(item.description?.trim() ? { description: item.description.trim() } : {}),
+  }));
+}
+
+function validateParticipantScorecard(
+  rubric: unknown,
+  submitted?: Array<{ criterion: string; score: number; maxScore: number; comments?: string }>,
+) {
+  if (!submitted) return;
+  const configured = Array.isArray(rubric)
+    ? rubric.filter((item): item is { criterion: string; maxScore: number } =>
+        Boolean(item && typeof item === "object" &&
+          typeof (item as Record<string, unknown>).criterion === "string" &&
+          typeof (item as Record<string, unknown>).maxScore === "number"))
+    : [];
+  if (configured.length && submitted.length !== configured.length) {
+    throw new AppError("Complete every configured evaluation criterion before submitting the scorecard.", 422);
+  }
+  for (const item of submitted) {
+    if (item.score > item.maxScore) throw new AppError("A criterion score cannot exceed its submitted maximum.", 422);
+    if (configured.length) {
+      const matching = configured.find((criterion) => criterion.criterion.trim().toLowerCase() === item.criterion.trim().toLowerCase());
+      if (!matching || matching.maxScore !== item.maxScore) {
+        throw new AppError("The submitted scorecard does not match the configured round rubric.", 422);
+      }
+    }
+  }
+}
+
 async function recordPlacementApplicationEvent(
   tx: Prisma.TransactionClient,
   input: {
@@ -2694,7 +2737,7 @@ export async function listPlacementInterviews(
 export async function createPlacementInterview(
   institutionId: string,
   actor: AuthenticatedUser,
-  input: { driveId: string; roundNumber: number; roundType: string; startsAt: string; endsAt?: string; venue?: string; onlineLink?: string; interviewer?: string; status?: "DRAFT" | "SCHEDULED"; studentIds?: string[]; targeting?: PlacementCohortTargeting },
+  input: { driveId: string; roundNumber: number; roundType: string; startsAt: string; endsAt?: string; venue?: string; onlineLink?: string; interviewer?: string; status?: "DRAFT" | "SCHEDULED"; evaluationCriteria?: PlacementRoundRubricCriterion[]; studentIds?: string[]; targeting?: PlacementCohortTargeting },
 ) {
   assertInstitution(actor, institutionId);
   await assertPlacementEntitlement(institutionId);
@@ -2805,6 +2848,7 @@ export async function createPlacementInterview(
         venue: input.venue?.trim() || null,
         onlineLink: input.onlineLink?.trim() || null,
         interviewer: input.interviewer?.trim() || null,
+        evaluationCriteria: validatePlacementRoundRubric(input.evaluationCriteria) as unknown as Prisma.InputJsonValue | undefined,
       },
     });
     if (requestedStudentIds.length) {
@@ -3889,7 +3933,7 @@ export async function updatePlacementInterview(
   institutionId: string,
   actor: AuthenticatedUser,
   id: string,
-  input: { startsAt?: string; endsAt?: string | null; venue?: string | null; onlineLink?: string | null; status?: "DRAFT" | "SCHEDULED" | "CANCELLED" },
+  input: { startsAt?: string; endsAt?: string | null; venue?: string | null; onlineLink?: string | null; status?: "DRAFT" | "SCHEDULED" | "CANCELLED"; evaluationCriteria?: PlacementRoundRubricCriterion[] },
 ) {
   assertInstitution(actor, institutionId);
   if (!isPlacementManager(actor)) throw new AppError("Placement management authority is required.", 403);
@@ -3948,6 +3992,7 @@ export async function updatePlacementInterview(
         ...(input.endsAt !== undefined ? { endsAt: nextEndsAt } : {}),
         ...(input.venue !== undefined ? { venue: input.venue?.trim() || null } : {}),
         ...(input.onlineLink !== undefined ? { onlineLink: input.onlineLink?.trim() || null } : {}),
+        ...(input.evaluationCriteria !== undefined ? { evaluationCriteria: validatePlacementRoundRubric(input.evaluationCriteria) as unknown as Prisma.InputJsonValue } : {}),
         ...(input.status ? { status: input.status } : {}),
       },
     });
