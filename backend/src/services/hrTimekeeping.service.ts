@@ -273,11 +273,12 @@ export async function getMyAttendance(
     if (!(error instanceof AppError) || error.statusCode !== 409) throw error;
   }
   const last = todayEvents[todayEvents.length - 1];
-  const nextPunch = canAcceptPunch((last?.eventType as AttendanceEventType | undefined) ?? null, "IN") ? "IN"
-    : canAcceptPunch((last?.eventType as AttendanceEventType | undefined) ?? null, "BREAK_START") ? "BREAK_START"
-    : canAcceptPunch((last?.eventType as AttendanceEventType | undefined) ?? null, "BREAK_END") ? "BREAK_END"
-    : canAcceptPunch((last?.eventType as AttendanceEventType | undefined) ?? null, "OUT") ? "OUT" : null;
-  return { employee, items, total, activeAssignment, todayEvents, nextPunch };
+  const lastType = (last?.eventType as AttendanceEventType | undefined) ?? null;
+  const availablePunches: AttendanceEventType[] = lastType === null ? ["IN"]
+    : lastType === "IN" ? ["BREAK_START", "OUT"]
+    : lastType === "BREAK_START" ? ["BREAK_END"]
+    : lastType === "BREAK_END" ? ["BREAK_START", "OUT"] : [];
+  return { employee, items, total, activeAssignment, todayEvents, availablePunches };
 }
 
 export async function listAttendanceDays(
