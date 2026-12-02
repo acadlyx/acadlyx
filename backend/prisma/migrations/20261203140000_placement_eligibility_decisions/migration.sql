@@ -8,6 +8,7 @@ CREATE TABLE "placement_eligibility_decisions" (
   "driveId" TEXT NOT NULL,
   "studentId" TEXT NOT NULL,
   "policyVersion" TEXT NOT NULL,
+  "sourceVersion" TEXT NOT NULL,
   "eligible" BOOLEAN NOT NULL,
   "overrideApplied" BOOLEAN NOT NULL DEFAULT FALSE,
   "criteria" JSONB NOT NULL,
@@ -18,8 +19,8 @@ CREATE TABLE "placement_eligibility_decisions" (
   CONSTRAINT "placement_eligibility_decisions_pkey" PRIMARY KEY ("id")
 );
 
-CREATE UNIQUE INDEX "placement_eligibility_decisions_institutionId_driveId_studentId_policyVersion_key"
-ON "placement_eligibility_decisions"("institutionId", "driveId", "studentId", "policyVersion");
+CREATE UNIQUE INDEX "placement_eligibility_decisions_institutionId_driveId_studentId_policyVersion_sourceVersion_key"
+ON "placement_eligibility_decisions"("institutionId", "driveId", "studentId", "policyVersion", "sourceVersion");
 CREATE INDEX "placement_eligibility_decisions_institutionId_driveId_eligible_evaluatedAt_idx"
 ON "placement_eligibility_decisions"("institutionId", "driveId", "eligible", "evaluatedAt");
 CREATE INDEX "placement_eligibility_decisions_institutionId_studentId_evaluatedAt_idx"
