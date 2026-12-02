@@ -224,6 +224,17 @@ test(
       assert.equal(history.overrides.length, 1);
       assert.equal(history.overrides[0]?.revokedAt, null);
 
+      await prisma.placementAcademicSnapshot.update({
+        where: { studentId: candidate.id },
+        data: { cgpa: 6.0 },
+      });
+      const changedSourceEvaluation = await checkDriveEligibility(institution.id, candidateActor, drive.id);
+      assert.notEqual(changedSourceEvaluation.sourceVersion, exception.eligibility.sourceVersion,
+        "a material academic source change must create a new eligibility decision version");
+      assert.equal(changedSourceEvaluation.eligible, false);
+      assert.equal(changedSourceEvaluation.overrideApplied, false,
+        "an override for an earlier academic snapshot must not carry forward silently");
+
       const revoked = await revokePlacementEligibilityOverride(
         institution.id, tpoActor, exception.override.id,
         "Academic source evidence was updated and the temporary exception is no longer required.",
@@ -231,6 +242,7 @@ test(
       assert.equal(revoked.eligibility.eligible, false);
       assert.equal(revoked.eligibility.overrideApplied, false);
       const afterRevocation = await listPlacementEligibilityDecisions(institution.id, tpoActor, drive.id, candidate.id);
+      assert.equal(afterRevocation.decisions.length, 2, "changed academic source snapshots are preserved separately");
       assert.ok(afterRevocation.overrides[0]?.revokedAt);
     } finally {
       await prisma.domainEventOutbox.deleteMany({ where: { institutionId: institution.id } });
