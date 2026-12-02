@@ -11,6 +11,7 @@ import {
   createPlacementSeasonPolicyRevision,
   listPlacementSeasons,
   listPlacementSeasonPolicies,
+  placementMetrics,
   transitionPlacementDrive,
   transitionPlacementSeason,
 } from "../services/placement.service";
@@ -185,6 +186,14 @@ test(
 
       await transitionPlacementDrive(institution.id, tpoActor, drive.id, "PUBLISHED");
       await transitionPlacementDrive(institution.id, tpoActor, drive.id, "APPLICATION_OPEN");
+
+      const seasonMetrics = await placementMetrics(institution.id, tpoActor, { seasonId: season.id });
+      assert.equal(seasonMetrics.seasonId, season.id);
+      assert.equal(seasonMetrics.seasonName, season.name);
+      assert.equal(seasonMetrics.drives, 1);
+      assert.equal(seasonMetrics.companies, 1);
+      assert.equal(seasonMetrics.activeStudents, 1);
+      assert.equal(seasonMetrics.placementDenominator, "SEASON_BATCH_ACTIVE_ENROLLMENTS");
 
       const eligibility = await checkDriveEligibility(institution.id, candidateActor, drive.id);
       assert.equal(eligibility.eligible, false);
