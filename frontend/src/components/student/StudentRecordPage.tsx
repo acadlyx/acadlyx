@@ -97,7 +97,7 @@ export function StudentRecordPage({
       subtitle="Student workspace"
       allowedRoles={["STUDENT"]}
     >
-      <main className="acadlyx-content-standard space-y-5">
+      <div className="acadlyx-content-standard space-y-5">
         <DashboardPageHeader
           title={VIEW_TITLES[view]}
           breadcrumbs={[{ label: "Student dashboard", href: "/student" }, { label: VIEW_TITLES[view] }]}
@@ -142,7 +142,7 @@ export function StudentRecordPage({
             data={data}
           />
         ) : null}
-      </main>
+      </div>
     </DashboardShell>
   );
 }
