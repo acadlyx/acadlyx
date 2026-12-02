@@ -172,6 +172,7 @@ model Institution {
   accreditationDeadlines AccreditationDeadline[]
   qualityIndicators InstitutionQualityIndicator[]
   accreditationSubmissions AccreditationSubmission[]
+  regulatoryReports RegulatoryReport[]
   hrRequisitions HrRequisition[]
   hrApplicants HrApplicant[]
   hrApplicantEvents HrApplicantEvent[]
@@ -393,6 +394,9 @@ model User {
   accreditationDeadlinesCreated AccreditationDeadline[] @relation("AccreditationDeadlineCreator")
   accreditationDeadlinesAssigned AccreditationDeadline[] @relation("AccreditationDeadlineAssignee")
   accreditationSubmissionsCreated AccreditationSubmission[] @relation("AccreditationSubmissionCreator")
+  regulatoryReportsCreated RegulatoryReport[] @relation("RegulatoryReportCreator")
+  regulatoryReportsMappingConfirmed RegulatoryReport[] @relation("RegulatoryReportMappingConfirmer")
+  regulatoryReportsSubmitted RegulatoryReport[] @relation("RegulatoryReportSubmitter")
   hrRequisitionsCreated HrRequisition[] @relation("HrRequisitionCreatedBy")
   hrRequisitionsApproved HrRequisition[] @relation("HrRequisitionApprovedBy")
   hrApplicantEvents HrApplicantEvent[] @relation("HrApplicantEventChangedBy")
@@ -3309,6 +3313,40 @@ model AccreditationSubmission {
   @@unique([institutionId, reportType, reportingPeriod, title])
   @@index([institutionId, status, reportType])
   @@map("accreditation_submissions")
+}
+
+model RegulatoryReport {
+  id                    String      @id @default(uuid())
+  institutionId         String
+  institution           Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  reportType            String      // AISHE | NIRF
+  reportingPeriod       String
+  title                 String
+  version               Int         @default(1)
+  status                String      @default("DRAFT")
+  payload               Json
+  sourceSnapshot        Json
+  mappingConfirmed      Boolean     @default(false)
+  templateReference     String?
+  mappingConfirmedById  String?
+  mappingConfirmedBy    User?       @relation("RegulatoryReportMappingConfirmer", fields: [institutionId, mappingConfirmedById], references: [institutionId, id], onDelete: Restrict)
+  mappingConfirmedAt    DateTime?
+  validationIssues      Json?
+  validatedAt           DateTime?
+  submissionReference   String?
+  submittedAt           DateTime?
+  submittedById         String?
+  submittedBy           User?       @relation("RegulatoryReportSubmitter", fields: [institutionId, submittedById], references: [institutionId, id], onDelete: Restrict)
+  createdById           String
+  createdBy             User        @relation("RegulatoryReportCreator", fields: [institutionId, createdById], references: [institutionId, id], onDelete: Restrict)
+  createdAt             DateTime    @default(now())
+  updatedAt             DateTime    @updatedAt
+
+  @@unique([institutionId, id])
+  @@unique([institutionId, reportType, reportingPeriod, version])
+  @@index([institutionId, reportType, reportingPeriod, status])
+  @@index([institutionId, status, updatedAt])
+  @@map("regulatory_reports")
 }
 
 model HrRequisition {
