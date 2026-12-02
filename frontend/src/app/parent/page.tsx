@@ -28,12 +28,12 @@ function currency(value: number): string {
 }
 
 function dateLabel(value: string | null | undefined): string {
-  if (!value) return "—";
+  if (!value) return "N/A";
 
   const date = new Date(value);
 
   if (Number.isNaN(date.getTime())) {
-    return "—";
+    return "N/A";
   }
 
   return date.toLocaleDateString("en-IN", {
@@ -401,7 +401,7 @@ export default function ParentDashboardPage() {
 
                             <p className="mt-1 text-sm font-semibold text-slate-800">
                               {child.enrollment.section
-                                ?.name ?? "—"}
+                                ?.name ?? "N/A"}
                             </p>
                           </div>
                         </div>

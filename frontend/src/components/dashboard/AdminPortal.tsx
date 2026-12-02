@@ -173,7 +173,7 @@ export function AdminPortal() {
                   <p className="acadlyx-metric-value">
                     {typeof data.stats[key] === "number" && Number.isFinite(data.stats[key])
                       ? data.stats[key].toLocaleString("en-IN")
-                      : "—"}
+                      : "N/A"}
                   </p>
                   <p className="acadlyx-metric-caption">
                     {typeof data.stats[key] === "number" && Number.isFinite(data.stats[key])

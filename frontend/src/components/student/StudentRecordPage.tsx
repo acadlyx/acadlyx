@@ -27,13 +27,13 @@ function money(value: number) {
 
 function date(value: string | null) {
   if (!value) {
-    return "—";
+    return "N/A";
   }
 
   const parsed = new Date(value);
 
   if (Number.isNaN(parsed.getTime())) {
-    return "—";
+    return "N/A";
   }
 
   return parsed.toLocaleDateString("en-IN", {
@@ -192,21 +192,21 @@ function Content({
             <Row
               label="Admission number"
               value={
-                profile?.admissionNumber || "—"
+                profile?.admissionNumber || "N/A"
               }
             />
 
             <Row
               label="Program"
               value={
-                enrollment?.program.name || "—"
+                enrollment?.program.name || "N/A"
               }
             />
 
             <Row
               label="Academic year"
               value={
-                enrollment?.academicYear.name || "—"
+                enrollment?.academicYear.name || "N/A"
               }
             />
 
@@ -215,7 +215,7 @@ function Content({
               value={
                 enrollment?.section
                   ? `${enrollment.section.semester.name} · ${enrollment.section.name}`
-                  : "—"
+                  : "N/A"
               }
             />
           </Card>

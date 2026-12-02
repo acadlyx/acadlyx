@@ -12,7 +12,7 @@ export function PendingList({ pending }: PendingListProps) {
   ].filter((r) => r.count > 0);
 
   if (rows.length === 0) {
-    return <p className="text-sm text-slate-400">Nothing pending — you&apos;re all caught up.</p>;
+    return <p className="text-sm text-slate-400">Nothing pending: you&apos;re all caught up.</p>;
   }
 
   return (

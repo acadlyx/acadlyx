@@ -141,7 +141,7 @@ export default function FacultyAssignmentsPage() {
                 >
                   {offerings.map((o) => (
                     <option key={o.id} value={o.id}>
-                      {o.course.code} — Section {o.section.name}
+                      {o.course.code}: Section {o.section.name}
                     </option>
                   ))}
                 </select>
@@ -216,7 +216,7 @@ export default function FacultyAssignmentsPage() {
                       href={`/faculty/assignments/${a.id}`}
                       className="text-sm font-medium text-slate-800 hover:text-acadlyx-primary hover:underline"
                     >
-                      {a.courseOffering.course.code} — {a.title}
+                      {a.courseOffering.course.code}: {a.title}
                     </Link>
                     <p className="text-xs text-slate-400">
                       Section {a.courseOffering.section.name} · Due{" "}

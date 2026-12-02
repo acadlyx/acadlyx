@@ -40,7 +40,7 @@ export default function CourseOfferingRoster({
   const courseName = useMemo(() => {
     const code = offering.course?.code?.trim();
     const name = offering.course?.name?.trim();
-    if (code && name) return `${code} — ${name}`;
+    if (code && name) return `${code}: ${name}`;
     return code || name || "Course offering";
   }, [offering.course?.code, offering.course?.name]);
 
@@ -162,7 +162,7 @@ export default function CourseOfferingRoster({
                 <tr key={student.studentId} className="hover:bg-slate-50">
                   <td className="px-3 py-2.5 text-slate-400">{index + 1}</td>
                   <td className="px-3 py-2.5 font-semibold text-slate-900">{student.firstName} {student.lastName}</td>
-                  <td className="px-3 py-2.5 text-slate-600">{student.rollNumber || "—"}</td>
+                  <td className="px-3 py-2.5 text-slate-600">{student.rollNumber || "N/A"}</td>
                   <td className="px-3 py-2.5 font-mono text-xs text-slate-400">{student.studentId}</td>
                 </tr>
               ))}

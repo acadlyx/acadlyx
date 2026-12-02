@@ -60,7 +60,7 @@ const moduleConfig: Record<ModuleKey, ModuleConfig> = {
         "Published",
       ],
       ["Faculty meeting reminder", "Faculty", "19 Sep 2026", "Published"],
-      ["Campus maintenance update", "Everyone", "—", "Draft"],
+      ["Campus maintenance update", "Everyone", "N/A", "Draft"],
     ],
     metrics: [
       ["Published notices", "24", "This month"],
@@ -94,7 +94,7 @@ const moduleConfig: Record<ModuleKey, ModuleConfig> = {
     rows: [
       ["Scholarship application", "Online form", "126", "Active"],
       ["Student information update", "Online form", "84", "Active"],
-      ["Transfer certificate request", "Downloadable", "—", "Published"],
+      ["Transfer certificate request", "Downloadable", "N/A", "Published"],
     ],
     metrics: [
       ["Active forms", "18", "Available to users"],

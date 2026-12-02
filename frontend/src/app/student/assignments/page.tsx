@@ -177,7 +177,7 @@ export default function StudentAssignmentsPage() {
                         >
                           {assignment.courseCode}
                           {" "}
-                          —{" "}
+                          :{" "}
                           {assignment.title}
                         </Link>
 

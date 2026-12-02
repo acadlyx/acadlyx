@@ -27,7 +27,7 @@ function dateValue(value?: string | null) {
   const d = new Date(value);
   return Number.isNaN(d.getTime()) ? raw.slice(0, 10) : new Intl.DateTimeFormat("en-CA", { year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
 }
-function optionLabel(item: Lookup) { if (item.code && item.name) return `${item.code} — ${item.name}`; if (item.number !== undefined && item.name) return `Semester ${item.number} — ${item.name}`; return item.name || item.code || item.id; }
+function optionLabel(item: Lookup) { if (item.code && item.name) return `${item.code}: ${item.name}`; if (item.number !== undefined && item.name) return `Semester ${item.number}: ${item.name}`; return item.name || item.code || item.id; }
 function statusClass(status: string) { if (status === "ACTIVE") return "bg-emerald-50 text-emerald-700"; if (status === "GRADUATED" || status === "COMPLETED") return "bg-emerald-50 text-emerald-700"; if (status === "WITHDRAWN" || status === "DROPPED" || status === "TRANSFERRED") return "bg-amber-50 text-amber-700"; return "bg-slate-100 text-slate-600"; }
 function Field({ label, children, required }: { label: string; children: ReactNode; required?: boolean }) { return <label><span className={labelClass()}>{label}{required ? " *" : ""}</span>{children}</label>; }
 function Section({ title, description, children }: { title: string; description?: string; children: ReactNode }) { return <DashboardCard title={title}>{description ? <p className="mb-4 text-sm leading-5 text-slate-600">{description}</p> : null}{children}</DashboardCard>; }
@@ -152,12 +152,12 @@ export function StudentManagement({ onChanged, departmentId }: Props) {
                   return (
                     <tr key={student.id} className="hover:bg-slate-50">
                       <td className="px-4 py-4"><input type="checkbox" aria-label={"Select " + student.firstName + " " + student.lastName} checked={selectedStudentIds.includes(student.id)} onChange={(event) => toggleStudentSelected(student.id, event.target.checked)} /></td><td className="px-4 py-4"><button onClick={() => void openStudent(student)} className="text-left"><p className="font-semibold text-slate-900">{student.firstName} {student.lastName}</p><p className="text-xs text-slate-400">{student.email}</p></button></td>
-                      <td className="px-4 py-4 font-medium text-slate-700">{student.profile?.admissionNumber || "—"}</td>
-                      <td className="px-4 py-4 text-slate-600">{e?.program?.department?.name || "—"}</td>
+                      <td className="px-4 py-4 font-medium text-slate-700">{student.profile?.admissionNumber || "N/A"}</td>
+                      <td className="px-4 py-4 text-slate-600">{e?.program?.department?.name || "N/A"}</td>
                       <td className="px-4 py-4 text-slate-600">{e?.program?.name || "Not enrolled"}</td>
-                      <td className="px-4 py-4 text-slate-600">{e?.academicYear?.name || "—"}</td>
-                      <td className="px-4 py-4 text-slate-600">{e?.semester?.name || "—"}{e?.section?.name ? ` / ${e.section.name}` : ""}</td>
-                      <td className="px-4 py-4 text-slate-600">{e?.rollNumber || "—"}</td>
+                      <td className="px-4 py-4 text-slate-600">{e?.academicYear?.name || "N/A"}</td>
+                      <td className="px-4 py-4 text-slate-600">{e?.semester?.name || "N/A"}{e?.section?.name ? ` / ${e.section.name}` : ""}</td>
+                      <td className="px-4 py-4 text-slate-600">{e?.rollNumber || "N/A"}</td>
                       <td className="px-4 py-4"><span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${statusClass(student.profile?.status || "INACTIVE")}`}>{student.profile?.status || "INACTIVE"}</span></td>
                       <td className="px-4 py-4">
                         <div className="flex justify-end gap-2">
@@ -204,19 +204,19 @@ export function StudentManagement({ onChanged, departmentId }: Props) {
     >
       <section className="space-y-1">
         <h3 className="mb-2 text-xs font-black uppercase tracking-[0.16em] text-slate-400">Personal & contact</h3>
-        <DetailField label="Phone" value={selected.phone||"—"} />
-        <DetailField label="Date of birth" value={dateValue(selected.profile?.dateOfBirth)||"—"} />
-        <DetailField label="Gender" value={selected.profile?.gender||"—"} />
-        <DetailField label="Blood group" value={selected.profile?.bloodGroup||"—"} />
-        <DetailField label="Nationality" value={selected.profile?.nationality||"—"} />
-        <DetailField label="Address" value={selected.profile?.address||"—"} />
+        <DetailField label="Phone" value={selected.phone||"N/A"} />
+        <DetailField label="Date of birth" value={dateValue(selected.profile?.dateOfBirth)||"N/A"} />
+        <DetailField label="Gender" value={selected.profile?.gender||"N/A"} />
+        <DetailField label="Blood group" value={selected.profile?.bloodGroup||"N/A"} />
+        <DetailField label="Nationality" value={selected.profile?.nationality||"N/A"} />
+        <DetailField label="Address" value={selected.profile?.address||"N/A"} />
       </section>
       <section className="space-y-1 border-t border-slate-200 pt-4">
         <h3 className="mb-2 text-xs font-black uppercase tracking-[0.16em] text-slate-400">Guardian</h3>
-        <DetailField label="Name" value={selected.profile?.guardianName||"—"} />
-        <DetailField label="Phone" value={selected.profile?.guardianPhone||"—"} />
-        <DetailField label="Email" value={selected.profile?.guardianEmail||"—"} />
-        <DetailField label="Emergency contact" value={`${selected.profile?.emergencyContactName||"—"} ${selected.profile?.emergencyContactPhone||""}`.trim()} />
+        <DetailField label="Name" value={selected.profile?.guardianName||"N/A"} />
+        <DetailField label="Phone" value={selected.profile?.guardianPhone||"N/A"} />
+        <DetailField label="Email" value={selected.profile?.guardianEmail||"N/A"} />
+        <DetailField label="Emergency contact" value={`${selected.profile?.emergencyContactName||"N/A"} ${selected.profile?.emergencyContactPhone||""}`.trim()} />
       </section>
       <section className="border-t border-slate-200 pt-4">
         <h3 className="mb-2 text-xs font-black uppercase tracking-[0.16em] text-slate-400">Enrollment history</h3>
@@ -227,11 +227,11 @@ export function StudentManagement({ onChanged, departmentId }: Props) {
             </thead>
             <tbody className="divide-y divide-slate-100">
               {(selected.enrollments||[]).map(e=><tr key={e.id}>
-                <td className="px-3 py-2.5">{e.academicYear?.name||"—"}</td>
-                <td className="px-3 py-2.5">{e.program?.name||"—"}</td>
-                <td className="px-3 py-2.5">{e.semester?.name||"—"}</td>
-                <td className="px-3 py-2.5">{e.section?.name||"—"}</td>
-                <td className="px-3 py-2.5">{e.rollNumber||"—"}</td>
+                <td className="px-3 py-2.5">{e.academicYear?.name||"N/A"}</td>
+                <td className="px-3 py-2.5">{e.program?.name||"N/A"}</td>
+                <td className="px-3 py-2.5">{e.semester?.name||"N/A"}</td>
+                <td className="px-3 py-2.5">{e.section?.name||"N/A"}</td>
+                <td className="px-3 py-2.5">{e.rollNumber||"N/A"}</td>
                 <td className="px-3 py-2.5"><span className={`rounded-full px-2 py-1 text-xs font-semibold ${statusClass(e.status)}`}>{e.status}</span></td>
               </tr>)}
             </tbody>

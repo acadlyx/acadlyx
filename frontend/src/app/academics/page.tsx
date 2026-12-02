@@ -230,9 +230,9 @@ export default function AcademicsPage() {
                       className="flex flex-wrap items-center justify-between gap-2 py-2.5"
                     >
                       <span className="text-sm font-semibold text-slate-800">
-                        {offering.course?.code ?? "—"}
+                        {offering.course?.code ?? "N/A"}
                         {offering.course?.name
-                          ? ` — ${offering.course.name}`
+                          ? `: ${offering.course.name}`
                           : ""}
                       </span>
 

@@ -188,7 +188,7 @@ export default function StudentAssignmentDetailPage() {
     >
       <div className="acadlyx-content-standard space-y-5">
         <DashboardPageHeader
-          title={assignment ? `${assignment.courseOffering.course.code} — ${assignment.title}` : "Assignment"}
+          title={assignment ? `${assignment.courseOffering.course.code}: ${assignment.title}` : "Assignment"}
           breadcrumbs={[
             { label: "Student dashboard", href: "/student" },
             { label: "Assignments", href: "/student/assignments" },

@@ -16,7 +16,7 @@ export function AssignmentList({ assignments }: AssignmentListProps) {
         <li key={a.id} className="flex items-center justify-between gap-3">
           <div>
             <p className="text-sm font-medium text-slate-800">
-              {a.courseCode} — {a.title}
+              {a.courseCode}: {a.title}
             </p>
             <p className="text-xs text-slate-400">{a.dueLabel}</p>
           </div>
