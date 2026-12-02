@@ -136,7 +136,6 @@ export function PersistentDashboardRoute({ children }: { children: ReactNode }) 
   }, []);
 
   if (matchesRoute(pathname, OUTSIDE_DASHBOARD)) return <>{children}</>;
-  if (leavingDashboard) return null;
 
   return (
     <DashboardShell
@@ -144,7 +143,15 @@ export function PersistentDashboardRoute({ children }: { children: ReactNode }) 
       title={pageTitle(pathname)}
       subtitle="ACADLYX • Institutional workspace"
     >
-      {children}
+      {leavingDashboard ? (
+        <div
+          role="status"
+          aria-live="polite"
+          className="min-h-[45vh] px-5 py-8 text-sm text-slate-500 sm:px-7"
+        >
+          Loading page…
+        </div>
+      ) : children}
     </DashboardShell>
   );
 }
