@@ -6,6 +6,7 @@ import { AuthenticatedUser } from "../types/auth";
 import { PaginationParams } from "../utils/pagination";
 import { recordAuditLog } from "./audit.service";
 import { parseDateKey } from "./hrTimekeeping.domain";
+import { getNormalBalance, isIndependentJournalApprover, isIndependentJournalPoster, validateDoubleEntryLines } from "./accounting.domain";
 
 type Meta = { ipAddress?: string; userAgent?: string };
 type LineInput = { accountId: string; description?: string; debit: string; credit: string };
@@ -18,25 +19,8 @@ function decimal(value: string | Prisma.Decimal) {
   catch { throw new AppError("Journal amounts must be valid decimal values", 422); }
 }
 function assertBalanced(lines: LineInput[]) {
-  if (lines.length < 2 || lines.length > 100) throw new AppError("A journal entry requires between 2 and 100 lines", 422);
-  let debitTotal = new Prisma.Decimal(0);
-  let creditTotal = new Prisma.Decimal(0);
-  for (const line of lines) {
-    const debit = decimal(line.debit);
-    const credit = decimal(line.credit);
-    if (!debit.isFinite() || !credit.isFinite() || debit.isNegative() || credit.isNegative()) {
-      throw new AppError("Journal line amounts must be finite and nonnegative", 422);
-    }
-    if (debit.greaterThan(0) === credit.greaterThan(0)) {
-      throw new AppError("Each journal line must contain either a positive debit or a positive credit, never both", 422);
-    }
-    debitTotal = debitTotal.plus(debit);
-    creditTotal = creditTotal.plus(credit);
-  }
-  if (!debitTotal.greaterThan(0) || !debitTotal.equals(creditTotal)) {
-    throw new AppError("Journal entries must balance exactly: total debits must equal total credits", 422);
-  }
-  return { debitTotal: debitTotal.toFixed(2), creditTotal: creditTotal.toFixed(2) };
+  try { return validateDoubleEntryLines(lines); }
+  catch (error) { throw new AppError(error instanceof Error ? error.message : "Journal is not balanced", 422); }
 }
 function dateOnly(value: string) {
   if (!parseDateKey(value)) throw new AppError("Journal date must be a valid YYYY-MM-DD date", 422);
@@ -99,7 +83,7 @@ export async function createAccount(
   input: { code: string; name: string; accountType: string; parentId?: string; description?: string },
   meta: Meta,
 ) {
-  const normalBalance = ACCOUNT_NORMAL_BALANCE[input.accountType];
+  const normalBalance = getNormalBalance(input.accountType);
   if (!normalBalance) throw new AppError("Unsupported account type", 422);
   if (input.parentId) {
     const parent = await prisma.accountingAccount.findFirst({
@@ -148,7 +132,19 @@ export async function updateAccount(
     });
     if (!parent) throw new AppError("Parent account must exist and be active in this institution", 422);
     if (parent.accountType !== account.accountType) throw new AppError("A child account must use the same account type as its parent", 422);
-    if (parent.parentId === id) throw new AppError("Account hierarchy cannot contain a cycle", 409);
+    let cursor: { id: string; parentId: string | null } | null = parent;
+    const seen = new Set<string>();
+    while (cursor) {
+      if (cursor.id === id || seen.has(cursor.id)) throw new AppError("Account hierarchy cannot contain a cycle", 409);
+      seen.add(cursor.id);
+      cursor = cursor.parentId
+        ? await prisma.accountingAccount.findFirst({ where: { institutionId, id: cursor.parentId }, select: { id: true, parentId: true } })
+        : null;
+    }
+  }
+  if (input.isActive === false) {
+    const activeChildren = await prisma.accountingAccount.count({ where: { institutionId, parentId: id, isActive: true } });
+    if (activeChildren > 0) throw new AppError("Deactivate active child accounts before deactivating this parent", 409);
   }
   const updated = await prisma.accountingAccount.update({
     where: { institutionId_id: { institutionId, id } },
@@ -239,7 +235,7 @@ export async function submitJournal(institutionId: string, actor: AuthenticatedU
   if (existing.createdById !== actor.id) throw new AppError("Only the journal creator can submit this entry", 403);
   const lines = existing.lines.map((line) => ({ accountId: line.accountId, debit: line.debit.toString(), credit: line.credit.toString() }));
   const totals = assertBalanced(lines);
-  await assertActiveAccounts(institutionId, lines);
+  if (!existing.reversalOfId) await assertActiveAccounts(institutionId, lines);
   const updated = await prisma.$transaction(async (tx) => {
     const changed = await tx.accountingJournalEntry.updateMany({
       where: { id, institutionId, status: "DRAFT", updatedAt: existing.updatedAt },
@@ -256,7 +252,7 @@ export async function submitJournal(institutionId: string, actor: AuthenticatedU
 export async function approveJournal(institutionId: string, actor: AuthenticatedUser, id: string, note: string, meta: Meta) {
   const existing = await getJournal(institutionId, id);
   if (existing.status !== "PENDING_APPROVAL") throw new AppError("Only submitted journals can be approved", 409);
-  if (actor.id === existing.createdById || actor.id === existing.submittedById) throw new AppError("The creator and submitter cannot approve their own journal", 403);
+  if (!isIndependentJournalApprover(existing.createdById, existing.submittedById, actor.id)) throw new AppError("The creator and submitter cannot approve their own journal", 403);
   const lines = existing.lines.map((line) => ({ accountId: line.accountId, debit: line.debit.toString(), credit: line.credit.toString() }));
   const totals = assertBalanced(lines);
   await assertActiveAccounts(institutionId, lines);
@@ -276,10 +272,10 @@ export async function approveJournal(institutionId: string, actor: Authenticated
 export async function postJournal(institutionId: string, actor: AuthenticatedUser, id: string, note: string, meta: Meta) {
   const existing = await getJournal(institutionId, id);
   if (existing.status !== "APPROVED") throw new AppError("Only approved journals can be posted", 409);
-  if (actor.id === existing.createdById || actor.id === existing.approvedById) throw new AppError("The creator or approver cannot post this journal", 403);
+  if (!isIndependentJournalPoster(existing.createdById, existing.approvedById, actor.id)) throw new AppError("The creator or approver cannot post this journal", 403);
   const lines = existing.lines.map((line) => ({ accountId: line.accountId, debit: line.debit.toString(), credit: line.credit.toString() }));
   const totals = assertBalanced(lines);
-  await assertActiveAccounts(institutionId, lines);
+  if (!existing.reversalOfId) await assertActiveAccounts(institutionId, lines);
   const updated = await prisma.$transaction(async (tx) => {
     const changed = await tx.accountingJournalEntry.updateMany({
       where: { id, institutionId, status: "APPROVED", updatedAt: existing.updatedAt },
@@ -310,6 +306,8 @@ export async function createReversalJournal(institutionId: string, actor: Authen
   if (original.status !== "POSTED") throw new AppError("Only posted journals can be reversed", 409);
   if (original.reversalEntry) throw new AppError("A reversal journal already exists for this entry", 409);
   if (!reason.trim()) throw new AppError("A reversal reason is required", 422);
+  const reversalLines = original.lines.map((line) => ({ accountId: line.accountId, debit: line.credit.toString(), credit: line.debit.toString() }));
+  assertBalanced(reversalLines);
   const reversal = await prisma.$transaction(async (tx) => {
     const created = await tx.accountingJournalEntry.create({
       data: {
@@ -342,7 +340,7 @@ export async function trialBalance(
   } : undefined;
   const [accounts, lines] = await Promise.all([
     prisma.accountingAccount.findMany({
-      where: { institutionId, isActive: true },
+      where: { institutionId },
       select: { id: true, code: true, name: true, accountType: true, normalBalance: true },
       orderBy: { code: "asc" },
     }),
