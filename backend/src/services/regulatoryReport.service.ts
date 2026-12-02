@@ -102,7 +102,7 @@ export async function reviseRegulatoryReport(institutionId:string,actor:Authenti
  return row;
 }
 export async function validateRegulatoryReport(institutionId:string,actor:AuthenticatedUser,id:string,meta:Meta){
- const report=await prisma.regulatoryReport.findFirst({where:{id,institutionId});
+ const report=await prisma.regulatoryReport.findFirst({where:{id,institutionId}});
  if(!report)throw new AppError("Regulatory report not found",404);
  if(!["DRAFT","VALIDATION_PENDING","RETURNED"].includes(report.status))throw new AppError("Only draft or returned reports can be validated",409);
  const payload=asObject(report.payload),metrics=payload.metrics;
