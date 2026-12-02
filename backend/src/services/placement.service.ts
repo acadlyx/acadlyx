@@ -1458,6 +1458,7 @@ export async function checkDriveEligibility(institutionId: string, actor: Authen
       where: { institutionId, userId: target, status: "ACTIVE" },
       orderBy: { enrolledAt: "desc" },
       select: {
+        id: true, updatedAt: true,
         programId: true, batchId: true, semesterId: true,
         program: { select: { departmentId: true, department: { select: { campusId: true } } } },
       },
@@ -1613,6 +1614,8 @@ export async function checkDriveEligibility(institutionId: string, actor: Authen
   const failedConditions = criteriaEvaluated.filter((item) => !item.passed);
   const sourceVersion = createHash("sha256").update(JSON.stringify({
     enrollment: {
+      id: enrollment.id,
+      updatedAt: enrollment.updatedAt.toISOString(),
       programId: enrollment.programId,
       batchId: enrollment.batchId,
       semesterId: enrollment.semesterId,
