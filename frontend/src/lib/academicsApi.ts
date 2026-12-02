@@ -3,6 +3,7 @@ import {
   AssignmentData,
   StudentAssignmentListItem,
   AttendanceSummaryData,
+  StudentAttendanceHistoryData,
   InternalMarkEntry,
   RosterSubmissionRow,
 } from "@/types/academics";
@@ -17,6 +18,13 @@ interface ApiEnvelope<T> {
 export async function getMyAttendance(): Promise<AttendanceSummaryData> {
   const res = await authedFetch<ApiEnvelope<AttendanceSummaryData>>(
     "/students/me/attendance"
+  );
+  return res.data;
+}
+
+export async function getMyAttendanceHistory(): Promise<StudentAttendanceHistoryData> {
+  const res = await authedFetch<ApiEnvelope<StudentAttendanceHistoryData>>(
+    "/students/me/attendance/history"
   );
   return res.data;
 }
