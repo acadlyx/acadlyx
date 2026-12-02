@@ -99,7 +99,7 @@ export default function PlacementReportsPage() {
               {seasons.map((season) => <option key={season.id} value={season.id}>{season.name} · {season.code} · {season.status.replaceAll("_", " ")}</option>)}
             </select>
           </label>
-          {metrics?.seasonName && <p className="mt-2 text-xs text-slate-500">Season: {metrics.seasonName}. Denominator: active enrollments in the season's configured batch cohort.</p>}
+          {metrics?.seasonName && <p className="mt-2 text-xs text-slate-500">Season: {metrics.seasonName}. Denominator: active enrollments in the season&apos;s configured batch cohort.</p>}
           {!metrics?.seasonName && <p className="mt-2 text-xs text-slate-500">Institution-wide denominator: active student enrollments. A configurable graduating-batch denominator is not yet available.</p>}
         </section>
         {loading && !metrics && <div role="status" className="rounded-xl border bg-white p-5 text-sm text-slate-500">Loading placement metrics…</div>}
