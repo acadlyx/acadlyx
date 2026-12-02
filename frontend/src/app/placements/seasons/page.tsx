@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { AuthRequiredError, authedFetch, HttpRequestError } from "@/lib/auth";
+import { AuthRequiredError, authedFetch, getCurrentUser, HttpRequestError } from "@/lib/auth";
 import { DashboardShell } from "@/components/dashboard/DashboardShell";
 import { DashboardPageHeader } from "@/components/dashboard/DashboardPageHeader";
 
@@ -74,6 +74,7 @@ export default function PlacementSeasonsPage() {
   const [seasons, setSeasons] = useState<Season[]>([]);
   const [options, setOptions] = useState<Options>({ academicYears: [], batches: [], campuses: [], departments: [], placementStaff: [] });
   const [loading, setLoading] = useState(true);
+  const [canManage, setCanManage] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -84,10 +85,12 @@ export default function PlacementSeasonsPage() {
     setLoading(true);
     setError("");
     try {
-      const [seasonResponse, optionResponse] = await Promise.all([
+      const [currentUser, seasonResponse, optionResponse] = await Promise.all([
+        getCurrentUser(),
         authedFetch<{ data: Season[] }>("/placements/seasons"),
         authedFetch<{ data: Options }>("/placements/criteria-options"),
       ]);
+      setCanManage(Boolean(currentUser.permissions?.includes("placements.manage")));
       setSeasons(seasonResponse.data || []);
       setOptions(optionResponse.data || { academicYears: [], batches: [], campuses: [], departments: [], placementStaff: [] });
     } catch (cause) {
@@ -282,7 +285,7 @@ export default function PlacementSeasonsPage() {
   );
 
   return (
-    <DashboardShell title="Placement Seasons" subtitle="Academic-year cohorts, institutional TPO assignment and versioned recruitment policy." allowedRoles={["PLACEMENT"]}>
+    <DashboardShell title="Placement Seasons" subtitle="Academic-year cohorts, institutional TPO assignment and versioned recruitment policy." allowedRoles={["PLACEMENT", "DIRECTOR", "DEAN", "HOD", "FACULTY"]}>
       <div className="acadlyx-content-standard space-y-6">
         <DashboardPageHeader
           title="Placement Seasons"
@@ -292,7 +295,7 @@ export default function PlacementSeasonsPage() {
         {error && <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm font-semibold text-red-700">{error}</div>}
         {notice && <div role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm font-semibold text-emerald-800">{notice}</div>}
 
-        <form onSubmit={createSeason} className="space-y-4 rounded-2xl border bg-white p-5">
+        {canManage && <form onSubmit={createSeason} className="space-y-4 rounded-2xl border bg-white p-5">
           <div>
             <h2 className="text-lg font-black text-slate-950">Create placement season</h2>
             <p className="mt-1 text-sm text-slate-500">Each season owns its academic cohort, deadlines, TPO and initial policy revision.</p>
@@ -360,7 +363,7 @@ export default function PlacementSeasonsPage() {
             </div>
           </div>
           <button type="submit" disabled={busy === "create"} className="acadlyx-button acadlyx-button-primary disabled:opacity-50">{busy === "create" ? "Creating season…" : "Create season"}</button>
-        </form>
+        </form>}
 
         <section className="space-y-4">
           <div className="flex items-center justify-between gap-3"><h2 className="text-lg font-black text-slate-950">Institutional seasons</h2><span className="text-xs text-slate-500">{seasons.length} loaded</span></div>
@@ -376,7 +379,7 @@ export default function PlacementSeasonsPage() {
                     <p className="mt-2 text-sm text-slate-600">TPO: {season.tpoUser ? season.tpoUser.firstName + " " + season.tpoUser.lastName : "Not assigned"}</p>
                   </div>
                   <div className="flex flex-wrap gap-2">
-                    {(transitions[season.status] || []).map((action) => (
+                    {canManage && (transitions[season.status] || []).map((action) => (
                       <button key={action.status} type="button" disabled={busy === "status:" + season.id} onClick={() => void changeSeasonStatus(season, action.status)} className={action.status === "CANCELLED" ? "rounded-lg border border-red-200 px-3 py-2 text-xs font-bold text-red-700 disabled:opacity-50" : "rounded-lg border border-emerald-200 px-3 py-2 text-xs font-bold text-emerald-800 disabled:opacity-50"}>
                         {busy === "status:" + season.id ? "Saving…" : action.label}
                       </button>
@@ -419,7 +422,7 @@ export default function PlacementSeasonsPage() {
                 </section>}
                 {!!season.coordinators?.length && <div className="space-y-2"><h4 className="text-xs font-black uppercase tracking-wide text-slate-500">Assigned coordinators</h4><div className="flex flex-wrap gap-2">{season.coordinators.map((item) => <span key={item.id} className="rounded-lg border px-3 py-2 text-xs"><strong>{item.user.firstName} {item.user.lastName}</strong> · {item.department?.name || item.campus?.name || item.role}</span>)}</div></div>}
 
-                {!["CLOSED", "ARCHIVED", "CANCELLED"].includes(season.status) && (
+                {canManage && !["CLOSED", "ARCHIVED", "CANCELLED"].includes(season.status) && (
                   <div className="grid gap-4 border-t pt-4 lg:grid-cols-2">
                     <form onSubmit={(event) => void assignCoordinator(event, season)} className="space-y-3 rounded-xl border p-4">
                       <h4 className="text-sm font-black">Assign coordinator</h4>
