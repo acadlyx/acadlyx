@@ -2,7 +2,7 @@ import express, { Router } from "express";
 import { authenticate } from "../middleware/authenticate";
 import { authorize } from "../middleware/authorize";
 import { requireFeature } from "../middleware/requireFeature";
-import { validateBody, validateParams, validateQuery } from "../middleware/validate";
+import { validateBody, validateQuery } from "../middleware/validate";
 import { asyncHandler } from "../utils/asyncHandler";
 import { auditMeta, sendOk, sendPage } from "../utils/http";
 import { parsePagination } from "../utils/pagination";
