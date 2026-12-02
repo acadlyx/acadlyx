@@ -8,6 +8,7 @@ export interface RegulatoryReport{
  submittedAt:string|null;submissionReference:string|null;createdAt:string;
  createdBy?:{firstName:string;lastName:string};mappingConfirmedBy?:{firstName:string;lastName:string};
 }
+export interface RegulatoryAttachment{id:string;title:string;fileAsset:{id:string;originalName:string;mimeType:string;size:number;createdAt:string};uploadedBy:{firstName:string;lastName:string};createdAt:string}
 export interface ReportEvent{id:string;fromStatus:string|null;toStatus:string;note:string|null;createdAt:string;changedBy:{firstName:string;lastName:string}}
 export interface PageResult<T>{items:T[];total:number;page:number;pageSize:number;totalPages:number}
 function page<T>(r:PageEnvelope<T>):PageResult<T>{return {items:r.data,...r.meta}}
@@ -33,4 +34,18 @@ export async function updateRegulatorySubmission(id:string,input:{status:"SUBMIT
 }
 export async function listRegulatoryEvents(id:string){
  return page(await authedFetch<PageEnvelope<ReportEvent>>(root+"/"+id+"/events?page=1&pageSize=100"));
+}
+
+export async function uploadRegulatoryFile(reportId:string,file:File){
+ const form=new FormData();form.append("file",file);form.append("module","regulatory");form.append("referenceId",reportId);
+ return (await authedFetch<Envelope<{id:string;originalName:string}>>("/files",{method:"POST",body:form})).data;
+}
+export async function attachRegulatoryFile(reportId:string,input:{fileAssetId:string;title:string}){
+ return (await authedFetch<Envelope<RegulatoryAttachment>>(root+"/"+reportId+"/attachments",{method:"POST",body:JSON.stringify(input)})).data;
+}
+export async function listRegulatoryAttachments(reportId:string){
+ return (await authedFetch<Envelope<RegulatoryAttachment[]>>(root+"/"+reportId+"/attachments")).data;
+}
+export async function getRegulatoryFile(fileId:string){
+ return (await authedFetch<Envelope<{id:string;url:string;originalName:string}>>("/files/"+fileId)).data;
 }

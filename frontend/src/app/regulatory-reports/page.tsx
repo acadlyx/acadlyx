@@ -5,7 +5,7 @@ import {DashboardShell} from "@/components/dashboard/DashboardShell";
 import {Button,Card,EmptyState,ErrorState,LoadingState,PageContainer,PageHeader} from "@/components/ui/AcadlyxDesignSystem";
 import {getCurrentUser} from "@/lib/auth";
 import {
- createRegulatoryReport,listRegulatoryEvents,listRegulatoryReports,RegulatoryReport,ReportEvent,
+ attachRegulatoryFile,createRegulatoryReport,getRegulatoryFile,listRegulatoryAttachments,listRegulatoryEvents,listRegulatoryReports,RegulatoryAttachment,RegulatoryReport,ReportEvent,uploadRegulatoryFile,
  reviseRegulatoryReport,confirmRegulatoryTemplate,validateRegulatoryReport,updateRegulatorySubmission,
 } from "@/lib/regulatoryReportApi";
 const tone:Record<string,string>={DRAFT:"bg-slate-100 text-slate-700",VALIDATION_PENDING:"bg-amber-50 text-amber-700",READY:"bg-blue-50 text-blue-700",SUBMITTED:"bg-violet-50 text-violet-700",ACKNOWLEDGED:"bg-emerald-50 text-emerald-700",RETURNED:"bg-rose-50 text-rose-700",ARCHIVED:"bg-slate-100 text-slate-500"};
@@ -15,6 +15,9 @@ export default function RegulatoryReportsPage(){
  const [permissions,setPermissions]=useState<string[]>([]);
  const [reports,setReports]=useState<RegulatoryReport[]>([]);
  const [events,setEvents]=useState<ReportEvent[]>([]);
+ const [attachments,setAttachments]=useState<RegulatoryAttachment[]>([]);
+ const [attachmentFile,setAttachmentFile]=useState<File|null>(null);
+ const [attachmentTitle,setAttachmentTitle]=useState("");
  const [selectedId,setSelectedId]=useState("");
  const [loading,setLoading]=useState(true),[saving,setSaving]=useState(false),[error,setError]=useState("");
  const [reportType,setReportType]=useState<"AISHE"|"NIRF">("AISHE");
@@ -34,7 +37,7 @@ export default function RegulatoryReportsPage(){
   finally{setLoading(false);}
  },[]);
  useEffect(()=>{void reload();},[reload]);
- useEffect(()=>{if(selectedId)listRegulatoryEvents(selectedId).then(r=>setEvents(r.items)).catch(err=>setError(err instanceof Error?err.message:"Unable to load report history"));else setEvents([]);},[selectedId]);
+ useEffect(()=>{if(selectedId){listRegulatoryEvents(selectedId).then(r=>setEvents(r.items)).catch(err=>setError(err instanceof Error?err.message:"Unable to load report history"));listRegulatoryAttachments(selectedId).then(setAttachments).catch(err=>setError(err instanceof Error?err.message:"Unable to load report attachments"));}else{setEvents([]);setAttachments([]);}},[selectedId]);
  useEffect(()=>{
   if(!selected)return;
   const payload=selected.payload as {metrics?:Record<string,unknown>};
@@ -75,6 +78,20 @@ export default function RegulatoryReportsPage(){
   try{await validateRegulatoryReport(selected.id);await reload();}
   catch(err){setError(err instanceof Error?err.message:"Unable to validate report");}
  }
+ async function addAttachment(event:React.FormEvent<HTMLFormElement>){
+  event.preventDefault();if(!selected||!attachmentFile||!attachmentTitle.trim())return;
+  setSaving(true);setError("");
+  try{
+   const uploaded=await uploadRegulatoryFile(selected.id,attachmentFile);
+   await attachRegulatoryFile(selected.id,{fileAssetId:uploaded.id,title:attachmentTitle.trim()});
+   setAttachmentTitle("");setAttachmentFile(null);setAttachments(await listRegulatoryAttachments(selected.id));
+  }catch(err){setError(err instanceof Error?err.message:"Unable to attach supporting document");}
+  finally{setSaving(false);}
+ }
+ async function openAttachment(fileId:string){
+  try{const file=await getRegulatoryFile(fileId);window.location.assign(file.url);}
+  catch(err){setError(err instanceof Error?err.message:"Unable to open supporting document");}
+ }
  async function changeSubmission(status:"SUBMITTED"|"ACKNOWLEDGED"|"RETURNED"){
   if(!selected)return;
   let submissionReference:string|undefined;
@@ -98,6 +115,15 @@ export default function RegulatoryReportsPage(){
   {selected?<Card title={selected.reportType+" · "+selected.reportingPeriod+" · version "+selected.version} action={<Button type="button" variant="ghost" onClick={()=>setSelectedId("")}>Close</Button>}>
    <p className="text-sm text-slate-600">{selected.title} · {selected.status}</p>
    {sourceSnapshot?.capturedAt?<p className="mt-2 text-xs text-slate-500">Source snapshot captured {new Date(sourceSnapshot.capturedAt).toLocaleString()}</p>:null}
+   <div className="mt-4 border-t border-slate-100 pt-4">
+    <h3 className="mb-2 font-semibold">Supporting documents</h3>
+    {canManage&&["DRAFT","VALIDATION_PENDING","RETURNED"].includes(selected.status)?<form onSubmit={addAttachment} className="mb-3 flex flex-wrap gap-2">
+     <input className="input min-w-48 flex-1" required placeholder="Document title" value={attachmentTitle} onChange={e=>setAttachmentTitle(e.target.value)}/>
+     <input className="input max-w-xs" type="file" accept=".pdf,image/jpeg,image/png,image/webp,.csv,.xlsx" required onChange={e=>setAttachmentFile(e.target.files?.[0]??null)}/>
+     <Button type="submit" loading={saving} disabled={!attachmentFile}>Attach private file</Button>
+    </form>:null}
+    {attachments.length?<ul className="divide-y divide-slate-100">{attachments.map(item=><li key={item.id} className="flex flex-wrap items-center justify-between gap-2 py-2"><div><p className="text-sm font-semibold">{item.title}</p><p className="text-xs text-slate-500">{item.fileAsset.originalName} · {item.uploadedBy.firstName} {item.uploadedBy.lastName} · {new Date(item.createdAt).toLocaleString()}</p></div><Button type="button" variant="secondary" className="px-3 py-1.5 text-xs" onClick={()=>void openAttachment(item.fileAsset.id)}>Open</Button></li>)}</ul>:<p className="text-sm text-slate-500">No supporting documents attached.</p>}
+   </div>
    {sourceSnapshot?.sources?<div className="mt-3 grid gap-2 md:grid-cols-5">{Object.entries(sourceSnapshot.sources).map(([key,value])=><div key={key} className="rounded-lg border border-slate-200 p-3"><p className="text-xs text-slate-500">{label[key as typeof metrics[number]]??key}</p><p className="text-lg font-semibold">{value.count.toLocaleString()}</p><p className="text-xs text-slate-400">{value.model}</p></div>)}</div>:null}
    {canManage&&["DRAFT","VALIDATION_PENDING","RETURNED"].includes(selected.status)?<form onSubmit={revise} className="mt-5 border-t border-slate-100 pt-4"><h3 className="mb-3 font-semibold">Review / correct source metrics</h3><div className="grid gap-3 md:grid-cols-5">{metrics.map(key=><label key={key} className="grid gap-1 text-xs text-slate-500">{label[key]}<input className="input" type="number" min="0" step="1" required value={metricsForm[key]} onChange={e=>setMetricsForm({...metricsForm,[key]:e.target.value})}/></label>)}</div><textarea className="input mt-3 w-full" rows={2} placeholder="Reason for correction / reconciliation" value={overrideReason} onChange={e=>setOverrideReason(e.target.value)}/><Button type="submit" className="mt-3" loading={saving}>Create new version</Button></form>:null}
    {canValidate&&["DRAFT","VALIDATION_PENDING","RETURNED"].includes(selected.status)?<div className="mt-5 border-t border-slate-100 pt-4"><h3 className="mb-2 font-semibold">External template mapping</h3><p className="text-sm text-slate-600">Mapping must be explicitly confirmed against the applicable government template version before internal validation can pass.</p><div className="mt-3 flex flex-wrap gap-2"><Button type="button" variant="secondary" onClick={()=>void confirmTemplate()}>Confirm template reference</Button><Button type="button" onClick={()=>void runValidation()}>Run validation</Button></div></div>:null}
