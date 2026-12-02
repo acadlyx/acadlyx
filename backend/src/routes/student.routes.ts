@@ -50,6 +50,12 @@ router.get(
 );
 
 router.get(
+  "/me/attendance/history",
+  authorizeRoles("STUDENT"),
+  studentController.attendanceHistory
+);
+
+router.get(
   "/me/marks",
   authorizeRoles("STUDENT"),
   studentController.marks
