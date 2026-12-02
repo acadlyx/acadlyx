@@ -65,6 +65,14 @@ const seasonPolicyCreate = z.object({
   changeReason: z.string().trim().min(8).max(2000),
   effectiveAt: z.string().datetime().optional(),
 });
+const seasonStudentRegistration = z.object({
+  consentAccepted: z.literal(true),
+  undertakingAccepted: z.boolean().optional(),
+});
+const seasonRegistrationReview = z.object({
+  status: z.enum(["VERIFIED", "REJECTED"]),
+  reason: z.string().trim().min(10).max(2000),
+});
 const eligibilityOverrideCreate = z.object({
   reason: z.string().trim().min(10).max(2000),
 });
@@ -180,6 +188,40 @@ const visitCreate = z.object({
 });
 
 
+
+router.get("/seasons/open", authorize("placements.read"), asyncHandler(async (req, res) => {
+  const data = await placement.listOpenPlacementSeasonsForStudent(requireInstitution(req), requireAuthenticatedUser(req));
+  res.json({ success: true, data });
+}));
+router.get("/seasons/my-registrations", authorize("placements.read"), asyncHandler(async (req, res) => {
+  const data = await placement.listMyPlacementSeasonRegistrations(requireInstitution(req), requireAuthenticatedUser(req));
+  res.json({ success: true, data });
+}));
+router.post("/seasons/:id/register", authorize("placements.apply"), asyncHandler(async (req, res) => {
+  const { id } = idParams.parse(req.params);
+  const data = await placement.registerStudentForPlacementSeason(
+    requireInstitution(req), requireAuthenticatedUser(req), id, seasonStudentRegistration.parse(req.body),
+  );
+  res.status(201).json({ success: true, data });
+}));
+router.get("/seasons/:id/registrations", authorize("placements.read"), asyncHandler(async (req, res) => {
+  const { id } = idParams.parse(req.params);
+  const data = await placement.listPlacementSeasonRegistrations(
+    requireInstitution(req), requireAuthenticatedUser(req), id,
+    {
+      status: typeof req.query.status === "string" ? req.query.status : undefined,
+      search: typeof req.query.search === "string" ? req.query.search.trim().slice(0, 120) : undefined,
+    },
+  );
+  res.json({ success: true, data });
+}));
+router.post("/seasons/:id/registrations/:studentId/review", authorize("placements.manage"), asyncHandler(async (req, res) => {
+  const { id, studentId } = z.object({ id: z.string().uuid(), studentId: z.string().uuid() }).parse(req.params);
+  const data = await placement.reviewPlacementSeasonRegistration(
+    requireInstitution(req), requireAuthenticatedUser(req), id, studentId, seasonRegistrationReview.parse(req.body),
+  );
+  res.json({ success: true, data });
+}));
 
 router.get("/seasons", authorize("placements.read"), asyncHandler(async (req, res) => {
   const data = await placement.listPlacementSeasons(requireInstitution(req), requireAuthenticatedUser(req), {
