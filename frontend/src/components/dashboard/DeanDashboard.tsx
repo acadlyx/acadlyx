@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { DashboardShell } from "@/components/dashboard/DashboardShell";
+import { DashboardPageHeader } from "@/components/dashboard/DashboardPageHeader";
 import { AuthRequiredError } from "@/lib/auth";
 import { getErpWorkspaceSummary } from "@/lib/erpApi";
 
@@ -39,10 +40,9 @@ export function DeanDashboard() {
 
   return (
     <DashboardShell title="Dean Workspace" subtitle="School-level academic leadership, performance and approvals" allowedRoles={["DEAN"]}>
-      <main className="acadlyx-content-dashboard space-y-6">
-        <header className="border-b border-slate-200 pb-5">
-          <h1 className="text-2xl font-semibold tracking-tight text-slate-950 sm:text-3xl">Academic performance and quality</h1>
-        </header>
+      <div className="acadlyx-content-standard space-y-6">
+        <DashboardPageHeader title="Dean Dashboard" />
+        <h2 className="text-lg font-semibold tracking-tight text-slate-950">Academic performance and quality</h2>
         <div role="note" className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm leading-6 text-slate-600">Review the academic indicators available within your assigned school scope, then open the workflow that needs attention.</div>
         {error ? <section role="alert" className="flex flex-wrap items-center justify-between gap-3 border-y border-red-200 bg-red-50 px-4 py-4 text-sm text-red-800">
           <p className="min-w-0 flex-1">{error}</p>
@@ -68,7 +68,7 @@ export function DeanDashboard() {
             </Link>)}
           </nav>
         </section>
-      </main>
+      </div>
     </DashboardShell>
   );
 }
