@@ -1,5 +1,6 @@
 import { randomUUID } from "crypto";
 import { Prisma } from "@prisma/client";
+import { AppError } from "../middleware/errorHandler";
 
 /**
  * Synchronous source-to-ledger posting for fee events.
@@ -18,6 +19,7 @@ const feeAccounts = {
   lateFee: { code: "4090-LATE-FEE", name: "Late fee income", accountType: "INCOME" },
   concession: { code: "4900-CONCESSION", name: "Scholarships and fee concessions", accountType: "EXPENSE" },
   refund: { code: "4910-FEE-REFUND", name: "Fee refunds and reversals", accountType: "EXPENSE" },
+  tradePayables: { code: "2100-TRADE-AP", name: "Trade payables clearing", accountType: "LIABILITY" },
 } as const;
 
 async function accountingEnabled(tx: LedgerTx, institutionId: string) {
@@ -220,4 +222,82 @@ export async function postFeeRefundProcessed(tx: LedgerTx, input: {
       { accountCode: feeAccounts.cash.code, side: "CREDIT", amount: input.amount, description: "Refund paid from bank" },
     ],
   });
+}
+
+
+export async function postProcurementGoodsReceipt(tx: LedgerTx, input: {
+  institutionId: string; actorId: string; receiptId: string; receiptNumber: string;
+  eventDate: Date; lines: Array<{ accountId: string; amount: string; description: string }>;
+}) {
+  if (!(await accountingEnabled(tx, input.institutionId))) return null;
+  const sourceEventKey = "PROCUREMENT_GOODS_RECEIPT:" + input.receiptId;
+  const existing = await tx.accountingJournalEntry.findFirst({
+    where: { institutionId: input.institutionId, sourceEventKey },
+    select: { id: true, entryNumber: true },
+  });
+  if (existing) return existing;
+  const byAccount = new Map<string, { amount: Prisma.Decimal; description: string }>();
+  for (const line of input.lines) {
+    const amount = new Prisma.Decimal(line.amount);
+    if (!amount.isFinite() || amount.lte(0)) throw new AppError("Received procurement line amounts must be positive", 422);
+    const current = byAccount.get(line.accountId) ?? { amount: new Prisma.Decimal(0), description: line.description };
+    byAccount.set(line.accountId, { amount: current.amount.plus(amount), description: current.description });
+  }
+  if (!byAccount.size) throw new AppError("Goods receipt requires at least one valued line", 422);
+  const actorId = await systemActor(tx, input.institutionId, input.actorId);
+  const payableAccountId = await ensureFeeAccount(tx, input.institutionId, actorId, feeAccounts.tradePayables);
+  const accountIds = new Map<string, string>();
+  let total = new Prisma.Decimal(0);
+  for (const [accountId, line] of byAccount) {
+    const account = await tx.accountingAccount.findFirst({
+      where: { id: accountId, institutionId: input.institutionId, isActive: true, accountType: "EXPENSE" },
+      select: { id: true },
+    });
+    if (!account) throw new AppError("Goods receipt requires an active expense account mapped to the requisition", 422);
+    accountIds.set(accountId, account.id);
+    total = total.plus(line.amount);
+  }
+  const dateKey = input.eventDate.toISOString().slice(0, 10);
+  const now = new Date();
+  const journal = await tx.accountingJournalEntry.create({
+    data: {
+      institutionId: input.institutionId,
+      entryNumber: "AUTO-" + dateKey.replaceAll("-", "") + "-" + randomUUID().slice(0, 8).toUpperCase(),
+      entryDate: new Date(dateKey + "T00:00:00.000Z"),
+      description: "Procurement goods receipt",
+      referenceType: "AUTOMATED_PROCUREMENT",
+      referenceNumber: input.receiptNumber,
+      sourceModule: "PROCUREMENT",
+      sourceType: "GOODS_RECEIPT",
+      sourceEntityId: input.receiptId,
+      sourceEventKey,
+      status: "POSTED",
+      createdById: actorId,
+      postedById: actorId,
+      postedAt: now,
+      lines: {
+        create: [
+          ...Array.from(byAccount.entries()).map(([accountId, line], index) => ({
+            institutionId: input.institutionId, accountId: accountIds.get(accountId)!,
+            lineNumber: index + 1, description: line.description.slice(0, 500),
+            debit: line.amount, credit: new Prisma.Decimal(0),
+          })),
+          {
+            institutionId: input.institutionId, accountId: payableAccountId,
+            lineNumber: byAccount.size + 1, description: "Trade payable for received goods",
+            debit: new Prisma.Decimal(0), credit: total,
+          },
+        ],
+      },
+    },
+    select: { id: true, entryNumber: true },
+  });
+  await tx.accountingJournalEvent.create({
+    data: {
+      institutionId: input.institutionId, journalEntryId: journal.id,
+      fromStatus: null, toStatus: "POSTED", changedById: actorId,
+      note: "System-posted from goods receipt " + input.receiptNumber,
+    },
+  });
+  return journal;
 }
