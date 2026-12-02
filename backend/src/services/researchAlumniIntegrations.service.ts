@@ -171,7 +171,7 @@ export async function createAlumniProfile(institutionId:string,actor:Authenticat
 },meta:Meta){
  if(!Number.isInteger(input.graduationYear)||input.graduationYear<1950||input.graduationYear>new Date().getFullYear())throw new AppError("Graduation year is invalid",422);
  const student=await prisma.studentProfile.findFirst({where:{institutionId,userId:input.studentId},select:{userId:true,status:true}});
- if(!student)throw new AppError("Graduate student record was not found in this institution",404);
+ if(!student||student.status!=="GRADUATED")throw new AppError("Only a student record marked GRADUATED can be enrolled as an alumnus",404);
  if(input.contactConsent!==true)throw new AppError("Explicit alumni contact consent is required before creating a contactable alumni profile",403);
  const row=await prisma.alumniProfile.create({data:{
   institutionId,studentId:input.studentId,graduationYear:input.graduationYear,programName:input.programName.trim(),
@@ -193,6 +193,15 @@ export async function addAlumniEngagement(institutionId:string,actor:Authenticat
 
 export async function createIntegrationConnection(institutionId:string,actor:AuthenticatedUser,input:{code:string;provider:string;integrationType:string;baseUrl?:string;configuration?:Prisma.InputJsonValue},meta:Meta){
  if(input.baseUrl){let url:URL;try{url=new URL(input.baseUrl)}catch{throw new AppError("Integration base URL is invalid",422)}if(url.protocol!=="https:")throw new AppError("Integration endpoints must use HTTPS",422);}
+ if(input.configuration){
+  const secretKeys=new Set(["secret","password","token","apikey","authorization","clientsecret","privatekey","accesskey"]);
+  const inspect=(value:unknown):boolean=>{
+   if(!value||typeof value!=="object")return false;
+   if(Array.isArray(value))return value.some(inspect);
+   return Object.entries(value as Record<string,unknown>).some(([key,child])=>secretKeys.has(key.toLowerCase().replace(/[-_]/g,""))||inspect(child));
+  };
+  if(inspect(input.configuration))throw new AppError("Do not store credentials in integration configuration JSON; use an approved secret manager",422);
+ }
  const row=await prisma.integrationConnection.create({data:{institutionId,code:input.code.trim().toUpperCase(),provider:input.provider.trim(),integrationType:input.integrationType.trim(),baseUrl:input.baseUrl??null,configuration:input.configuration,status:"DRAFT",createdById:actor.id}});
  await recordAuditLog({institutionId,userId:actor.id,action:"integrations.connection.created",entityType:"IntegrationConnection",entityId:row.id,metadata:{code:row.code,provider:row.provider,type:row.integrationType},...meta});
  return row;
@@ -241,7 +250,8 @@ export async function retryIntegrationEvent(institutionId:string,actor:Authentic
  return prisma.integrationEvent.findFirstOrThrow({where:{id,institutionId}});
 }
 export async function issueApiClientKey(institutionId:string,actor:AuthenticatedUser,input:{clientName:string;scopes:string[];expiresAt?:string},meta:Meta){
- if(!input.scopes.length||input.scopes.length>30)throw new AppError("Choose between 1 and 30 API scopes",422);
+ const allowedScopes=new Set(["students.read","attendance.read","fees.read","accounting.read","inventory.read","research.read","placements.read","reports.read"]);
+ if(!input.scopes.length||input.scopes.length>30||input.scopes.some(scope=>!allowedScopes.has(scope)))throw new AppError("API key scopes must be selected from the approved read-only scope catalogue",422);
  const raw="acx_"+randomBytes(32).toString("base64url");
  const prefix=raw.slice(0,12),hash=createHash("sha256").update(raw).digest("hex");
  const expiresAt=input.expiresAt?new Date(input.expiresAt):null;
