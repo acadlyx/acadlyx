@@ -327,6 +327,11 @@ export const PERMISSIONS = [
   { key: "accounting.journals.approve", module: "accounting", description: "Approve submitted accounting journal entries" },
   { key: "accounting.journals.post", module: "accounting", description: "Post approved journal entries to the general ledger" },
   { key: "accounting.journals.reverse", module: "accounting", description: "Create controlled reversing journal entries" },
+  { key: "budgets.read", module: "budgets", description: "View institutional budget plans and actuals" },
+  { key: "budgets.manage", module: "budgets", description: "Create and revise draft institutional budgets" },
+  { key: "budgets.submit", module: "budgets", description: "Submit institutional budgets for approval" },
+  { key: "budgets.approve", module: "budgets", description: "Approve or return submitted budgets" },
+  { key: "budgets.activate", module: "budgets", description: "Activate approved budgets for institutional monitoring" },
 
   { key: "leave.apply", module: "leave", description: "Apply for leave" },
   { key: "leave.read", module: "leave", description: "View leave requests within scope" },
@@ -764,6 +769,11 @@ export const ROLE_PERMISSIONS: Record<
     "accounting.journals.approve",
     "accounting.journals.post",
     "accounting.journals.reverse",
+    "budgets.read",
+    "budgets.manage",
+    "budgets.submit",
+    "budgets.approve",
+    "budgets.activate",
   ],
 
   CHAIRMAN: [
@@ -812,6 +822,7 @@ export const ROLE_PERMISSIONS: Record<
     "compliance.read",
     "communication.read",
     "accounting.read",
+    "budgets.read",
   ],
 
   MANAGEMENT: [
@@ -853,6 +864,9 @@ export const ROLE_PERMISSIONS: Record<
     "communication.read",
     "accounting.read",
     "accounting.journals.approve",
+    "budgets.read",
+    "budgets.approve",
+    "budgets.activate",
   ],
 
   DIRECTOR: [
@@ -925,6 +939,9 @@ export const ROLE_PERMISSIONS: Record<
     "accounting.read",
     "accounting.journals.approve",
     "accounting.journals.reverse",
+    "budgets.read",
+    "budgets.approve",
+    "budgets.activate",
   ],
 
   DEAN: [
@@ -1001,6 +1018,7 @@ export const ROLE_PERMISSIONS: Record<
     "compliance.submit",
     "communication.read",
     "accounting.read",
+    "budgets.read",
   ],
 
 
@@ -1093,6 +1111,7 @@ export const ROLE_PERMISSIONS: Record<
     "communication.read",
     "communication.send",
     "accounting.read",
+    "budgets.read",
   ],
 
   HOD: [
@@ -1309,6 +1328,9 @@ export const ROLE_PERMISSIONS: Record<
     "accounting.journals.submit",
     "accounting.journals.post",
     "accounting.journals.reverse",
+    "budgets.read",
+    "budgets.manage",
+    "budgets.submit",
   ],
 
   HR: [
