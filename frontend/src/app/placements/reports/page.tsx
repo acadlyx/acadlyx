@@ -29,16 +29,19 @@ export default function PlacementReportsPage() {
     ["Applications", metrics?.applications],
     ["Offers", metrics?.offers],
     ["Accepted offers", metrics?.acceptedOffers],
-    ["Joined", metrics?.joinedOffers],
-    ["Placement rate", metrics ? `${String(metrics.placementRate)}%` : "—"],
+    ["Verified joining offers", metrics?.joinedOffers],
+    ["Verified placed students", metrics?.placedStudents],
+    ["Active enrolled student denominator", metrics?.activeStudents],
+    ["Verified placement rate (active enrolments)", metrics ? `${String(metrics.placementRate)}%` : "—"],
     ["Offer acceptance", metrics ? `${String(metrics.offerAcceptanceRate)}%` : "—"],
     ["Joining rate", metrics ? `${String(metrics.joiningRate)}%` : "—"],
-    ["Average package", metrics ? `INR ${Number(metrics.averagePackage || 0).toLocaleString("en-IN")}` : "—"],
-    ["Highest package", metrics ? `INR ${Number(metrics.highestPackage || 0).toLocaleString("en-IN")}` : "—"],
+    ["Average verified package", metrics ? `INR ${Number(metrics.averagePackage || 0).toLocaleString("en-IN")}` : "—"],
+    ["Median verified package", metrics ? `INR ${Number(metrics.medianPackage || 0).toLocaleString("en-IN")}` : "—"],
+    ["Highest verified package", metrics ? `INR ${Number(metrics.highestPackage || 0).toLocaleString("en-IN")}` : "—"],
   ];
 
   return (
-    <DashboardShell title="Placement Intelligence" subtitle="Authoritative placement outcomes calculated from canonical drives, applications, offers and joining records." allowedRoles={["PLACEMENT"]}>
+    <DashboardShell title="Placement Intelligence" subtitle="Placement outcomes count only offers with verified joining evidence. The current rate denominator is active enrolled students, not a configured graduating cohort." allowedRoles={["PLACEMENT"]}>
       <div className="mx-auto max-w-6xl space-y-6">
         {error && <div role="alert" className="rounded-xl bg-red-50 p-4 text-sm text-red-700">{error}</div>}
         <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
