@@ -39,6 +39,7 @@ This is a source inventory, not proof of a successful live deployment or full en
 | Assessment privacy | Placement assessment queries and returned participant results use the same student/department scope. | Implemented but not fully verified |
 | Drive/department scope | Department/campus scoping is applied in the database query for drive lists, company lists and dashboard metrics rather than filtering only after pagination. | Implemented but not fully verified |
 | Compensation | Opening and offer compensation components are checked against total CTC; currency inputs are validated as three-letter alphabetic codes. | Implemented but not fully verified |
+| Company contacts | Primary-contact replacement is transactional; migration reconciles legacy duplicate primary markers and adds a partial unique index per company. | Implemented but not fully verified |
 | Resume storage | Student resumes use the existing private file-storage provider and are linked to a tenant-owned file asset, rather than accepting an arbitrary URL. PDF/DOCX only. | Implemented but not fully verified |
 | Resume history | Resume versions are retained; the migration normalises multiple current flags without deleting records, adds a private file-asset relation, and enforces one current resume per student. | Implemented but not fully verified |
 | UI workflow | Legacy placement dashboard actions that used invalid application statuses or bypassed the offer flow were removed or replaced with canonical transitions/links. | Implemented but not fully verified |
@@ -137,6 +138,7 @@ Status meanings:
 ## Verification state
 
 - **Not run in this checkpoint:** Prisma schema validation/generation, migration validation/deploy to disposable DB, backend TypeScript check, backend build/lint/test, frontend TypeScript/lint/build, browser E2E.
+- GitHub Actions workflow files were updated to include this development branch, but GitHub returned no workflow runs or check suites for the inspected branch commits. The tests/build therefore remain unverified.
 - **Not run:** live Render database inspection or production browser validation.
 - **Not run:** any migration or data command against production.
 - Existing integration tests are gated by `RUN_POSTGRES_INTEGRATION=1` and `DATABASE_URL`. The new resume migration has not been applied anywhere.
