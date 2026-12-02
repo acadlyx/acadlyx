@@ -89,6 +89,18 @@ export const create = asyncHandler(async (req: Request, res: Response) => {
   res.status(201).json({ success: true, data: session });
 });
 
+export const updateSuspension = asyncHandler(async (req: Request, res: Response) => {
+  const institutionId = requireInstitution(req);
+  const user = requireUser(req);
+  const session = await attendanceService.updateSessionSuspension(
+    institutionId,
+    user,
+    req.params.id,
+    req.body
+  );
+  res.status(200).json({ success: true, data: session });
+});
+
 export const updateRecords = asyncHandler(async (req: Request, res: Response) => {
   const institutionId = requireInstitution(req);
   const user = requireUser(req);
