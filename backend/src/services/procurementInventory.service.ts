@@ -309,7 +309,7 @@ export async function moveInventory(institutionId:string,actor:AuthenticatedUser
  return prisma.$transaction(async tx=>{
   const key={institutionId,itemId:input.itemId,storeId:input.storeId};
   if(input.movementType==="ADJUSTMENT_IN"){
-   await tx.inventoryStock.upsert({where:{institutionId_itemId_storeId:key},create:{...key,quantityOnHand:qty},update:{quantityOnHand:{increment:qty}});
+   await tx.inventoryStock.upsert({where:{institutionId_itemId_storeId:key},create:{...key,quantityOnHand:qty},update:{quantityOnHand:{increment:qty}}});
   }else{
    const stock=await tx.inventoryStock.findFirst({where:key});
    if(!stock||stock.quantityOnHand.lt(qty))throw new AppError("Insufficient inventory stock",409);
