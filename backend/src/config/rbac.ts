@@ -297,6 +297,11 @@ export const PERMISSIONS = [
   { key: "hr.benefits.read", module: "hr", description: "View employee benefit and insurance records" },
   { key: "hr.benefits.self", module: "hr", description: "View personal benefit and insurance records" },
   { key: "hr.benefits.manage", module: "hr", description: "Manage employee benefit enrollments" },
+  { key: "hr.exit.self", module: "hr", description: "Submit and view personal exit requests" },
+  { key: "hr.exit.read", module: "hr", description: "View institutional employee exit cases" },
+  { key: "hr.exit.manage", module: "hr", description: "Review exit requests and manage clearances" },
+  { key: "hr.exit.settle", module: "hr", description: "Prepare final settlement breakdowns and certificates" },
+  { key: "hr.exit.pay", module: "hr", description: "Record final settlement payment references" },
 
   { key: "leave.apply", module: "leave", description: "Apply for leave" },
   { key: "leave.read", module: "leave", description: "View leave requests within scope" },
@@ -704,6 +709,11 @@ export const ROLE_PERMISSIONS: Record<
     "hr.appraisal.acknowledge",
     "hr.workload.self",
     "hr.benefits.self",
+    "hr.exit.self",
+    "hr.exit.read",
+    "hr.exit.manage",
+    "hr.exit.settle",
+    "hr.exit.pay",
   ],
 
   CHAIRMAN: [
@@ -742,6 +752,9 @@ export const ROLE_PERMISSIONS: Record<
     "hr.workload.read",
     "hr.workload.approve",
     "hr.benefits.read",
+    "hr.exit.read",
+    "hr.exit.manage",
+    "hr.exit.settle",
   ],
 
   MANAGEMENT: [
@@ -772,6 +785,9 @@ export const ROLE_PERMISSIONS: Record<
     "hr.workload.read",
     "hr.workload.approve",
     "hr.benefits.read",
+    "hr.exit.read",
+    "hr.exit.manage",
+    "hr.exit.settle",
   ],
 
   DIRECTOR: [
@@ -820,6 +836,9 @@ export const ROLE_PERMISSIONS: Record<
     "hr.workload.read",
     "hr.workload.approve",
     "hr.benefits.read",
+    "hr.exit.read",
+    "hr.exit.manage",
+    "hr.exit.settle",
   ],
 
   DEAN: [
@@ -880,6 +899,9 @@ export const ROLE_PERMISSIONS: Record<
     "hr.appraisal.review",
     "hr.workload.read",
     "hr.workload.approve",
+    "hr.exit.self",
+    "hr.exit.read",
+    "hr.exit.manage",
   ],
 
 
@@ -953,6 +975,9 @@ export const ROLE_PERMISSIONS: Record<
     "hr.training.read",
     "hr.appraisal.read",
     "hr.workload.read",
+    "hr.exit.self",
+    "hr.exit.read",
+    "hr.exit.manage",
   ],
 
   HOD: [
@@ -1032,6 +1057,8 @@ export const ROLE_PERMISSIONS: Record<
     "hr.workload.read",
     "hr.workload.manage",
     "hr.workload.approve",
+    "hr.exit.self",
+    "hr.exit.read",
   ],
 
   FACULTY: [
@@ -1090,6 +1117,7 @@ export const ROLE_PERMISSIONS: Record<
     "hr.appraisal.acknowledge",
     "hr.workload.self",
     "hr.benefits.self",
+    "hr.exit.self",
   ],
 
   ACCOUNTS: [
@@ -1147,6 +1175,9 @@ export const ROLE_PERMISSIONS: Record<
     "hr.advances.disburse",
     "hr.advances.repay",
     "hr.benefits.read",
+    "hr.exit.read",
+    "hr.exit.settle",
+    "hr.exit.pay",
   ],
 
   HR: [
@@ -1206,6 +1237,11 @@ export const ROLE_PERMISSIONS: Record<
     "hr.workload.approve",
     "hr.benefits.read",
     "hr.benefits.manage",
+    "hr.exit.self",
+    "hr.exit.read",
+    "hr.exit.manage",
+    "hr.exit.settle",
+    "hr.exit.pay",
   ],
 
   ADMISSIONS: [
@@ -1233,6 +1269,7 @@ export const ROLE_PERMISSIONS: Record<
     "hr.appraisal.acknowledge",
     "hr.workload.self",
     "hr.benefits.self",
+    "hr.exit.self",
   ],
 
   EXAMINATION: [
@@ -1296,6 +1333,7 @@ export const ROLE_PERMISSIONS: Record<
     "hr.appraisal.acknowledge",
     "hr.workload.self",
     "hr.benefits.self",
+    "hr.exit.self",
   ],
 
   LIBRARIAN: [
@@ -1327,6 +1365,7 @@ export const ROLE_PERMISSIONS: Record<
     "hr.appraisal.acknowledge",
     "hr.workload.self",
     "hr.benefits.self",
+    "hr.exit.self",
   ],
 
   PLACEMENT: [
@@ -1353,6 +1392,7 @@ export const ROLE_PERMISSIONS: Record<
     "hr.appraisal.acknowledge",
     "hr.workload.self",
     "hr.benefits.self",
+    "hr.exit.self",
   ],
 
   IT: [
@@ -1379,6 +1419,7 @@ export const ROLE_PERMISSIONS: Record<
     "hr.appraisal.acknowledge",
     "hr.workload.self",
     "hr.benefits.self",
+    "hr.exit.self",
   ],
 
   CMS: [
