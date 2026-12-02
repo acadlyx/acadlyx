@@ -16,7 +16,7 @@ async function ownEmployee(institutionId:string,userId:string){
  return employee;
 }
 async function getCase(institutionId:string,id:string){
- const row=await prisma.employeeExitCase.findFirst({where:{institutionId,id},include:{employeeProfile:{select:{id:true,employeeCode:true,designation:true,status:true,user:{select:{firstName:true,lastName:true,email:true}},department:{select:{name:true}}}},checklist:{orderBy:[{department:"asc"},{title:"asc"}]},events:{orderBy:{createdAt:"desc"},take:20}});
+ const row=await prisma.employeeExitCase.findFirst({where:{institutionId,id},include:{employeeProfile:{select:{id:true,employeeCode:true,designation:true,status:true,user:{select:{firstName:true,lastName:true,email:true}},department:{select:{name:true}}}},checklist:{orderBy:[{department:"asc"},{title:"asc"}]},events:{orderBy:{createdAt:"desc"},take:20}}});
  if(!row)throw new AppError("Employee exit case not found",404);
  return row;
 }
