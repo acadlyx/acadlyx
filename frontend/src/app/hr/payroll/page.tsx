@@ -10,7 +10,7 @@ import {
   createStatutoryRule, listMyPayslips, listPayrollComponents, listPayrollEmployees,
   listPayrollRuns, listPayrollSlips, listPayrollStructures, listStatutoryRules,
   PayrollComponent, PayrollRun, PayrollSalaryStructure, PayrollSlip, PayrollStatutoryRule,
-  reviewPayrollRun, updatePayrollStructureStatus, verifyStatutoryRule,
+  reviewPayrollRun, markPayrollRunPaid, updatePayrollStructureStatus, verifyStatutoryRule,
 } from "@/lib/hrPayrollApi";
 import { Employee } from "@/lib/hrApi";
 
@@ -69,6 +69,7 @@ export default function HrPayrollPage() {
   const canManage = permissions.includes("hr.payroll.manage");
   const canVerify = permissions.includes("hr.payroll.verify");
   const canApprove = permissions.includes("hr.payroll.approve");
+  const canPay = permissions.includes("hr.payroll.pay");
 
   const reload = useCallback(async () => {
     setLoading(true);
@@ -218,6 +219,18 @@ export default function HrPayrollPage() {
     }
   }
 
+  async function markRunPaid(run: PayrollRun) {
+    const paymentReference = window.prompt("Enter bank transfer / payment batch reference");
+    if (!paymentReference || paymentReference.trim().length < 3) return;
+    setError("");
+    try {
+      await markPayrollRunPaid(run.id, paymentReference.trim());
+      await reload();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unable to record payroll payment");
+    }
+  }
+
   async function showSlips(run: PayrollRun) {
     setSelectedRun(run.id);
     setSlips([]);
@@ -351,7 +364,7 @@ export default function HrPayrollPage() {
         {canRead ? (
           <Card title="Payroll runs">
             {runs.length ? (
-              <div className="overflow-x-auto"><table className="min-w-full text-left text-sm"><thead className="text-xs text-slate-500"><tr><th className="py-2 pr-3">Period</th><th className="py-2 pr-3">Employees</th><th className="py-2 pr-3">Gross</th><th className="py-2 pr-3">Deductions</th><th className="py-2 pr-3">Net payable</th><th className="py-2 pr-3">Status</th><th className="py-2">Actions</th></tr></thead><tbody className="divide-y divide-slate-100">{runs.map((run) => <tr key={run.id}><td className="py-3 pr-3">{displayDate(run.periodStart)} – {displayDate(run.periodEnd)}</td><td className="py-3 pr-3">{run.employeeCount}</td><td className="py-3 pr-3">{money(run.grossTotal, run.currency)}</td><td className="py-3 pr-3">{money(run.employeeDeductions, run.currency)}</td><td className="py-3 pr-3 font-semibold">{money(run.netTotal, run.currency)}</td><td className="py-3 pr-3"><span className={"rounded-full px-2 py-1 text-xs " + statusTone[run.status]}>{run.status}</span></td><td className="py-3"><div className="flex flex-wrap gap-2"><Button type="button" variant="secondary" className="px-3 py-1.5 text-xs" onClick={() => void showSlips(run)}>Payslips</Button>{canApprove && run.status === "DRAFT" ? <><Button type="button" className="px-3 py-1.5 text-xs" onClick={() => void reviewRun(run, "APPROVED")}>Approve</Button><Button type="button" variant="danger" className="px-3 py-1.5 text-xs" onClick={() => void reviewRun(run, "REJECTED")}>Reject</Button></> : null}</div></td></tr>)}</tbody></table></div>
+              <div className="overflow-x-auto"><table className="min-w-full text-left text-sm"><thead className="text-xs text-slate-500"><tr><th className="py-2 pr-3">Period</th><th className="py-2 pr-3">Employees</th><th className="py-2 pr-3">Gross</th><th className="py-2 pr-3">Deductions</th><th className="py-2 pr-3">Net payable</th><th className="py-2 pr-3">Status</th><th className="py-2">Actions</th></tr></thead><tbody className="divide-y divide-slate-100">{runs.map((run) => <tr key={run.id}><td className="py-3 pr-3">{displayDate(run.periodStart)} – {displayDate(run.periodEnd)}</td><td className="py-3 pr-3">{run.employeeCount}</td><td className="py-3 pr-3">{money(run.grossTotal, run.currency)}</td><td className="py-3 pr-3">{money(run.employeeDeductions, run.currency)}</td><td className="py-3 pr-3 font-semibold">{money(run.netTotal, run.currency)}</td><td className="py-3 pr-3"><span className={"rounded-full px-2 py-1 text-xs " + statusTone[run.status]}>{run.status}</span></td><td className="py-3"><div className="flex flex-wrap gap-2"><Button type="button" variant="secondary" className="px-3 py-1.5 text-xs" onClick={() => void showSlips(run)}>Payslips</Button>{canApprove && run.status === "DRAFT" ? <><Button type="button" className="px-3 py-1.5 text-xs" onClick={() => void reviewRun(run, "APPROVED")}>Approve</Button><Button type="button" variant="danger" className="px-3 py-1.5 text-xs" onClick={() => void reviewRun(run, "REJECTED")}>Reject</Button></> : null}{canPay && run.status === "APPROVED" ? <Button type="button" className="px-3 py-1.5 text-xs" onClick={() => void markRunPaid(run)}>Record paid</Button> : null}</div></td></tr>)}</tbody></table></div>
             ) : <EmptyState title="No payroll runs" description="Generate a draft after components, structures, salary assignments and statutory rules are configured." />}
           </Card>
         ) : null}

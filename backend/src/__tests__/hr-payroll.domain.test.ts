@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { calculatePayroll, PayrollComponentInput, PayrollStatutoryRuleInput } from "../services/hrPayroll.domain";
+import { calculatePayroll, canTransitionPayrollRun, PayrollComponentInput, PayrollStatutoryRuleInput } from "../services/hrPayroll.domain";
 
 const components: PayrollComponentInput[] = [
   { code: "BASIC", name: "Basic Pay", category: "EARNING", calculationType: "FIXED", amount: 30000, percentage: null, isTaxable: true },
@@ -63,4 +63,13 @@ test("rejects ambiguous or invalid statutory calculation amounts", () => {
   assert.throws(() => calculatePayroll(components, [{ ...pf, ratePercent: 101 }]), /between 0 and 100/);
   assert.throws(() => calculatePayroll(components, [{ ...pf, calculationCap: -1 }]), /finite and nonnegative/);
   assert.throws(() => calculatePayroll(components, [{ ...pf, ratePercent: 0, fixedAmount: null }]), /positive rate or a fixed amount/);
+});
+
+
+test("payroll run lifecycle only advances through review and payment", () => {
+  assert.equal(canTransitionPayrollRun("DRAFT", "APPROVED"), true);
+  assert.equal(canTransitionPayrollRun("DRAFT", "PAID"), false);
+  assert.equal(canTransitionPayrollRun("APPROVED", "PAID"), true);
+  assert.equal(canTransitionPayrollRun("PAID", "APPROVED"), false);
+  assert.equal(canTransitionPayrollRun("REJECTED", "PAID"), false);
 });

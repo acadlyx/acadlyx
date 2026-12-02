@@ -12,3 +12,8 @@ export const regulatoryListQuery=z.object({...pageQuery,reportType:z.enum(["AISH
 export const regulatoryRevisionSchema=z.object({metrics:metricsSchema,overrideReason:z.string().trim().min(10).max(2000)});
 export const regulatoryTemplateSchema=z.object({templateReference:z.string().trim().min(3).max(240)});
 export const regulatorySubmissionSchema=z.object({status:z.enum(["SUBMITTED","ACKNOWLEDGED","RETURNED"]),submissionReference:optionalText(240),note:optionalText(1500)});
+
+export const regulatoryAttachmentSchema=z.object({
+ fileAssetId:z.string().uuid(),
+ title:z.string().trim().min(2).max(180),
+});

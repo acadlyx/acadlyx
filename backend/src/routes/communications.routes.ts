@@ -9,17 +9,27 @@ import { parsePagination } from "../utils/pagination";
 import { requireAuthenticatedUser, requireInstitution } from "../utils/requireInstitution";
 import { communicationConsentSchema, communicationDeliveryQuery, communicationSendSchema } from "../validators/communications.validators";
 import * as service from "../services/communications.service";
+import { env } from "../config/env";
 
 const router = Router();
 
-// Provider callbacks are authenticated by the configured unguessable shared webhook token.
+// Provider callbacks use provider-native signature headers; no shared token is exposed in a URL.
 router.post("/webhooks/:provider", express.urlencoded({ extended: false }), asyncHandler(async (req, res) => {
-  const token = typeof req.query.token === "string" ? req.query.token : req.header("x-communication-webhook-token");
-  const result = await service.processProviderWebhook(
-    req.params.provider,
-    token,
-    req.body && typeof req.body === "object" ? req.body as Record<string, unknown> : {},
-  );
+  const provider = String(req.params.provider).toLowerCase();
+  const callbackUrl = env.communicationWebhookBaseUrl
+    ? env.communicationWebhookBaseUrl.replace(/\/+$/, "") + "/communications/webhooks/" + provider
+    : req.protocol + "://" + req.get("host") + req.originalUrl;
+  const headers: Record<string, string | undefined> = {
+    "svix-id": req.header("svix-id"),
+    "svix-timestamp": req.header("svix-timestamp"),
+    "svix-signature": req.header("svix-signature"),
+    "x-twilio-signature": req.header("x-twilio-signature"),
+  };
+  const rawBody = (req as typeof req & { rawBody?: string }).rawBody ?? "";
+  const result = await service.processProviderWebhook(provider, {
+    headers, callbackUrl, rawBody,
+    payload: req.body && typeof req.body === "object" ? req.body as Record<string, unknown> : {},
+  });
   sendOk(res, result);
 }));
 

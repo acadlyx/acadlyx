@@ -7,7 +7,7 @@ import {
   closeComplianceItem, ComplianceDashboard, ComplianceEvent, ComplianceItem,
   createComplianceItem, getComplianceDashboard, listComplianceEvents, listComplianceItems,
   openComplianceItem, reviewComplianceItem, submitComplianceItem, attestComplianceItem,
-  waiveComplianceItem,
+  waiveComplianceItem, updateComplianceItem, uploadComplianceEvidence,
 } from "@/lib/complianceRegisterApi";
 
 const allowedRoles = ["INSTITUTION_ADMIN","CHAIRMAN","MANAGEMENT","DIRECTOR","DEAN","REGISTRAR","HOD","HR","ACCOUNTS","IT"];
@@ -27,6 +27,7 @@ export default function ComplianceRegisterPage() {
   const [actorId,setActorId] = useState("");
   const [loading,setLoading] = useState(true);
   const [saving,setSaving] = useState(false);
+  const [uploadingEvidenceId,setUploadingEvidenceId] = useState("");
   const [error,setError] = useState("");
   const [success,setSuccess] = useState("");
   const [statusFilter,setStatusFilter] = useState("");
@@ -78,6 +79,27 @@ export default function ComplianceRegisterPage() {
       setForm({referenceCode:"",title:"",category:"STATUTORY",authority:"",requirement:"",frequency:"ANNUAL",riskLevel:"MEDIUM",dueDate:"",evidenceReference:""});
     },"Compliance obligation added to the register");
   }
+  async function attachEvidence(item: ComplianceItem, file?: File) {
+    if (!file) return;
+    if (file.size > 25 * 1024 * 1024) {
+      setError("Evidence files must be 25 MB or smaller");
+      return;
+    }
+    setUploadingEvidenceId(item.id);
+    setError("");
+    setSuccess("");
+    try {
+      const stored = await uploadComplianceEvidence(file, item.id);
+      await updateComplianceItem(item.id, { evidenceFileAssetId: stored.id });
+      setSuccess("Private evidence file attached: " + stored.originalName);
+      await reload();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unable to upload compliance evidence");
+    } finally {
+      setUploadingEvidenceId("");
+    }
+  }
+
   async function showHistory(item:ComplianceItem) {
     setSelected(item);setEvents([]);setError("");
     try { setEvents(await listComplianceEvents(item.id)); }
@@ -162,6 +184,22 @@ export default function ComplianceRegisterPage() {
                   <div className="flex items-center gap-2"><span className={"rounded-full px-2.5 py-1 text-xs font-semibold "+(statusClass[item.status]||"bg-slate-100 text-slate-600")}>{label(item.status)}</span>{item.isOverdue?<span className="rounded-full bg-rose-50 px-2 py-1 text-xs font-semibold text-rose-700">Overdue</span>:null}</div>
                 </div>
                 <p className="text-sm text-slate-600">{item.requirement}</p>
+                <div className="flex flex-wrap items-center gap-3 text-xs text-slate-500">
+                  <span>{item.evidenceFileAssetId ? "Private evidence attached" : "No private file attached"}</span>
+                  {item.evidenceReference ? <a href={item.evidenceReference} target="_blank" rel="noreferrer" className="underline underline-offset-2">External evidence</a> : null}
+                  {canManage && ["DRAFT", "OPEN", "RETURNED"].includes(item.status) ? (
+                    <label className="cursor-pointer rounded-lg border border-slate-200 px-3 py-2 font-semibold text-slate-700 hover:bg-slate-50">
+                      {uploadingEvidenceId === item.id ? "Uploading…" : item.evidenceFileAssetId ? "Replace evidence file" : "Upload evidence file"}
+                      <input
+                        className="sr-only"
+                        type="file"
+                        accept=".pdf,.png,.jpg,.jpeg,.webp,.csv,.xlsx"
+                        disabled={Boolean(uploadingEvidenceId) || saving}
+                        onChange={(event) => { const file = event.target.files?.[0]; event.target.value = ""; void attachEvidence(item, file); }}
+                      />
+                    </label>
+                  ) : null}
+                </div>
                 <div className="flex flex-wrap gap-2">
                   <button type="button" onClick={()=>void showHistory(item)} className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700">History ({item._count?.events??0})</button>
                   {canManage&&item.status==="DRAFT"?<button type="button" disabled={saving} onClick={()=>void runAction(()=>openComplianceItem(item.id),"Obligation opened for owner action")} className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold">Open</button>:null}
