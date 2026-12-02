@@ -1,4 +1,3 @@
-assert.match(studentAttendance, /Not recorded/, "missing individual marks must remain visible as not recorded");
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
