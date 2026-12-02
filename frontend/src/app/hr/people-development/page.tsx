@@ -145,7 +145,6 @@ export default function HrPeopleDevelopmentPage() {
     }, "Appraisal cycle created");
   }
 
-  const activePrograms = useMemo(() => programs.filter((item) => item.status === "PUBLISHED"), [programs]);
   const enrolledProgramIds = useMemo(() => new Set(ownEnrollments.map((item) => item.program.id)), [ownEnrollments]);
 
   return (
