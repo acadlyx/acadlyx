@@ -1,4 +1,5 @@
 import {Prisma} from "@prisma/client";
+import * as XLSX from "xlsx";
 import {prisma} from "../lib/prisma";
 import {AppError} from "../middleware/errorHandler";
 import {AuthenticatedUser} from "../types/auth";
@@ -257,6 +258,91 @@ export async function buildSubmissionExport(institutionId:string,id:string){
   criteria,
   indicators,
   deadlines,
+ };
+}
+
+
+export async function buildSubmissionWorkbook(institutionId: string, id: string) {
+ const report = await buildSubmissionExport(institutionId, id);
+ const workbook = XLSX.utils.book_new();
+ const addSheet = (name: string, rows: unknown[][]) => {
+  const sheet = XLSX.utils.aoa_to_sheet(rows);
+  const range = XLSX.utils.decode_range(sheet["!ref"] ?? "A1:A1");
+  sheet["!cols"] = Array.from({ length: range.e.c + 1 }, (_, column) => {
+   let width = 12;
+   for (let row = range.s.r; row <= range.e.r; row++) {
+    const value = sheet[XLSX.utils.encode_cell({ r: row, c: column })];
+    if (value?.v !== undefined) width = Math.max(width, Math.min(48, String(value.v).length + 2));
+   }
+   return { wch: width };
+  });
+  XLSX.utils.book_append_sheet(workbook, sheet, name);
+ };
+ const cover = [
+  ["ACADLYX ACCREDITATION SUBMISSION PREPARATION WORKBOOK"],
+  ["Workbook generated at", report.generatedAt],
+  ["Report title", report.submission.title],
+  ["Report type", report.submission.reportType],
+  ["Reporting period", report.submission.reportingPeriod],
+  ["Workflow status", report.submission.status],
+  ["Framework", report.framework?.name ?? "Not selected"],
+  ["Framework code", report.framework?.code ?? ""],
+  ["Framework version", report.framework?.version ?? ""],
+  ["Institution record ID", institutionId],
+  ["Criteria", report.summary.criterionCount],
+  ["Evidence records", report.summary.evidenceCount],
+  ["Verified evidence", report.summary.verifiedEvidenceCount],
+  ["Action taken records", report.summary.actionItemCount],
+  ["Completed actions", report.summary.completedActionCount],
+  ["Quality indicators", report.summary.indicatorCount],
+  ["Verified indicators", report.summary.verifiedIndicatorCount],
+  ["Deadlines", report.summary.deadlineCount],
+  ["Completed deadlines", report.summary.completedDeadlineCount],
+ ];
+ addSheet("Cover", cover);
+ addSheet("Instructions", [
+  ["IMPORTANT — PREPARATION WORKBOOK, NOT AN OFFICIAL PORTAL TEMPLATE"],
+  ["Use this workbook to review ACADLYX-held accreditation evidence, action-taken reports, indicators and deadlines."],
+  ["The receiving authority's active format and reporting rules must be checked for the exact cycle before submission."],
+  ["Do not treat workbook columns as an approved NAAC/NBA/AQAR upload schema unless separately mapped and signed off."],
+  ["Verify that evidence is current, private, approved and attributable to the correct criterion before external filing."],
+  ["Submission reference and acknowledgment must be recorded only after the institution actually files through the official channel."],
+ ]);
+ const criteriaRows: unknown[][] = [["Criterion code","Criterion","Description","Weight percent","Evidence count","Verified evidence","Action report count"]];
+ for (const criterion of report.criteria) criteriaRows.push([
+  criterion.code, criterion.title, criterion.description ?? "", criterion.weightPercent?.toString?.() ?? criterion.weightPercent ?? "",
+  criterion.evidence.length, criterion.evidence.filter((item: any) => item.status === "VERIFIED").length, criterion.actionReports.length,
+ ]);
+ addSheet("Criteria", criteriaRows);
+ const evidenceRows: unknown[][] = [["Criterion code","Criterion","Evidence title","Evidence type","Academic year","Version","Status","Description","File name","MIME type","File size bytes","External reference","Checksum","Valid from","Valid to","Created at"]];
+ for (const criterion of report.criteria) for (const item of criterion.evidence) evidenceRows.push([
+  criterion.code, criterion.title, item.title, item.evidenceType, item.academicYear ?? "", item.version,
+  item.status, item.description ?? "", item.fileAsset?.originalName ?? "", item.fileAsset?.mimeType ?? "",
+  item.fileAsset?.size ?? "", item.externalReference ?? "", item.checksum ?? "",
+  item.validFrom ?? "", item.validTo ?? "", item.createdAt ?? "",
+ ]);
+ addSheet("Evidence", evidenceRows);
+ const actionRows: unknown[][] = [["Criterion code","Criterion","Report title","Action required","Department","Status","Due date","Completed at","Completion note"]];
+ for (const criterion of report.criteria) for (const item of criterion.actionReports) actionRows.push([
+  criterion.code, criterion.title, item.title, item.actionRequired, item.department ?? "", item.status,
+  item.dueDate ?? "", item.completedAt ?? "", item.completionNote ?? "",
+ ]);
+ addSheet("Action Taken", actionRows);
+ addSheet("Indicators", [
+  ["Code","Indicator","Period start","Period end","Value","Unit","Verification status","Criterion ID","Department ID","Source reference"],
+  ...report.indicators.map((item: any) => [
+   item.code, item.label, item.periodStart, item.periodEnd, item.numericValue?.toString?.() ?? item.numericValue,
+   item.unit, item.verificationStatus, item.criterionId ?? "", item.departmentId ?? "", item.sourceReference ?? "",
+  ]),
+ ]);
+ addSheet("Deadlines", [
+  ["Deadline","Description","Due date","Status","Completed at","Assignee user ID"],
+  ...report.deadlines.map((item: any) => [item.title, item.description ?? "", item.dueDate, item.status, item.completedAt ?? "", item.assignedToId ?? ""]),
+ ]);
+ const output = XLSX.write(workbook, { type: "buffer", bookType: "xlsx" }) as Buffer;
+ return {
+  filename: "accreditation-preparation-" + report.submission.reportingPeriod.replace(/[^A-Za-z0-9_-]/g, "-") + ".xlsx",
+  buffer: output,
  };
 }
 
