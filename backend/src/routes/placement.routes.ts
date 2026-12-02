@@ -30,6 +30,41 @@ const bulkApplicationTransitionBody = z.object({
   status: z.string().trim().min(3).max(32),
 });
 const companyCreate = z.object({ name: z.string().trim().min(2).max(200), logoUrl: z.string().url().optional(), industry: z.string().max(120).optional(), companyType: z.string().max(120).optional(), website: z.string().url().optional(), description: z.string().max(5000).optional(), headquarters: z.string().max(200).optional() });
+const seasonDates = {
+  startsAt: z.string().datetime().nullable().optional(),
+  endsAt: z.string().datetime().nullable().optional(),
+  registrationOpensAt: z.string().datetime().nullable().optional(),
+  registrationDeadline: z.string().datetime().nullable().optional(),
+  applicationDeadline: z.string().datetime().nullable().optional(),
+};
+const seasonCreate = z.object({
+  name: z.string().trim().min(2).max(160),
+  code: z.string().trim().regex(/^[A-Za-z0-9][A-Za-z0-9_-]{1,39}$/),
+  academicYearId: z.string().uuid().optional(),
+  batchIds: z.array(z.string().uuid()).min(1).max(100),
+  tpoUserId: z.string().uuid().nullable().optional(),
+  policy: z.record(z.string(), z.unknown()).optional(),
+  ...seasonDates,
+});
+const seasonUpdate = z.object({
+  name: z.string().trim().min(2).max(160).optional(),
+  code: z.string().trim().regex(/^[A-Za-z0-9][A-Za-z0-9_-]{1,39}$/).optional(),
+  academicYearId: z.string().uuid().nullable().optional(),
+  batchIds: z.array(z.string().uuid()).min(1).max(100).optional(),
+  tpoUserId: z.string().uuid().nullable().optional(),
+  ...seasonDates,
+});
+const seasonCoordinatorCreate = z.object({
+  userId: z.string().uuid(),
+  role: z.enum(["DEPARTMENT_COORDINATOR", "CAMPUS_COORDINATOR"]),
+  campusId: z.string().uuid().optional(),
+  departmentId: z.string().uuid().optional(),
+});
+const seasonPolicyCreate = z.object({
+  policy: z.record(z.string(), z.unknown()),
+  changeReason: z.string().trim().min(8).max(2000),
+  effectiveAt: z.string().datetime().optional(),
+});
 const joiningVerification = z.object({ actualJoiningDate:z.string().datetime().optional(), status:z.enum(["VERIFIED","REJECTED"]), proofUrl:z.string().url().optional(), notes:z.string().max(3000).optional() });
 const offerCreate = z.object({ applicationId:z.string().uuid(), role:z.string().trim().min(2).max(200), offerDate:z.string().datetime(), responseDeadline:z.string().datetime().optional(), joiningDate:z.string().datetime().optional(), totalCtc:z.number().nonnegative().optional(), fixedCtc:z.number().nonnegative().optional(), variableCtc:z.number().nonnegative().optional(), bonus:z.number().nonnegative().optional(), currency:z.string().regex(/^[A-Za-z]{3}$/).optional(), offerDocumentUrl:z.string().url().optional() });
 const offerUpdate = z.object({
@@ -139,6 +174,44 @@ const visitCreate = z.object({
 });
 
 
+
+router.get("/seasons", authorize("placements.read"), asyncHandler(async (req, res) => {
+  const data = await placement.listPlacementSeasons(requireInstitution(req), requireAuthenticatedUser(req), {
+    status: typeof req.query.status === "string" ? req.query.status : undefined,
+    search: typeof req.query.search === "string" ? req.query.search.trim().slice(0, 120) : undefined,
+  });
+  res.json({ success: true, data });
+}));
+router.post("/seasons", authorize("placements.manage"), asyncHandler(async (req, res) => {
+  const item = await placement.createPlacementSeason(requireInstitution(req), requireAuthenticatedUser(req), seasonCreate.parse(req.body));
+  res.status(201).json({ success: true, data: item });
+}));
+router.patch("/seasons/:id", authorize("placements.manage"), asyncHandler(async (req, res) => {
+  const { id } = idParams.parse(req.params);
+  const item = await placement.updatePlacementSeason(requireInstitution(req), requireAuthenticatedUser(req), id, seasonUpdate.parse(req.body));
+  res.json({ success: true, data: item });
+}));
+router.post("/seasons/:id/status", authorize("placements.manage"), asyncHandler(async (req, res) => {
+  const { id } = idParams.parse(req.params);
+  const { status } = transitionBody.parse(req.body);
+  const item = await placement.transitionPlacementSeason(requireInstitution(req), requireAuthenticatedUser(req), id, status);
+  res.json({ success: true, data: item });
+}));
+router.post("/seasons/:id/coordinators", authorize("placements.manage"), asyncHandler(async (req, res) => {
+  const { id } = idParams.parse(req.params);
+  const item = await placement.assignPlacementSeasonCoordinator(requireInstitution(req), requireAuthenticatedUser(req), id, seasonCoordinatorCreate.parse(req.body));
+  res.status(201).json({ success: true, data: item });
+}));
+router.get("/seasons/:id/policies", authorize("placements.read"), asyncHandler(async (req, res) => {
+  const { id } = idParams.parse(req.params);
+  const data = await placement.listPlacementSeasonPolicies(requireInstitution(req), requireAuthenticatedUser(req), id);
+  res.json({ success: true, data });
+}));
+router.post("/seasons/:id/policies", authorize("placements.manage"), asyncHandler(async (req, res) => {
+  const { id } = idParams.parse(req.params);
+  const item = await placement.createPlacementSeasonPolicyRevision(requireInstitution(req), requireAuthenticatedUser(req), id, seasonPolicyCreate.parse(req.body));
+  res.status(201).json({ success: true, data: item });
+}));
 
 router.get(
   "/opportunities",
