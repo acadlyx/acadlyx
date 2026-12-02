@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { allowedMimeTypesForModule, assertUploadContentMatchesMime } from "../services/fileStorage.service";
+import { allowedMimeTypesForModule, assertUploadContentMatchesMime, validateAllowedMime } from "../services/fileStorage.service";
 
 test("JPEG, PNG, WebP and GIF payloads must match their declared image MIME", () => {
   assert.doesNotThrow(() => assertUploadContentMatchesMime(Buffer.from([0xff, 0xd8, 0xff, 0xe0]), "image/jpeg"));
@@ -31,8 +31,11 @@ test("placement resumes allow only PDF and DOCX uploads", () => {
     "application/pdf",
     "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
   ]);
-  assert.throws(() => {
-    const moduleTypes = allowedMimeTypesForModule("placements");
-    if (!moduleTypes.includes("image/svg+xml")) throw new Error("File type image/svg+xml is not allowed");
-  }, /not allowed/);
+  assert.doesNotThrow(() => validateAllowedMime("application/pdf", allowed));
+  assert.doesNotThrow(() => validateAllowedMime(
+    "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    allowed,
+  ));
+  assert.throws(() => validateAllowedMime("image/svg+xml", allowed), /not allowed/);
+  assert.throws(() => validateAllowedMime("application/zip", allowed), /not allowed/);
 });
