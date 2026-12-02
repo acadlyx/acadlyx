@@ -1149,6 +1149,19 @@ export async function transitionPlacementDrive(institutionId: string, actor: Aut
   }
   const next = status.toUpperCase();
   if (!DRIVE_TRANSITIONS[drive.status]?.includes(next)) throw new AppError(`Invalid placement drive transition: ${drive.status} -> ${next}`, 409);
+  if (next === "APPLICATION_OPEN" && drive.seasonId) {
+    const season = await prisma.placementSeason.findFirst({
+      where: { id: drive.seasonId, institutionId },
+      select: { status: true, applicationDeadline: true, registrationDeadline: true },
+    });
+    if (!season || !["REGISTRATION_OPEN", "ACTIVE"].includes(season.status)) {
+      throw new AppError("The linked placement season must be open before applications can open for this drive.", 409);
+    }
+    const seasonDeadline = season.applicationDeadline ?? season.registrationDeadline;
+    if (seasonDeadline && drive.applicationDeadline && drive.applicationDeadline > seasonDeadline) {
+      throw new AppError("The drive application deadline cannot exceed the placement season deadline.", 422);
+    }
+  }
   const updated = await prisma.$transaction(async (tx) => {
     const changed = await tx.placementDrive.updateMany({
       where: { id, institutionId, status: drive.status },
@@ -4123,6 +4136,7 @@ const PLACEMENT_SEASON_POLICY_KEYS = new Set([
 ]);
 
 async function validatePlacementSeasonPolicy(
+  db: Pick<Prisma.TransactionClient, "skill">,
   institutionId: string,
   input: Record<string, unknown>,
   previous: Record<string, unknown> = {},
@@ -4161,7 +4175,7 @@ async function validatePlacementSeasonPolicy(
       const ids = [...new Set(value as string[])];
       if (ids.length !== value.length) throw new AppError("Required skill IDs must be unique.", 422);
       if (ids.length) {
-        const skills = await prisma.skill.findMany({
+        const skills = await db.skill.findMany({
           where: { institutionId, isActive: true, id: { in: ids } },
           select: { id: true },
         });
@@ -4239,7 +4253,7 @@ export async function createPlacementSeason(
   const tpoUserId = await validateSeasonTpo(institutionId, input.tpoUserId);
   const batchIds = await validateSeasonBatches(institutionId, input.batchIds);
   const dates = validatePlacementSeasonDates(input);
-  const policy = await validatePlacementSeasonPolicy(institutionId, input.policy ?? {});
+  const policy = await validatePlacementSeasonPolicy(prisma, institutionId, input.policy ?? {});
   let season;
   try {
     season = await prisma.$transaction(async (tx) => {
@@ -4528,7 +4542,7 @@ export async function createPlacementSeasonPolicyRevision(
       const previousPolicy = latest?.policy && typeof latest.policy === "object" && !Array.isArray(latest.policy)
         ? latest.policy as Record<string, unknown>
         : {};
-      const policy = await validatePlacementSeasonPolicy(institutionId, input.policy, previousPolicy);
+      const policy = await validatePlacementSeasonPolicy(tx, institutionId, input.policy, previousPolicy);
       return tx.placementSeasonPolicyRevision.create({
         data: {
           institutionId, seasonId, version: (latest?.version ?? 0) + 1,
