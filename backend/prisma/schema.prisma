@@ -148,6 +148,7 @@ model Institution {
   employeeSalaryAssignments EmployeeSalaryAssignment[]
   payrollStatutoryRules PayrollStatutoryRule[]
   payrollRuns PayrollRun[]
+  payrollRunEvents PayrollRunEvent[]
   payrollLines PayrollLine[]
   payrollLineItems PayrollLineItem[]
   employeeExpenseClaims EmployeeExpenseClaim[]
@@ -378,6 +379,8 @@ model User {
   payrollStatutoryVerified PayrollStatutoryRule[] @relation("PayrollRuleVerifiedBy")
   payrollRunsCreated PayrollRun[] @relation("PayrollRunCreatedBy")
   payrollRunsApproved PayrollRun[] @relation("PayrollRunApprovedBy")
+  payrollRunsPaid PayrollRun[] @relation("PayrollRunPaidBy")
+  payrollRunEventsChanged PayrollRunEvent[] @relation("PayrollRunEventChanger")
   employeeExpenseReviews EmployeeExpenseClaim[] @relation("HrExpenseReviewedBy")
   employeeExpensePayments EmployeeExpenseClaim[] @relation("HrExpensePaidBy")
   employeeExpenseEventsChanged EmployeeExpenseEvent[] @relation("HrExpenseEventChangedBy")
@@ -2714,7 +2717,12 @@ model PayrollRun {
   approvedBy        User?       @relation("PayrollRunApprovedBy", fields: [institutionId, approvedById], references: [institutionId, id], onDelete: Restrict)
   approvedAt        DateTime?
   reviewNote        String?
+  paidById          String?
+  paidBy            User?       @relation("PayrollRunPaidBy", fields: [institutionId, paidById], references: [institutionId, id], onDelete: Restrict)
+  paidAt            DateTime?
+  paymentReference  String?
   lines             PayrollLine[]
+  events            PayrollRunEvent[]
   createdAt         DateTime    @default(now())
   updatedAt         DateTime    @updatedAt
 
@@ -2722,6 +2730,24 @@ model PayrollRun {
   @@unique([institutionId, periodStart, periodEnd])
   @@index([institutionId, status, periodStart])
   @@map("payroll_runs")
+}
+
+
+model PayrollRunEvent {
+  id            String      @id @default(uuid())
+  institutionId String
+  institution   Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  payrollRunId  String
+  payrollRun    PayrollRun  @relation(fields: [institutionId, payrollRunId], references: [institutionId, id], onDelete: Cascade)
+  fromStatus    String?
+  toStatus      String
+  changedById   String
+  changedBy     User        @relation("PayrollRunEventChanger", fields: [institutionId, changedById], references: [institutionId, id], onDelete: Restrict)
+  note          String?
+  createdAt     DateTime    @default(now())
+
+  @@index([institutionId, payrollRunId, createdAt])
+  @@map("payroll_run_events")
 }
 
 model PayrollLine {
