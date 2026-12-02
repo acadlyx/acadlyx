@@ -61,7 +61,7 @@ export default function StudentAcademicPage() {
       subtitle="Your current enrollment, subjects, assessment and academic progress"
       allowedRoles={["STUDENT"]}
     >
-      <main className="acadlyx-content-standard space-y-6">
+      <div className="acadlyx-content-standard space-y-6">
         <DashboardPageHeader
           title="Academic Record"
           breadcrumbs={[{ label: "Student dashboard", href: "/student" }, { label: "Academic Record" }]}
@@ -311,7 +311,7 @@ export default function StudentAcademicPage() {
             </div>
           </>
         ) : null}
-      </main>
+      </div>
     </DashboardShell>
   );
 }
