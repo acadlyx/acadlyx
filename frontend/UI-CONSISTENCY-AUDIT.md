@@ -44,6 +44,8 @@ The audit focused on the global style cascade, shared navigation/page/card primi
 - Institutional Intelligence now uses the shared page header, neutral workspace surface, green status/action accents, and shared form controls.
 - Institution Admin landing pages now use the shared page header, metric cards, loading/error states and neutral workspace tiles instead of a separate dark hero.
 - Admin module pages now use the shared header, button/input patterns, neutral data-transfer notice and green selected tabs; their blue decorative halo has been removed.
+- Student calendar and notification pages now use the same institutional green for selected dates, unread state and actions.
+- Student Management now uses the shared page header, card component for form sections, and shared form-control/label classes across role workspaces.
 - Login, forgot-password, and reset-password pages now use the shared authentication surface class.
 - Account-menu tabs, actions, panel header, avatar fallback, and field focus states now use the same institutional palette.
 
