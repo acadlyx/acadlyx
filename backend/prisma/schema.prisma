@@ -94,11 +94,19 @@ model Institution {
   opportunities         Opportunity[]
   studentSkills         StudentSkill[]
   applications          Application[]
+  placementApplicationEvents PlacementApplicationEvent[]
+  placementEligibilityDecisions PlacementEligibilityDecision[]
+  placementEligibilityOverrides PlacementEligibilityOverride[]
+  placementSeasonRegistrations PlacementSeasonRegistration[]
   placementCompanies        PlacementCompany[]
   placementCompanyContacts  PlacementCompanyContact[]
   placementCompanyHistory    PlacementCompanyHistory[]
   placementJoiningVerifications PlacementJoiningVerification[]
   placementDrives          PlacementDrive[]
+  placementSeasons          PlacementSeason[]
+  placementSeasonBatches    PlacementSeasonBatch[]
+  placementSeasonCoordinators PlacementSeasonCoordinator[]
+  placementSeasonPolicyRevisions PlacementSeasonPolicyRevision[]
   placementOpenings        PlacementOpening[]
   placementVisits          PlacementVisit[]
   placementInterviews      PlacementInterview[]
@@ -367,6 +375,15 @@ model User {
   studentSkills           StudentSkill[]
   careerPaths             CareerPath[]
   placementApplicationsOwned Application[] @relation("PlacementApplicationStudent")
+  placementApplicationEventsCreated PlacementApplicationEvent[] @relation("PlacementApplicationEventActor")
+  placementEligibilityDecisions PlacementEligibilityDecision[] @relation("PlacementEligibilityDecisionStudent")
+  placementEligibilityOverrides PlacementEligibilityOverride[] @relation("PlacementEligibilityOverrideStudent")
+  placementEligibilityOverridesCreated PlacementEligibilityOverride[] @relation("PlacementEligibilityOverrideCreatedBy")
+  placementEligibilityOverridesRevoked PlacementEligibilityOverride[] @relation("PlacementEligibilityOverrideRevokedBy")
+  placementSeasonRegistrations PlacementSeasonRegistration[] @relation("PlacementSeasonRegistrationStudent")
+  placementSeasonRegistrationsReviewed PlacementSeasonRegistration[] @relation("PlacementSeasonRegistrationReviewer")
+  placementInterviewEvaluations PlacementInterviewParticipant[] @relation("PlacementInterviewEvaluator")
+  placementTestEvaluations PlacementTestParticipant[] @relation("PlacementTestEvaluator")
   placementInterviews        PlacementInterviewParticipant[]
   placementOffers             PlacementOffer[]
   placementJoiningAsStudent PlacementJoiningVerification[] @relation("PlacementJoiningStudent")
@@ -377,6 +394,11 @@ model User {
   placementProjects           PlacementProject[]
   placementResumes            PlacementResume[]
   placementCompaniesCreated   PlacementCompany[] @relation("PlacementCompanyCreatedBy")
+  placementSeasonsTpo          PlacementSeason[] @relation("PlacementSeasonTpo")
+  placementSeasonsCreated      PlacementSeason[] @relation("PlacementSeasonCreatedBy")
+  placementSeasonCoordinatorMemberships PlacementSeasonCoordinator[] @relation("PlacementSeasonCoordinatorUser")
+  placementSeasonCoordinatorAssignmentsCreated PlacementSeasonCoordinator[] @relation("PlacementSeasonCoordinatorCreatedBy")
+  placementSeasonPolicyRevisionsCreated PlacementSeasonPolicyRevision[] @relation("PlacementSeasonPolicyRevisionCreator")
   parentLinks             ParentStudentLink[]    @relation("ParentLinks")
   childLinks              ParentStudentLink[]    @relation("ChildLinks")
   examResults             ExamResult[]
@@ -677,6 +699,7 @@ model Campus {
 
   departments Department[]
   campusAccesses CampusAccess[]
+  placementSeasonCoordinators PlacementSeasonCoordinator[]
 
   @@unique([institutionId, code])
   @@index([institutionId])
@@ -699,6 +722,7 @@ model Department {
 
   programs           Program[]
   courses            Course[]
+  placementSeasonCoordinators PlacementSeasonCoordinator[]
   departmentAccesses DepartmentAccess[]
   events             InstitutionalEvent[]
 
@@ -774,6 +798,7 @@ model AcademicYear {
   updatedAt DateTime @updatedAt
 
   semesters Semester[]
+  placementSeasons PlacementSeason[]
   feeConcessions FeeConcession[]
 
   studentEnrollments StudentEnrollment[]
@@ -808,6 +833,7 @@ model Batch {
   updatedAt DateTime @updatedAt
 
   studentEnrollments StudentEnrollment[]
+  placementSeasonBatches PlacementSeasonBatch[]
 
   @@unique([institutionId, code])
   @@index([institutionId, programId])
@@ -1401,6 +1427,9 @@ model Application {
   placementDrive PlacementDrive? @relation(fields: [placementDriveId], references: [id], onDelete: SetNull)
   placementOpeningId String?
   placementOpening PlacementOpening? @relation(fields: [placementOpeningId], references: [id], onDelete: SetNull)
+  placementResumeId String?
+  placementResume PlacementResume? @relation("ApplicationResumeSnapshot", fields: [placementResumeId], references: [id], onDelete: SetNull)
+  events PlacementApplicationEvent[]
   status        String      @default("APPLICATION_SUBMITTED")
   appliedAt     DateTime    @default(now())
 
@@ -1414,9 +1443,187 @@ model Application {
   @@map("applications")
 }
 
+model PlacementSeasonRegistration {
+  id String @id @default(uuid())
+  institutionId String
+  institution Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  seasonId String
+  season PlacementSeason @relation(fields: [seasonId], references: [id], onDelete: Cascade)
+  studentId String
+  student User @relation("PlacementSeasonRegistrationStudent", fields: [studentId], references: [id], onDelete: Cascade)
+  status String @default("PENDING") // PENDING | VERIFIED | REJECTED | WITHDRAWN
+  consentAcceptedAt DateTime
+  undertakingAcceptedAt DateTime?
+  submittedAt DateTime @default(now())
+  reviewedAt DateTime?
+  reviewedById String?
+  reviewedBy User? @relation("PlacementSeasonRegistrationReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
+  reviewReason String?
+  profileSnapshot Json?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@unique([institutionId, seasonId, studentId])
+  @@index([institutionId, seasonId, status, submittedAt])
+  @@index([institutionId, studentId, status])
+  @@map("placement_season_registrations")
+}
+
+model PlacementEligibilityDecision {
+  id String @id @default(uuid())
+  institutionId String
+  institution Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  driveId String
+  drive PlacementDrive @relation(fields: [driveId], references: [id], onDelete: Cascade)
+  studentId String
+  student User @relation("PlacementEligibilityDecisionStudent", fields: [studentId], references: [id], onDelete: Cascade)
+  policyVersion String
+  sourceVersion String
+  eligible Boolean
+  overrideApplied Boolean @default(false)
+  criteria Json
+  reasons Json
+  evaluatedAt DateTime @default(now())
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@unique([institutionId, driveId, studentId, policyVersion, sourceVersion])
+  @@index([institutionId, driveId, eligible, evaluatedAt])
+  @@index([institutionId, studentId, evaluatedAt])
+  @@map("placement_eligibility_decisions")
+}
+
+model PlacementEligibilityOverride {
+  id String @id @default(uuid())
+  institutionId String
+  institution Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  driveId String
+  drive PlacementDrive @relation(fields: [driveId], references: [id], onDelete: Cascade)
+  studentId String
+  student User @relation("PlacementEligibilityOverrideStudent", fields: [studentId], references: [id], onDelete: Cascade)
+  policyVersion String
+  sourceVersion String
+  reason String
+  createdById String
+  createdBy User @relation("PlacementEligibilityOverrideCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  revokedAt DateTime?
+  revokedById String?
+  revokedBy User? @relation("PlacementEligibilityOverrideRevokedBy", fields: [revokedById], references: [id], onDelete: SetNull)
+  revocationReason String?
+  createdAt DateTime @default(now())
+  @@index([institutionId, driveId, studentId, revokedAt])
+  @@index([institutionId, createdAt])
+  @@map("placement_eligibility_overrides")
+}
+
+model PlacementApplicationEvent {
+  id String @id @default(uuid())
+  institutionId String
+  institution Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  applicationId String
+  application Application @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  actorId String?
+  actor User? @relation("PlacementApplicationEventActor", fields: [actorId], references: [id], onDelete: SetNull)
+  eventType String
+  fromStatus String?
+  toStatus String?
+  visibility String @default("STUDENT") // STUDENT | INTERNAL
+  message String?
+  metadata Json?
+  createdAt DateTime @default(now())
+  @@index([institutionId, applicationId, createdAt])
+  @@index([institutionId, actorId, createdAt])
+  @@map("placement_application_events")
+}
+
 // ==========================================================
 // ENTERPRISE PLACEMENT DOMAIN
 // ==========================================================
+
+
+model PlacementSeason {
+  id String @id @default(uuid())
+  institutionId String
+  institution Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  academicYearId String?
+  academicYear AcademicYear? @relation(fields: [academicYearId], references: [id], onDelete: SetNull)
+  name String
+  code String
+  status String @default("DRAFT") // DRAFT | REGISTRATION_OPEN | ACTIVE | CLOSED | ARCHIVED | CANCELLED
+  startsAt DateTime?
+  endsAt DateTime?
+  registrationOpensAt DateTime?
+  registrationDeadline DateTime?
+  applicationDeadline DateTime?
+  tpoUserId String?
+  tpoUser User? @relation("PlacementSeasonTpo", fields: [tpoUserId], references: [id], onDelete: SetNull)
+  createdById String
+  createdBy User @relation("PlacementSeasonCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  batchLinks PlacementSeasonBatch[]
+  coordinators PlacementSeasonCoordinator[]
+  policyRevisions PlacementSeasonPolicyRevision[]
+  registrations PlacementSeasonRegistration[]
+  drives PlacementDrive[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@unique([institutionId, code])
+  @@index([institutionId, status, registrationDeadline])
+  @@index([institutionId, academicYearId])
+  @@map("placement_seasons")
+}
+
+model PlacementSeasonBatch {
+  id String @id @default(uuid())
+  institutionId String
+  institution Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  seasonId String
+  season PlacementSeason @relation(fields: [seasonId], references: [id], onDelete: Cascade)
+  batchId String
+  batch Batch @relation(fields: [batchId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  @@unique([seasonId, batchId])
+  @@index([institutionId, batchId])
+  @@map("placement_season_batches")
+}
+
+model PlacementSeasonCoordinator {
+  id String @id @default(uuid())
+  institutionId String
+  institution Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  seasonId String
+  season PlacementSeason @relation(fields: [seasonId], references: [id], onDelete: Cascade)
+  userId String
+  user User @relation("PlacementSeasonCoordinatorUser", fields: [userId], references: [id], onDelete: Cascade)
+  role String @default("DEPARTMENT_COORDINATOR")
+  campusId String?
+  campus Campus? @relation(fields: [campusId], references: [id], onDelete: SetNull)
+  departmentId String?
+  department Department? @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+  createdById String
+  createdBy User @relation("PlacementSeasonCoordinatorCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  createdAt DateTime @default(now())
+  @@index([institutionId, seasonId])
+  @@index([institutionId, userId])
+  @@index([institutionId, departmentId])
+  @@index([institutionId, campusId])
+  @@map("placement_season_coordinators")
+}
+
+model PlacementSeasonPolicyRevision {
+  id String @id @default(uuid())
+  institutionId String
+  institution Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  seasonId String
+  season PlacementSeason @relation(fields: [seasonId], references: [id], onDelete: Cascade)
+  version Int
+  policy Json
+  changeReason String
+  effectiveAt DateTime @default(now())
+  createdById String
+  createdBy User @relation("PlacementSeasonPolicyRevisionCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  createdAt DateTime @default(now())
+  @@unique([seasonId, version])
+  @@index([institutionId, seasonId, effectiveAt])
+  @@map("placement_season_policy_revisions")
+}
 
 model PlacementCompany {
   id String @id @default(uuid())
@@ -1493,6 +1700,8 @@ model PlacementDrive {
   title String
   opportunityId String? @unique
   opportunity Opportunity? @relation(fields:[opportunityId], references:[id], onDelete:SetNull)
+  seasonId String?
+  season PlacementSeason? @relation(fields:[seasonId], references:[id], onDelete:SetNull)
   campusId String?
   openingId String?
   opening PlacementOpening? @relation("DriveOpening", fields:[openingId], references:[id], onDelete:SetNull)
@@ -1513,6 +1722,8 @@ model PlacementDrive {
   recruiterId String?
   notes String?
   applications Application[]
+  eligibilityDecisions PlacementEligibilityDecision[]
+  eligibilityOverrides PlacementEligibilityOverride[]
   interviews PlacementInterview[]
   tests PlacementTest[]
   visits PlacementVisit[]
@@ -1520,6 +1731,7 @@ model PlacementDrive {
   updatedAt DateTime @updatedAt
   @@index([institutionId, status, applicationDeadline])
   @@index([institutionId, companyId, driveDate])
+  @@index([institutionId, seasonId, status])
   @@map("placement_drives")
 }
 
@@ -1583,6 +1795,7 @@ model PlacementTest {
   scheduledAt DateTime
   durationMinutes Int?
   maxScore Float?
+  evaluationCriteria Json?
   testLink String?
   status String @default("SCHEDULED")
   instructions String?
@@ -1603,6 +1816,10 @@ model PlacementTestParticipant {
   resultStatus String @default("PENDING")
   score Float?
   feedback String?
+  evaluationCriteria Json?
+  evaluatedById String?
+  evaluatedBy User? @relation("PlacementTestEvaluator", fields: [evaluatedById], references: [id], onDelete: SetNull)
+  evaluatedAt DateTime?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   @@id([testId, studentId])
@@ -1649,6 +1866,7 @@ model PlacementInterview {
   venue String?
   onlineLink String?
   interviewer String?
+  evaluationCriteria Json?
   status String @default("SCHEDULED")
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -1665,7 +1883,13 @@ model PlacementInterviewParticipant {
   student User @relation(fields:[studentId], references:[id], onDelete:Cascade)
   attendanceStatus String @default("PENDING")
   resultStatus String @default("PENDING")
+  score Float?
+  rating Float?
+  evaluationCriteria Json?
   feedback String?
+  evaluatedById String?
+  evaluatedBy User? @relation("PlacementInterviewEvaluator", fields: [evaluatedById], references: [id], onDelete: SetNull)
+  evaluatedAt DateTime?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   @@id([interviewId, studentId])
@@ -1784,9 +2008,12 @@ model PlacementResume {
   institution Institution @relation(fields:[institutionId], references:[id], onDelete:Cascade)
   studentId String
   student User @relation(fields:[studentId], references:[id], onDelete:Cascade)
+  fileAssetId String? @unique
+  fileAsset FileAsset? @relation(fields:[fileAssetId], references:[id], onDelete:SetNull)
   url String
   fileName String?
   isCurrent Boolean @default(true)
+  applications Application[] @relation("ApplicationResumeSnapshot")
   createdAt DateTime @default(now())
   @@index([institutionId, studentId, isCurrent])
   @@map("placement_resumes")
@@ -2273,6 +2500,7 @@ model FileAsset {
   employeeDocument EmployeeDocument?
   accreditationEvidence AccreditationEvidence[]
   regulatoryReportAttachment RegulatoryReportAttachment?
+  placementResume PlacementResume?
   ownerId       String?
   provider      String
   publicId      String

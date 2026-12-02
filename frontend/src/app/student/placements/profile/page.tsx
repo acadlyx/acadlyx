@@ -5,11 +5,12 @@ import { useRouter } from "next/navigation";
 import { AuthRequiredError, authedFetch, HttpRequestError } from "@/lib/auth";
 import { DashboardShell } from "@/components/dashboard/DashboardShell";
 import { DashboardPageHeader } from "@/components/dashboard/DashboardPageHeader";
+import { getFileUrl, uploadFile } from "@/lib/fileStorage";
 
 type Skill = { skillId: string; proficiency: number; evidence: string | null; skill: { name: string; category: string | null } };
 type Certification = { id: string; name: string; issuer: string | null };
 type Project = { id: string; title: string; description: string | null; projectUrl: string | null };
-type Resume = { id: string; url: string; fileName: string | null; isCurrent: boolean };
+type Resume = { id: string; fileAssetId?: string | null; url: string; fileName: string | null; isCurrent: boolean };
 type Data = { profile: { portfolioUrl: string | null; githubUrl: string | null; linkedInUrl: string | null; bio: string | null } | null; skills: Skill[]; certifications: Certification[]; projects: Project[]; resumes: Resume[] };
 
 export default function StudentPlacementProfilePage() {
@@ -44,7 +45,51 @@ export default function StudentPlacementProfilePage() {
   async function saveSkill(skill:Skill){setBusy(skill.skillId);try{await authedFetch("/placements/profile/skills/"+skill.skillId,{method:"PUT",body:JSON.stringify({proficiency:skill.proficiency,evidence:skill.evidence||null})});await load();}catch(e){reportError(e, "Unable to save skill.");}finally{setBusy("");}}
   async function addCertification(form:HTMLFormElement){setBusy("cert");try{const fd=new FormData(form);await authedFetch("/placements/profile/certifications",{method:"POST",body:JSON.stringify({name:fd.get("name"),issuer:fd.get("issuer")||undefined,credentialUrl:fd.get("credentialUrl")||undefined})});form.reset();await load();}catch(e){reportError(e, "Unable to add certification.");}finally{setBusy("");}}
   async function addProject(form:HTMLFormElement){setBusy("project");try{const fd=new FormData(form);await authedFetch("/placements/profile/projects",{method:"POST",body:JSON.stringify({title:fd.get("title"),description:fd.get("description")||undefined,projectUrl:fd.get("projectUrl")||undefined,technologies:String(fd.get("technologies")||"").split(",").map(x=>x.trim()).filter(Boolean)})});form.reset();await load();}catch(e){reportError(e, "Unable to add project.");}finally{setBusy("");}}
-  async function addResume(form:HTMLFormElement){setBusy("resume");try{const fd=new FormData(form);await authedFetch("/placements/profile/resumes",{method:"POST",body:JSON.stringify({url:fd.get("url"),fileName:fd.get("fileName")||undefined})});form.reset();await load();}catch(e){reportError(e, "Unable to add resume.");}finally{setBusy("");}}
+  async function addResume(form:HTMLFormElement){
+    const fd = new FormData(form);
+    const file = fd.get("resume");
+    if (!(file instanceof File) || file.size === 0) {
+      setError("Choose a PDF or DOCX resume to upload.");
+      return;
+    }
+    setBusy("resume");
+    setError("");
+    try {
+      const stored = await uploadFile(file, "placements");
+      await authedFetch("/placements/profile/resumes", {
+        method: "POST",
+        body: JSON.stringify({ fileAssetId: stored.id, fileName: file.name }),
+      });
+      form.reset();
+      await load();
+    } catch (e) {
+      reportError(e, "Unable to upload and save your resume.");
+    } finally {
+      setBusy("");
+    }
+  }
+  async function openResume(resume: Resume) {
+    setBusy("open:" + resume.id);
+    setError("");
+    const tab = window.open("about:blank", "_blank");
+    try {
+      if (!resume.fileAssetId) {
+        throw new Error("This is a legacy resume reference. Re-upload it as a private PDF or DOCX to view it securely.");
+      }
+      const url = await getFileUrl(resume.fileAssetId);
+      if (tab) {
+        tab.location.href = url;
+        tab.opener = null;
+      } else {
+        window.location.assign(url);
+      }
+    } catch (e) {
+      tab?.close();
+      reportError(e, "Unable to open this resume.");
+    } finally {
+      setBusy("");
+    }
+  }
   return <DashboardShell title="My Placement Profile" subtitle="Student-owned professional placement information; academic eligibility remains institution-controlled." allowedRoles={["STUDENT"]}>
     <div className="acadlyx-content-standard space-y-6">
       <DashboardPageHeader
@@ -73,7 +118,20 @@ export default function StudentPlacementProfilePage() {
         <form onSubmit={e=>{e.preventDefault();void addCertification(e.currentTarget)}} className="rounded-3xl border bg-white p-6"><h2 className="text-xl font-black">Add certification</h2><div className="mt-4 space-y-3"><input name="name" required placeholder="Certification name" className="w-full rounded-xl border px-4 py-3"/><input name="issuer" placeholder="Issuer" className="w-full rounded-xl border px-4 py-3"/><input name="credentialUrl" type="url" placeholder="Credential URL" className="w-full rounded-xl border px-4 py-3"/></div><button disabled={busy==="cert"} className="mt-3 rounded-xl bg-slate-950 px-4 py-2 text-sm font-black text-white">Add certification</button><div className="mt-4 space-y-2">{data?.certifications.map(x=><div key={x.id} className="rounded-xl border p-3 text-sm"><b>{x.name}</b>{x.issuer&&" · "+x.issuer}</div>)}</div></form>
         <form onSubmit={e=>{e.preventDefault();void addProject(e.currentTarget)}} className="rounded-3xl border bg-white p-6"><h2 className="text-xl font-black">Add project</h2><div className="mt-4 space-y-3"><input name="title" required placeholder="Project title" className="w-full rounded-xl border px-4 py-3"/><input name="technologies" placeholder="Technologies, comma separated" className="w-full rounded-xl border px-4 py-3"/><input name="projectUrl" type="url" placeholder="Project URL" className="w-full rounded-xl border px-4 py-3"/><textarea name="description" placeholder="Project description" className="min-h-24 w-full rounded-xl border px-4 py-3"/></div><button disabled={busy==="project"} className="mt-3 rounded-xl bg-slate-950 px-4 py-2 text-sm font-black text-white">Add project</button><div className="mt-4 space-y-2">{data?.projects.map(x=><div key={x.id} className="rounded-xl border p-3 text-sm"><b>{x.title}</b>{x.description&&<p className="mt-1 text-slate-500">{x.description}</p>}</div>)}</div></form>
       </section>
-      <form onSubmit={e=>{e.preventDefault();void addResume(e.currentTarget)}} className="rounded-3xl border bg-white p-6"><h2 className="text-xl font-black">Resume</h2><div className="mt-4 grid gap-3 md:grid-cols-2"><input name="url" type="url" required placeholder="Secure resume URL" className="rounded-xl border px-4 py-3"/><input name="fileName" placeholder="File name" className="rounded-xl border px-4 py-3"/></div><button disabled={busy==="resume"} className="mt-3 rounded-xl bg-slate-950 px-4 py-2 text-sm font-black text-white">Set current resume</button><div className="mt-4 space-y-2">{data?.resumes.map(x=><a key={x.id} href={x.url} target="_blank" rel="noreferrer" className="block rounded-xl border p-3 text-sm font-bold">{x.fileName||"Resume"} {x.isCurrent?"· CURRENT":""}</a>)}</div></form>
+      <form onSubmit={e=>{e.preventDefault();void addResume(e.currentTarget)}} className="rounded-3xl border bg-white p-6">
+        <h2 className="text-xl font-black">Resume</h2>
+        <p className="mt-1 text-sm text-slate-500">Upload a private PDF or DOCX. Your previous resume versions remain in your history.</p>
+        <div className="mt-4 flex flex-wrap items-center gap-3">
+          <input name="resume" type="file" required accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" className="min-w-0 flex-1 rounded-xl border px-4 py-3"/>
+          <button disabled={busy==="resume"} className="rounded-xl bg-slate-950 px-4 py-3 text-sm font-black text-white disabled:opacity-50">{busy==="resume"?"Uploading…":"Upload resume"}</button>
+        </div>
+        <div className="mt-4 space-y-2">
+          {data?.resumes.map(x=><div key={x.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border p-3">
+            <span className="text-sm font-bold">{x.fileName||"Resume"} {x.isCurrent?"· CURRENT":""}</span>
+            <button type="button" onClick={()=>void openResume(x)} disabled={busy==="open:"+x.id} className="rounded-lg border px-3 py-2 text-xs font-bold disabled:opacity-50">{busy==="open:"+x.id?"Opening…":"View resume"}</button>
+          </div>)}
+        </div>
+      </form>
     </div>
   </DashboardShell>;
 }

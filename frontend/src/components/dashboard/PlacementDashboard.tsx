@@ -24,10 +24,13 @@ type Application = {
 };
 
 type Metrics = {
-  opportunities: number;
+  openDrives: number;
+  companies: number;
   applications: number;
+  placedStudents: number;
+  joinedOffers: number;
+  placementRate: number;
   status: Record<string, number>;
-  organizations: Array<{ organization: string; opportunities: number }>;
   applicationSuccessRate: number;
 };
 
@@ -125,10 +128,10 @@ export function PlacementDashboard() {
 
         <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {[
-            ["Active opportunities", metrics?.opportunities],
+            ["Active drives", metrics?.openDrives],
             ["Applications", metrics?.applications],
-            ["Offered", metrics?.status?.OFFERED],
-            ["Success rate", metrics?.applicationSuccessRate === undefined ? undefined : metrics.applicationSuccessRate + "%"],
+            ["Verified placements", metrics?.placedStudents],
+            ["Placement rate", metrics?.placementRate === undefined ? undefined : metrics.placementRate + "%"],
           ].map(([label, value]) => (
             <article key={String(label)} className="border-b border-r border-slate-200 bg-white px-4 py-5">
               <p className="text-xs font-bold uppercase tracking-wide text-slate-500">{label}</p>
@@ -173,14 +176,20 @@ export function PlacementDashboard() {
               {applications.map((item) => (
                 <div key={item.id} className="rounded-xl border p-4">
                   <div className="flex justify-between gap-3"><div><p className="font-bold text-slate-950">{item.opportunity.title}</p><p className="text-sm text-slate-600">{item.opportunity.organization}{item.student ? " · " + item.student.firstName + " " + item.student.lastName : ""}</p></div><span className="rounded-full bg-slate-100 px-2 py-1 text-xs font-bold">{item.status}</span></div>
-                  {isManager && ["APPLIED","SHORTLISTED","INTERVIEW","OFFERED","ACCEPTED"].includes(item.status) && (
+                  {isManager && (
                     <div className="mt-3 flex flex-wrap gap-2">
-                      {item.status === "APPLIED" && <button onClick={() => void transition(item.id, "SHORTLISTED")} className="min-h-11 rounded-lg border px-3 py-2 text-xs font-bold">Shortlist</button>}
-                      {item.status === "SHORTLISTED" && <button onClick={() => void transition(item.id, "INTERVIEW")} className="rounded-lg border px-3 py-2 text-xs font-bold">Move to interview</button>}
-                      {item.status === "INTERVIEW" && <button onClick={() => void transition(item.id, "OFFERED")} className="rounded-lg border px-3 py-2 text-xs font-bold">Offer</button>}
-                      {item.status === "OFFERED" && <button onClick={() => void transition(item.id, "ACCEPTED")} className="rounded-lg border px-3 py-2 text-xs font-bold">Accept</button>}
-                      {item.status === "ACCEPTED" && <button onClick={() => void transition(item.id, "JOINED")} className="min-h-11 rounded-lg bg-slate-950 px-3 py-2 text-xs font-bold text-white">Mark joined</button>}
-                      {["APPLIED","SHORTLISTED","INTERVIEW","OFFERED"].includes(item.status) && <button onClick={() => void transition(item.id, "REJECTED")} className="min-h-11 rounded-lg border border-red-200 px-3 py-2 text-xs font-bold text-red-700">Reject</button>}
+                      {item.status === "APPLICATION_SUBMITTED" && <button type="button" onClick={() => void transition(item.id, "SHORTLISTED")} disabled={busyId === item.id} className="min-h-11 rounded-lg border px-3 py-2 text-xs font-bold disabled:opacity-50">Shortlist</button>}
+                      {item.status === "SHORTLISTED" && <>
+                        <button type="button" onClick={() => void transition(item.id, "TEST")} disabled={busyId === item.id} className="min-h-11 rounded-lg border px-3 py-2 text-xs font-bold disabled:opacity-50">Move to assessment</button>
+                        <button type="button" onClick={() => void transition(item.id, "INTERVIEW")} disabled={busyId === item.id} className="min-h-11 rounded-lg border px-3 py-2 text-xs font-bold disabled:opacity-50">Move to interview</button>
+                      </>}
+                      {item.status === "TEST" && <>
+                        <button type="button" onClick={() => void transition(item.id, "INTERVIEW")} disabled={busyId === item.id} className="min-h-11 rounded-lg border px-3 py-2 text-xs font-bold disabled:opacity-50">Move to interview</button>
+                        <button type="button" onClick={() => void transition(item.id, "SELECTED")} disabled={busyId === item.id} className="min-h-11 rounded-lg border px-3 py-2 text-xs font-bold disabled:opacity-50">Select</button>
+                      </>}
+                      {item.status === "INTERVIEW" && <button type="button" onClick={() => void transition(item.id, "SELECTED")} disabled={busyId === item.id} className="min-h-11 rounded-lg border px-3 py-2 text-xs font-bold disabled:opacity-50">Select</button>}
+                      {["APPLICATION_SUBMITTED", "SHORTLISTED", "TEST", "INTERVIEW", "SELECTED"].includes(item.status) && <button type="button" onClick={() => void transition(item.id, "REJECTED")} disabled={busyId === item.id} className="min-h-11 rounded-lg border border-red-200 px-3 py-2 text-xs font-bold text-red-700 disabled:opacity-50">Reject</button>}
+                      {["SELECTED", "OFFERED", "ACCEPTED", "JOINING_PENDING", "JOINED"].includes(item.status) && <a href="/placements/offers" className="rounded-lg border border-emerald-200 px-3 py-2 text-xs font-bold text-emerald-800">Manage offer / joining</a>}
                     </div>
                   )}
                 </div>

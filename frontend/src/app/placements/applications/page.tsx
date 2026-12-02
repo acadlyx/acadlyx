@@ -14,6 +14,17 @@ type Application = {
   opportunity: { title: string; organization: string };
   placementDrive?: { company?: { name?: string } } | null;
   placementOpening?: { company?: { name?: string }; role?: string } | null;
+  placementResume?: { id: string; fileName: string | null; createdAt: string } | null;
+};
+type ApplicationEvent = {
+  id: string;
+  eventType: string;
+  fromStatus: string | null;
+  toStatus: string | null;
+  visibility: string;
+  message: string | null;
+  createdAt: string;
+  actor: { id: string; firstName: string; lastName: string } | null;
 };
 
 const NEXT: Record<string, string[]> = {
@@ -21,9 +32,7 @@ const NEXT: Record<string, string[]> = {
   SHORTLISTED: ["TEST", "INTERVIEW", "REJECTED", "WITHDRAWN"],
   TEST: ["INTERVIEW", "SELECTED", "REJECTED", "WITHDRAWN"],
   INTERVIEW: ["SELECTED", "REJECTED", "WITHDRAWN"],
-  SELECTED: ["OFFERED", "REJECTED"],
-  OFFERED: ["ACCEPTED", "REJECTED"],
-  ACCEPTED: ["JOINED", "WITHDRAWN"],
+  SELECTED: ["REJECTED"],
 };
 
 export default function PlacementApplicationsPage() {
@@ -36,6 +45,8 @@ export default function PlacementApplicationsPage() {
   const [dateTo, setDateTo] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
+  const [expandedTimelineId, setExpandedTimelineId] = useState<string | null>(null);
+  const [timelines, setTimelines] = useState<Record<string, ApplicationEvent[]>>({});
 
   const load = useCallback(async () => {
     setError("");
@@ -76,6 +87,28 @@ export default function PlacementApplicationsPage() {
     });
   }, [items, search, statusFilter, companyFilter, dateFrom, dateTo]);
 
+  async function toggleTimeline(applicationId: string) {
+    if (expandedTimelineId === applicationId) {
+      setExpandedTimelineId(null);
+      return;
+    }
+    setExpandedTimelineId(applicationId);
+    if (timelines[applicationId]) return;
+    setBusy("timeline:" + applicationId);
+    setError("");
+    try {
+      const response = await authedFetch<{ data: ApplicationEvent[] }>(
+        "/placements/applications/" + applicationId + "/timeline",
+      );
+      setTimelines((current) => ({ ...current, [applicationId]: response.data || [] }));
+    } catch (cause) {
+      if (cause instanceof AuthRequiredError) router.replace("/login");
+      else setError(cause instanceof HttpRequestError ? cause.message : "Unable to load the application timeline.");
+    } finally {
+      setBusy(null);
+    }
+  }
+
   async function transition(application: Application, status: string) {
     setBusy(application.id);
     setError("");
@@ -108,6 +141,22 @@ export default function PlacementApplicationsPage() {
             return <article key={a.id} className="rounded-2xl border bg-white p-5">
               <div className="flex flex-wrap items-start justify-between gap-3"><div><h2 className="font-black text-slate-950">{a.student.firstName} {a.student.lastName}</h2><p className="mt-1 text-sm text-slate-600">{company} · {a.placementOpening?.role || a.opportunity.title}</p><p className="mt-1 text-xs text-slate-500">{a.student.profile?.admissionNumber ? "Admission no. " + a.student.profile.admissionNumber + " · " : ""}{a.student.email || ""}{a.appliedAt ? " · Applied " + new Date(a.appliedAt).toLocaleDateString("en-IN") : ""}</p></div><span className="h-fit rounded-full bg-slate-100 px-3 py-1 text-xs font-black">{a.status.replaceAll("_", " ")}</span></div>
               {next.length > 0 && <div className="mt-4 flex flex-wrap gap-2">{next.map(status => <button key={status} type="button" disabled={busy !== null} onClick={() => void transition(a, status)} className={status === "REJECTED" || status === "WITHDRAWN" ? "rounded-xl border border-red-200 px-3 py-2 text-xs font-bold text-red-700 disabled:opacity-50" : "rounded-xl border border-emerald-200 px-3 py-2 text-xs font-bold text-emerald-800 disabled:opacity-50"}>{busy === a.id ? "Updating…" : status.replaceAll("_", " ")}</button>)}</div>}
+              <div className="mt-3 flex flex-wrap items-center gap-3">
+                <span className="text-xs text-slate-500">Submitted resume: <strong className="text-slate-700">{a.placementResume?.fileName || "Legacy application — no resume snapshot recorded"}</strong></span>
+                <button type="button" onClick={() => void toggleTimeline(a.id)} disabled={busy === "timeline:" + a.id} className="rounded-lg border px-3 py-2 text-xs font-bold text-slate-700 disabled:opacity-50">
+                  {busy === "timeline:" + a.id ? "Loading history…" : expandedTimelineId === a.id ? "Hide timeline" : "Application timeline"}
+                </button>
+              </div>
+              {expandedTimelineId === a.id && <div className="mt-3 rounded-xl bg-slate-50 p-4">
+                {!timelines[a.id]?.length && busy !== "timeline:" + a.id && <p className="text-xs text-slate-500">No timeline events are available for this application.</p>}
+                <ol className="space-y-3">
+                  {(timelines[a.id] || []).map((event) => <li key={event.id} className="border-l-2 border-slate-300 pl-3">
+                    <p className="text-xs font-bold text-slate-900">{event.message || event.eventType.replaceAll("_", " ")}</p>
+                    <p className="mt-1 text-[11px] text-slate-500">{event.fromStatus && event.toStatus ? event.fromStatus.replaceAll("_", " ") + " → " + event.toStatus.replaceAll("_", " ") + " · " : ""}{event.actor ? event.actor.firstName + " " + event.actor.lastName : "System"} · {new Date(event.createdAt).toLocaleString("en-IN")}</p>
+                  </li>)}
+                </ol>
+              </div>}
+              {["SELECTED", "OFFERED", "ACCEPTED", "JOINING_PENDING", "JOINED"].includes(a.status) && <button type="button" onClick={() => router.push("/placements/offers")} className="mt-4 rounded-xl border border-emerald-200 px-3 py-2 text-xs font-bold text-emerald-800">Manage offer and joining</button>}
             </article>;
           })}
           {!visible.length && <div className="rounded-2xl border border-dashed bg-white p-10 text-center text-sm text-slate-600">No applications match the current filters.</div>}
