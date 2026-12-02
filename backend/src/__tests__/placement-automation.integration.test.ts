@@ -77,9 +77,10 @@ test(
 
       // This executes the real PostgreSQL outbox consumer and registered
       // placement notification handler; no mocked API response is involved.
+      const eventScope = { eventIds: [event.id] };
       const [firstDrain, concurrentDrain] = await Promise.all([
-        drainDomainEventOutbox(1),
-        drainDomainEventOutbox(1),
+        drainDomainEventOutbox(1, eventScope),
+        drainDomainEventOutbox(1, eventScope),
       ]);
       assert.equal(firstDrain.claimed + concurrentDrain.claimed, 1, "Concurrent outbox drains must not claim the same event.");
 
@@ -109,7 +110,7 @@ test(
         where: { id: event.id },
         data: { processedAt: null, attempts: 0, lastError: null, nextAttemptAt: null },
       });
-      await drainDomainEventOutbox(1);
+      await drainDomainEventOutbox(1, eventScope);
       const afterReplay = await prisma.notification.count({
         where: { institutionId: institution.id, userId: student.id, dedupeKey },
       });
