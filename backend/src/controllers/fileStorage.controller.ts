@@ -19,6 +19,7 @@ const MODULE_PERMISSIONS: Record<string, string[]> = {
   hr: ["hr.documents.manage"],
   accreditation: ["accreditation.evidence.manage"],
   compliance: ["compliance.manage"],
+  regulatory: ["regulatory.manage"],
   admissions: ["admissions.manage"],
   assignments: ["assignments.create", "assignments.update", "assignments.submit"],
   notices: ["notices.manage"],
@@ -45,6 +46,7 @@ const MODULE_READ_PERMISSIONS: Record<string, string[]> = {
   hr: ["hr.documents.read", "hr.documents.manage"],
   accreditation: ["accreditation.evidence.read", "accreditation.evidence.manage"],
   compliance: ["compliance.read", "compliance.manage"],
+  regulatory: ["regulatory.read", "regulatory.manage"],
 };
 
 function assertModuleAccess(req: Request, module: string): void {
@@ -95,8 +97,13 @@ export const upload = async (req: Request, res: Response): Promise<void> => {
     const item = await prisma.complianceRegisterItem.findFirst({ where: { id: referenceId, institutionId }, select: { id: true } });
     if (!item) throw new AppError("Compliance register item not found in this institution", 404);
   }
+  if (module === "regulatory") {
+    if (!referenceId) throw new AppError("Regulatory report reference is required", 400);
+    const report = await prisma.regulatoryReport.findFirst({ where: { id: referenceId, institutionId }, select: { id: true } });
+    if (!report) throw new AppError("Regulatory report not found in this institution", 404);
+  }
 
-  const visibility = ["hr", "accreditation", "compliance"].includes(module) ? "private" : req.body?.visibility === "public" ? "public" : "private";
+  const visibility = ["hr", "accreditation", "compliance", "regulatory"].includes(module) ? "private" : req.body?.visibility === "public" ? "public" : "private";
   if (visibility === "public" && !["site"].includes(module)) {
     throw new AppError("Only public website media may use public delivery", 403);
   }
@@ -150,7 +157,7 @@ export const remove = async (req: Request, res: Response): Promise<void> => {
   const institutionId = requireInstitution(req);
   const result = await getFileDelivery(req.params.id, institutionId);
   assertModuleAccess(req, result.file.module);
-  if (["hr", "accreditation", "compliance"].includes(result.file.module)) {
+  if (["hr", "accreditation", "compliance", "regulatory"].includes(result.file.module)) {
     throw new AppError("HR and institutional evidence files must be archived through their owning module, not deleted directly", 409);
   }
   await deleteFile(req.params.id, institutionId);
