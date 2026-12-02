@@ -2,7 +2,7 @@ import { prisma } from "../lib/prisma";
 import { Prisma } from "@prisma/client";
 import { AppError } from "../middleware/errorHandler";
 import { AuthenticatedUser } from "../types/auth";
-import { assertCanViewStudent, getStudentWhereScope, getAuthorizedDepartmentIds, getDirectorCampusIds, getEffectiveWorkspaceRole } from "./accessScope.service";
+import { assertCanViewStudent, getStudentWhereScope, getAuthorizedDepartmentIds, getDirectorCampusIds, getEffectiveWorkspaceRole, getManagedDepartmentIds, getStaffDepartmentIds } from "./accessScope.service";
 import { recordAuditLog } from "./audit.service";
 
 const APPLICATION_TRANSITIONS: Record<string, string[]> = {
@@ -4308,11 +4308,20 @@ export async function assignPlacementSeasonCoordinator(
       id: input.userId, institutionId, isActive: true,
       userRoles: { some: { role: { name: { in: acceptedRoles } } } },
     },
-    select: { id: true },
+    select: { id: true, userRoles: { select: { role: { select: { name: true } } } } },
   });
   if (!user) throw new AppError("Coordinator must be an active authorised academic or Placement user in this institution.", 422);
+  const coordinatorRoles = user.userRoles.map((binding) => binding.role.name);
   if (input.role === "DEPARTMENT_COORDINATOR" && !input.departmentId) {
     throw new AppError("Select a department for a department coordinator.", 422);
+  }
+  if (input.role === "DEPARTMENT_COORDINATOR" && input.departmentId && !coordinatorRoles.includes("PLACEMENT")) {
+    const assignedDepartments = coordinatorRoles.includes("HOD") || coordinatorRoles.includes("DEAN")
+      ? await getManagedDepartmentIds(institutionId, user.id)
+      : await getStaffDepartmentIds(institutionId, user.id);
+    if (!assignedDepartments.includes(input.departmentId)) {
+      throw new AppError("The coordinator is not assigned to the selected department in ACADLYX.", 403);
+    }
   }
   if (input.departmentId) {
     const department = await prisma.department.findFirst({
@@ -4327,6 +4336,12 @@ export async function assignPlacementSeasonCoordinator(
   if (input.campusId && !(await prisma.campus.findFirst({
     where: { id: input.campusId, institutionId, isActive: true }, select: { id: true },
   }))) throw new AppError("Campus must be active and belong to this institution.", 422);
+  if (input.role === "CAMPUS_COORDINATOR" && input.campusId && coordinatorRoles.includes("DIRECTOR") && !coordinatorRoles.includes("PLACEMENT")) {
+    const assignedCampuses = await getDirectorCampusIds(institutionId, user.id);
+    if (!assignedCampuses.includes(input.campusId)) {
+      throw new AppError("The director is not assigned to the selected campus in ACADLYX.", 403);
+    }
+  }
   const existing = await prisma.placementSeasonCoordinator.findFirst({
     where: {
       institutionId, seasonId, userId: input.userId, role: input.role,
