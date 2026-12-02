@@ -1787,7 +1787,8 @@ export async function verifyPlacementJoining(
   });
 
   await recordAuditLog({
-    institutionId, userId: actor.id, action: "placements.joining.verified",
+    institutionId, userId: actor.id,
+    action: input.status === "VERIFIED" ? "placements.joining.verified" : "placements.joining.rejected",
     entityType: "PlacementJoiningVerification", entityId: result.verification.id,
     metadata: { offerId, status: input.status },
   });
