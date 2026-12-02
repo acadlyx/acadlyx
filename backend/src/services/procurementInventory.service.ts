@@ -58,7 +58,7 @@ async function assertPurchaseBudget(tx:Prisma.TransactionClient,institutionId:st
     _sum:{debit:true,credit:true},
    }),
    tx.purchaseOrderLine.aggregate({
-    where:{institutionId,accountId,purchaseOrder:{status:{in:["APPROVED","ISSUED","PARTIALLY_RECEIVED"]},orderDate:{gte:budgets[0]?.startDate??orderDate,lte:budgets[0]?.endDate??orderDate}}},
+    where:{institutionId,accountId,purchaseOrder:{status:{in:["APPROVED","ISSUED","PARTIALLY_RECEIVED","RECEIVED"]},orderDate:{gte:budgets[0]?.startDate??orderDate,lte:budgets[0]?.endDate??orderDate}}},
     _sum:{lineTotal:true},
    }),
   ]);
@@ -199,6 +199,9 @@ export async function approvePurchaseOrder(institutionId:string,actor:Authentica
  if(po.createdById===actor.id)throw new AppError("Purchase order creator cannot approve their own order",403);
  if(!note.trim())throw new AppError("Approval note is required",422);
  const updated=await prisma.$transaction(async tx=>{
+  const budgetLines=po.lines.map(line=>({description:line.description,itemId:line.itemId??undefined,accountId:line.accountId??"",quantity:line.quantityOrdered.toString(),unitCost:line.unitCost.toString()}));
+  if(budgetLines.some(line=>!line.accountId))throw new AppError("Every purchase order line must map to an expense budget account",422);
+  await assertPurchaseBudget(tx,institutionId,po.orderDate,budgetLines);
   const changed=await tx.purchaseOrder.updateMany({where:{id,institutionId,status:"DRAFT",updatedAt:po.updatedAt},data:{status:"APPROVED",approvedById:actor.id,approvedAt:new Date()}});
   if(changed.count!==1)throw new AppError("Purchase order changed concurrently",409);
   await operationEvent(tx,{institutionId,module:"procurement",entityType:"PurchaseOrder",entityId:id,action:"APPROVED",fromStatus:"DRAFT",toStatus:"APPROVED",actorId:actor.id,note});
