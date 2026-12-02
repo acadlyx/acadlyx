@@ -79,7 +79,7 @@ export async function listEvidence(institutionId:string,criterionId:string,pagin
 export async function createEvidence(institutionId:string,actor:AuthenticatedUser,criterionId:string,input:{
  title:string;evidenceType:string;academicYear?:string;description?:string;fileAssetId?:string;externalReference?:string;validFrom?:string;validTo?:string;checksum?:string;
 },meta:Meta){
- const criterion=await criterionOrThrow(institutionId,criterionId);
+ await criterionOrThrow(institutionId,criterionId);
  if(!input.fileAssetId&&!input.externalReference)throw new AppError("Attach a private evidence file or provide an external reference",422);
  if(input.validFrom)assertDateRange(input.validFrom,input.validTo);
  if(input.fileAssetId){
