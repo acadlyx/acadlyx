@@ -946,6 +946,15 @@ export const ROLE_NAVIGATION: NavigationItem[] = [
     activeMatch: "nested",
   },
   {
+    label: "Budgets",
+    href: "/budgets",
+    icon: "▥",
+    roles: ["INSTITUTION_ADMIN", "CHAIRMAN", "MANAGEMENT", "DIRECTOR", "DEAN", "REGISTRAR", "ACCOUNTS"],
+    permissions: ["budgets.read"],
+    group: "Finance",
+    activeMatch: "nested",
+  },
+  {
     label: "Fee Structures",
     href: "/accounts/fee-structures",
     icon: "▤",
