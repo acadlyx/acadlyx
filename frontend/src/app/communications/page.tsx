@@ -8,7 +8,7 @@ import {
   listMyCommunicationConsents, setMyCommunicationConsent,
 } from "@/lib/communicationsApi";
 
-const allowedRoles = ["SUPER_ADMIN","INSTITUTION_ADMIN","CHAIRMAN","MANAGEMENT","DIRECTOR","DEAN","REGISTRAR","HOD","FACULTY","ACCOUNTS","HR","ADMISSIONS","EXAMINATION","LIBRARIAN","PLACEMENT","IT","CMS","STUDENT","PARENT","CLUB_PRESIDENT"];
+const allowedRoles = ["INSTITUTION_ADMIN","CHAIRMAN","MANAGEMENT","DIRECTOR","DEAN","REGISTRAR","HOD","FACULTY","ACCOUNTS","HR","ADMISSIONS","EXAMINATION","LIBRARIAN","PLACEMENT","IT","CMS","STUDENT","PARENT","CLUB_PRESIDENT"];
 const channels = [
   { value:"EMAIL" as const, label:"Email" },
   { value:"SMS" as const, label:"SMS" },
