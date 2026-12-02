@@ -83,5 +83,6 @@ assert.match(unifiedCss, /\.acadlyx-ai-workspace/, "the intelligence workspace m
 assert.match(unifiedCss, /\.acadlyx-form-control/, "shared form control tokens must be defined");
 assert.match(unifiedCss, /\.acadlyx-metric-card/, "shared metric-card tokens must be defined");
 assert.match(unifiedCss, /--acadlyx-primary: #315c4a/, "the brand primary must remain the institutional green");
+assert.match(unifiedCss, /focus-visible\\\\:ring-blue-500/, "legacy keyboard focus rings must be mapped to the shared green focus colour");
 
 process.stdout.write("Frontend design consistency source checks passed.\n");
