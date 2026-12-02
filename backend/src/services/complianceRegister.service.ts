@@ -198,7 +198,7 @@ export async function updateComplianceItem(
   const row = await findItem(institutionId, id);
   await recordAuditLog({
     institutionId, userId: actor.id, action: "compliance.item.updated",
-    entityType: "ComplianceRegisterItem", entityId: id, metadata: input as Prisma.InputJsonValue, ...meta,
+    entityType: "ComplianceRegisterItem", entityId: id, metadata: { changedFields: Object.keys(input) }, ...meta,
   });
   return row;
 }
