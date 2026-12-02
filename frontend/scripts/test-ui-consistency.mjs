@@ -13,6 +13,7 @@ const admissions = read("src/app/admissions/page.tsx");
 const facultyAssignments = read("src/app/faculty/assignments/page.tsx");
 const facultyAssignmentDetail = read("src/app/faculty/assignments/[id]/page.tsx");
 const facultyAttendanceDetail = read("src/app/faculty/attendance/[courseOfferingId]/page.tsx");
+const facultyMarksDetail = read("src/app/faculty/marks/[courseOfferingId]/page.tsx");
 const parentStudentDetail = read("src/app/parent/students/[studentId]/page.tsx");
 const studentCalendar = read("src/app/student/calendar/page.tsx");
 const studentNotifications = read("src/components/student/StudentNotificationsPage.tsx");
@@ -105,6 +106,9 @@ assert.match(facultyAssignmentDetail, /SharedErrorState|ErrorState/, "faculty as
 assert.match(facultyAttendanceDetail, /DashboardPageHeader/, "faculty attendance detail must use the shared route header");
 assert.doesNotMatch(facultyAttendanceDetail, /<h1\b|Loading attendance roster…|min-h-screen/, "faculty attendance detail must not keep custom title or loading shells");
 assert.match(facultyAttendanceDetail, /SharedErrorState|ErrorState/, "faculty attendance detail must use the shared error state");
+assert.match(facultyMarksDetail, /DashboardPageHeader/, "faculty marks entry must use the shared route header");
+assert.doesNotMatch(facultyMarksDetail, /<h1\\b|Loading roster…|min-h-screen/, "faculty marks entry must not keep custom title or loading shells");
+assert.match(facultyMarksDetail, /SharedErrorState|ErrorState/, "faculty marks entry must use the shared error state");
 assert.match(parentStudentDetail, /DashboardPageHeader/, "parent student detail must use the shared route header");
 assert.doesNotMatch(parentStudentDetail, /<h1\b|bg-slate-950 p-6 text-white|Loading student portal…/, "parent student detail must not use the old dark hero or custom loading shell");
 assert.match(parentStudentDetail, /SharedErrorState|ErrorState/, "parent student detail must use the shared error state");
