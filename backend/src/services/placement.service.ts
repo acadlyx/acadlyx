@@ -607,6 +607,96 @@ export async function listPlacementApplicationTimeline(
   return events;
 }
 
+export async function withdrawOwnPlacementApplication(
+  institutionId: string,
+  actor: AuthenticatedUser,
+  applicationId: string,
+  reason: string,
+) {
+  assertInstitution(actor, institutionId);
+  await assertPlacementEntitlement(institutionId);
+  if (activeWorkspace(actor) !== "STUDENT" || !actor.permissions.includes("placements.apply")) {
+    throw new AppError("Only the owning student may withdraw a placement application.", 403);
+  }
+  const cleanedReason = reason.trim();
+  if (cleanedReason.length < 5 || cleanedReason.length > 1000) {
+    throw new AppError("Provide a withdrawal reason between 5 and 1,000 characters.", 422);
+  }
+  const application = await prisma.application.findFirst({
+    where: { id: applicationId, institutionId, studentId: actor.id },
+    select: {
+      id: true, status: true, opportunityId: true, placementDriveId: true,
+    },
+  });
+  if (!application) throw new AppError("Placement application not found in your account.", 404);
+  const allowedStatuses = ["APPLICATION_SUBMITTED", "SHORTLISTED", "TEST", "INTERVIEW"];
+  if (!allowedStatuses.includes(application.status)) {
+    throw new AppError("This application can no longer be withdrawn through the student portal. Contact the Placement Cell for assistance.", 409);
+  }
+
+  const linkedDrive = application.placementDriveId
+    ? await prisma.placementDrive.findFirst({
+        where: { id: application.placementDriveId, institutionId },
+        select: {
+          seasonId: true,
+          season: {
+            select: {
+              policyRevisions: {
+                where: { effectiveAt: { lte: new Date() } },
+                orderBy: { version: "desc" },
+                take: 1,
+                select: { policy: true },
+              },
+            },
+          },
+        },
+      })
+    : null;
+  const policy = linkedDrive?.season?.policyRevisions[0]?.policy;
+  if (policy && typeof policy === "object" && !Array.isArray(policy) &&
+      (policy as Record<string, unknown>).allowStudentWithdrawal === false) {
+    throw new AppError("The active placement season policy does not allow direct student withdrawal. Contact your Placement Cell.", 409);
+  }
+
+  const updated = await prisma.$transaction(async (tx) => {
+    const changed = await tx.application.updateMany({
+      where: { id: applicationId, institutionId, studentId: actor.id, status: application.status },
+      data: { status: "WITHDRAWN" },
+    });
+    if (changed.count !== 1) {
+      throw new AppError("The application changed while you were withdrawing it. Refresh and try again.", 409);
+    }
+    await recordPlacementApplicationEvent(tx, {
+      institutionId,
+      applicationId,
+      actorId: actor.id,
+      eventType: "STUDENT_WITHDRAWAL",
+      fromStatus: application.status,
+      toStatus: "WITHDRAWN",
+      visibility: "STUDENT",
+      message: "You withdrew this placement application.",
+      metadata: { withdrawalReason: cleanedReason, seasonId: linkedDrive?.seasonId ?? null },
+    });
+    await enqueuePlacementEvent(tx, institutionId, actor.id, "placement.application.status_changed", {
+      applicationId,
+      from: application.status,
+      to: "WITHDRAWN",
+      driveId: application.placementDriveId,
+      withdrawalReason: cleanedReason,
+    });
+    return tx.application.findFirst({
+      where: { id: applicationId, institutionId, studentId: actor.id },
+      include: { opportunity: { select: { id: true, title: true, organization: true } } },
+    });
+  });
+  await recordAuditLog({
+    institutionId, userId: actor.id, action: "placements.application.withdrawn",
+    entityType: "Application", entityId: applicationId,
+    metadata: { from: application.status, reason: cleanedReason },
+  });
+  return updated;
+}
+
 export async function transitionApplication(
   institutionId: string,
   actor: AuthenticatedUser,
