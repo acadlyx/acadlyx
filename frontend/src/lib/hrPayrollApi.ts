@@ -188,3 +188,9 @@ export async function listPayrollSlips(runId: string): Promise<PageResult<Payrol
 export async function listMyPayslips(): Promise<PageResult<PayrollSlip>> {
   return pageResult(await authedFetch<PageEnvelope<PayrollSlip>>("/hr/payroll/me/payslips?page=1&pageSize=100"));
 }
+
+export async function markPayrollRunPaid(id: string, paymentReference: string): Promise<PayrollRun> {
+  return (await authedFetch<Envelope<PayrollRun>>("/hr/payroll/runs/" + id + "/paid", {
+    method: "POST", body: JSON.stringify({ paymentReference }),
+  })).data;
+}
