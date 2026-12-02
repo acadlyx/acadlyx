@@ -133,7 +133,7 @@ export default function StudentPlacementsPage() {
 
   return (
     <DashboardShell title="My Placement" subtitle="Your placement profile, eligible drives, applications, interviews and offers." allowedRoles={["STUDENT"]}>
-      <main className="acadlyx-content-standard space-y-6">
+      <div className="acadlyx-content-standard space-y-6">
         <DashboardPageHeader
           title="My Placement"
           breadcrumbs={[{ label: "Student dashboard", href: "/student" }, { label: "Placement" }]}
@@ -268,7 +268,7 @@ export default function StudentPlacementsPage() {
             {!loading && offers.length === 0 && <p className="py-8 text-center text-sm text-slate-500 md:col-span-2">No placement offers yet.</p>}
           </div>
         </section>
-      </main>
+      </div>
     </DashboardShell>
   );
 }
