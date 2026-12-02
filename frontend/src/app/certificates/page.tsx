@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { DashboardShell } from "@/components/dashboard/DashboardShell";
+import { DashboardPageHeader } from "@/components/dashboard/DashboardPageHeader";
+import { ErrorState, LoadingState } from "@/components/ui/AcadlyxDesignSystem";
 import {
   AuthRequiredError,
   AuthUser,
@@ -169,7 +171,10 @@ export default function CertificatesPage() {
   if (state === "loading") {
     return (
       <DashboardShell title="Certificates" subtitle="Requests and issuance">
-        <div className="p-8 text-sm text-slate-500">Loading certificates…</div>
+        <main className="acadlyx-content-standard space-y-5">
+          <DashboardPageHeader title="Certificates" />
+          <LoadingState label="Loading certificates" />
+        </main>
       </DashboardShell>
     );
   }
@@ -177,9 +182,10 @@ export default function CertificatesPage() {
   if (state === "error") {
     return (
       <DashboardShell title="Certificates" subtitle="Requests and issuance">
-        <div className="m-8 rounded-2xl border border-red-200 bg-red-50 p-6 text-sm text-red-700">
-          {errorMessage}
-        </div>
+        <main className="acadlyx-content-standard space-y-5">
+          <DashboardPageHeader title="Certificates" />
+          <ErrorState title="Certificates could not be loaded" description={errorMessage} />
+        </main>
       </DashboardShell>
     );
   }
@@ -195,8 +201,9 @@ export default function CertificatesPage() {
       title="Certificates"
       subtitle="Request, issue and verify institutional certificates"
     >
-      <main className="mx-auto w-full max-w-7xl space-y-6 p-4 sm:p-6 lg:p-8">
-        <nav className="flex flex-wrap gap-2">
+      <main className="acadlyx-content-standard space-y-6">
+        <DashboardPageHeader title="Certificates" />
+        <nav className="flex flex-wrap gap-2" aria-label="Certificate sections">
           {tabs.map(([key, label]) => (
             <button
               key={key}
