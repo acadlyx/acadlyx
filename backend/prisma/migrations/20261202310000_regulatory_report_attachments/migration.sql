@@ -17,6 +17,9 @@ CREATE INDEX "regulatory_report_attachments_institutionId_reportId_createdAt_idx
   ON "regulatory_report_attachments"("institutionId", "reportId", "createdAt");
 
 ALTER TABLE "regulatory_report_attachments"
+  ADD CONSTRAINT "regulatory_report_attachments_institutionId_fkey"
+  FOREIGN KEY ("institutionId") REFERENCES "institutions"("id")
+  ON DELETE CASCADE ON UPDATE CASCADE,
   ADD CONSTRAINT "regulatory_report_attachments_institutionId_reportId_fkey"
   FOREIGN KEY ("institutionId", "reportId") REFERENCES "regulatory_reports"("institutionId", "id")
   ON DELETE CASCADE ON UPDATE CASCADE,
