@@ -16,7 +16,7 @@ import {
   StudentAttendanceStatus,
 } from "@/types/academics";
 
-type AttendanceView = "calendar" | "records" | "subjects";
+type AttendanceView = "calendar" | "week" | "records" | "subjects";
 type DatePreset = "all" | "30days" | "month" | "custom";
 type GroupBy = "date" | "subject";
 
@@ -113,6 +113,7 @@ export default function StudentAttendancePage() {
   const [statusFilter, setStatusFilter] = useState("all");
   const [groupBy, setGroupBy] = useState<GroupBy>("date");
   const [monthCursor, setMonthCursor] = useState(() => new Date(new Date().getFullYear(), new Date().getMonth(), 1));
+  const [weekCursor, setWeekCursor] = useState(() => new Date());
 
   async function load() {
     setLoading(true);
@@ -221,6 +222,25 @@ export default function StudentAttendancePage() {
       new Date(gridStart.getFullYear(), gridStart.getMonth(), gridStart.getDate() + index)
     );
   }, [monthCursor]);
+
+  const weekDates = useMemo(() => {
+    const start = new Date(weekCursor.getFullYear(), weekCursor.getMonth(), weekCursor.getDate() - weekCursor.getDay());
+    return Array.from({ length: 7 }, (_, index) =>
+      new Date(start.getFullYear(), start.getMonth(), start.getDate() + index)
+    );
+  }, [weekCursor]);
+
+  const weekRecords = useMemo(() => {
+    const map = new Map<string, StudentAttendanceHistoryItem>();
+    for (const item of filteredItems) {
+      map.set(`${item.courseOfferingId}|${sessionDateKey(item.sessionDate)}`, item);
+    }
+    return map;
+  }, [filteredItems]);
+
+  const weekLabel = weekDates.length
+    ? `${weekDates[0].toLocaleDateString("en-IN", { day: "2-digit", month: "short" })} – ${weekDates[6].toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })}`
+    : "";
 
   const recordsByDate = useMemo(() => {
     const map = new Map<string, StudentAttendanceHistoryItem[]>();
@@ -366,7 +386,8 @@ export default function StudentAttendancePage() {
                   </div>
                   <div className="flex flex-wrap gap-1 rounded-lg border border-slate-200 bg-slate-50 p-1" aria-label="Attendance view">
                     {([
-                      ["calendar", "Calendar"],
+                      ["calendar", "Month"],
+                      ["week", "Week timetable"],
                       ["records", "Records"],
                       ["subjects", "Subjects"],
                     ] as const).map(([key, label]) => (
@@ -497,6 +518,65 @@ export default function StudentAttendancePage() {
                 {filteredItems.length === 0 ? (
                   <p className="py-8 text-center text-sm text-slate-500">No attendance sessions match these filters for the selected period.</p>
                 ) : null}
+              </DashboardCard>
+            ) : null}
+
+            {view === "week" ? (
+              <DashboardCard className="p-3 sm:p-5">
+                <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h2 className="text-lg font-semibold text-slate-900">Weekly timetable</h2>
+                    <p className="mt-1 text-xs text-slate-500">{weekLabel} · Rows are subjects, columns are class dates.</p>
+                  </div>
+                  <div className="flex gap-2 print:hidden">
+                    <button type="button" onClick={() => setWeekCursor((current) => new Date(current.getFullYear(), current.getMonth(), current.getDate() - 7))} className="acadlyx-button acadlyx-button-secondary px-3" aria-label="Previous week">‹</button>
+                    <button type="button" onClick={() => setWeekCursor(new Date())} className="acadlyx-button acadlyx-button-secondary">This week</button>
+                    <button type="button" onClick={() => setWeekCursor((current) => new Date(current.getFullYear(), current.getMonth(), current.getDate() + 7))} className="acadlyx-button acadlyx-button-secondary px-3" aria-label="Next week">›</button>
+                  </div>
+                </div>
+                {subjectSummaries.length ? (
+                  <div className="overflow-x-auto">
+                    <table className="w-full min-w-[780px]">
+                      <thead>
+                        <tr>
+                          <th className="min-w-[190px] px-3 py-3">Subject</th>
+                          {weekDates.map((date) => (
+                            <th key={dateKey(date)} className="px-2 py-3 text-center">
+                              <span className="block">{WEEKDAYS[date.getDay()]}</span>
+                              <span className="mt-1 block text-[10px] font-normal">{date.toLocaleDateString("en-IN", { day: "2-digit", month: "short" })}</span>
+                            </th>
+                          ))}
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {subjectSummaries.map((subject) => (
+                          <tr key={subject.id}>
+                            <th className="px-3 py-3 text-left">
+                              <span className="block text-xs font-semibold text-slate-800">{subject.code}</span>
+                              <span className="mt-1 block text-[11px] font-normal text-slate-500">{subject.name}</span>
+                            </th>
+                            {weekDates.map((date) => {
+                              const item = weekRecords.get(`${subject.id}|${dateKey(date)}`);
+                              return (
+                                <td key={dateKey(date)} className="px-2 py-3 text-center">
+                                  {item ? (
+                                    <div className="flex justify-center">
+                                      <StatusPill status={item.status} />
+                                    </div>
+                                  ) : (
+                                    <span className="text-xs text-slate-300" aria-label="No submitted class record">—</span>
+                                  )}
+                                </td>
+                              );
+                            })}
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                ) : (
+                  <p className="py-8 text-center text-sm text-slate-500">No subject records match the current filters.</p>
+                )}
               </DashboardCard>
             ) : null}
 
