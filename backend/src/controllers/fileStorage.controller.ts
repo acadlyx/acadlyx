@@ -83,7 +83,7 @@ export const upload = async (req: Request, res: Response): Promise<void> => {
     if (!employee) throw new AppError("Employee record not found in this institution", 404);
   }
 
-  const visibility = req.body?.visibility === "public" ? "public" : "private";
+  const visibility = module === "hr" ? "private" : req.body?.visibility === "public" ? "public" : "private";
   if (visibility === "public" && !["site"].includes(module)) {
     throw new AppError("Only public website media may use public delivery", 403);
   }
