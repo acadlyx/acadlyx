@@ -3650,6 +3650,7 @@ model RegulatoryReportAttachment {
 
 
 model Vendor {
+  purchaseOrders PurchaseOrder[]
   id              String      @id @default(uuid())
   institutionId   String
   institution     Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
@@ -3720,6 +3721,8 @@ model PurchaseOrder {
   poNumber       String
   vendorId       String
   requisitionId  String?
+  requisition    PurchaseRequisition? @relation(fields: [institutionId, requisitionId], references: [institutionId, id], onDelete: Restrict)
+  vendor         Vendor @relation(fields: [institutionId, vendorId], references: [institutionId, id], onDelete: Restrict)
   orderDate      DateTime    @db.Date
   expectedDate   DateTime?   @db.Date
   currency       String      @default("INR")
@@ -3748,11 +3751,13 @@ model PurchaseOrderLine {
   institutionId     String
   institution       Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
   purchaseOrderId   String
+  purchaseOrder     PurchaseOrder @relation(fields: [institutionId, purchaseOrderId], references: [institutionId, id], onDelete: Cascade)
   itemId            String?
   accountId         String?
   description       String
   quantityOrdered   Decimal     @db.Decimal(14,3)
   quantityReceived  Decimal     @default(0) @db.Decimal(14,3)
+  receipts          GoodsReceiptLine[]
   unitCost          Decimal     @db.Decimal(16,2)
   lineTotal         Decimal     @db.Decimal(16,2)
   createdAt         DateTime    @default(now())
@@ -3767,6 +3772,7 @@ model GoodsReceipt {
   institution     Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
   receiptNumber   String
   purchaseOrderId String
+  purchaseOrder   PurchaseOrder @relation(fields: [institutionId, purchaseOrderId], references: [institutionId, id], onDelete: Restrict)
   receivedAt      DateTime    @default(now())
   receivedById    String
   reference       String?
@@ -3785,7 +3791,9 @@ model GoodsReceiptLine {
   institutionId     String
   institution       Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
   goodsReceiptId    String
+  goodsReceipt      GoodsReceipt @relation(fields: [institutionId, goodsReceiptId], references: [institutionId, id], onDelete: Cascade)
   purchaseOrderLineId String
+  purchaseOrderLine PurchaseOrderLine @relation(fields: [institutionId, purchaseOrderLineId], references: [institutionId, id], onDelete: Restrict)
   itemId            String?
   storeId           String?
   quantityReceived  Decimal     @db.Decimal(14,3)
@@ -3797,6 +3805,9 @@ model GoodsReceiptLine {
 }
 
 model InventoryStore {
+  stocks InventoryStock[]
+  movements InventoryMovement[]
+  receiptLines GoodsReceiptLine[]
   id             String      @id @default(uuid())
   institutionId  String
   institution    Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
@@ -3822,6 +3833,11 @@ model InventoryItem {
   category       String
   unit           String      @default("UNIT")
   reorderLevel   Decimal     @default(0) @db.Decimal(14,3)
+  stocks         InventoryStock[]
+  movements      InventoryMovement[]
+  requisitionLines PurchaseRequisitionLine[]
+  purchaseOrderLines PurchaseOrderLine[]
+  goodsReceiptLines GoodsReceiptLine[]
   isActive       Boolean     @default(true)
   description    String?
   createdById    String
@@ -3840,6 +3856,8 @@ model InventoryStock {
   itemId          String
   storeId         String
   quantityOnHand  Decimal     @default(0) @db.Decimal(14,3)
+  item            InventoryItem @relation(fields: [institutionId, itemId], references: [institutionId, id], onDelete: Restrict)
+  store           InventoryStore @relation(fields: [institutionId, storeId], references: [institutionId, id], onDelete: Restrict)
   updatedAt       DateTime    @updatedAt
   @@unique([institutionId, id])
   @@unique([institutionId, itemId, storeId])
@@ -3900,6 +3918,7 @@ model ScholarshipApplication {
   institution         Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
   applicationNumber   String
   schemeId            String
+  scheme              ScholarshipScheme @relation(fields: [institutionId, schemeId], references: [institutionId, id], onDelete: Restrict)
   studentId           String
   requestedAmount     Decimal     @db.Decimal(14,2)
   annualFamilyIncome  Decimal?    @db.Decimal(14,2)
@@ -3924,6 +3943,7 @@ model ScholarshipAward {
   institutionId      String
   institution        Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
   applicationId      String
+  application        ScholarshipApplication @relation(fields: [institutionId, applicationId], references: [institutionId, id], onDelete: Restrict)
   studentId          String
   amount             Decimal     @db.Decimal(14,2)
   status             String      @default("APPROVED")
@@ -3941,6 +3961,7 @@ model ScholarshipAward {
 }
 
 model HostelBuilding {
+  rooms HostelRoom[]
   id              String      @id @default(uuid())
   institutionId   String
   institution     Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
@@ -3962,6 +3983,8 @@ model HostelRoom {
   institutionId   String
   institution     Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
   buildingId      String
+  building        HostelBuilding @relation(fields: [institutionId, buildingId], references: [institutionId, id], onDelete: Cascade)
+  allocations     HostelAllocation[]
   roomNumber      String
   capacity        Int
   occupiedBeds    Int         @default(0)
@@ -3981,6 +4004,7 @@ model HostelAllocation {
   institutionId    String
   institution      Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
   roomId           String
+  room             HostelRoom @relation(fields: [institutionId, roomId], references: [institutionId, id], onDelete: Restrict)
   studentId        String
   bedNumber        String?
   startDate        DateTime    @db.Date
@@ -3996,6 +4020,7 @@ model HostelAllocation {
 }
 
 model TransportVehicle {
+  assignments StudentTransportAssignment[]
   id                String      @id @default(uuid())
   institutionId     String
   institution       Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
@@ -4016,6 +4041,7 @@ model TransportVehicle {
 }
 
 model TransportRoute {
+  assignments StudentTransportAssignment[]
   id             String      @id @default(uuid())
   institutionId  String
   institution    Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
@@ -4040,7 +4066,9 @@ model StudentTransportAssignment {
   institution     Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
   studentId       String
   routeId         String
+  route           TransportRoute @relation(fields: [institutionId, routeId], references: [institutionId, id], onDelete: Restrict)
   vehicleId       String?
+  vehicle         TransportVehicle? @relation(fields: [institutionId, vehicleId], references: [institutionId, id], onDelete: Restrict)
   pickupPoint     String
   dropPoint       String
   startDate       DateTime    @db.Date
@@ -4109,6 +4137,7 @@ model FacilityWorkOrder {
   institution     Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
   ticketNumber    String
   assetId         String?
+  asset           FacilityAsset? @relation(fields: [institutionId, assetId], references: [institutionId, id], onDelete: Restrict)
   title           String
   description     String
   priority        String      @default("NORMAL")
@@ -4156,6 +4185,7 @@ model ResearchOutput {
   institutionId   String
   institution     Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
   projectId       String?
+  project         ResearchProject? @relation(fields: [institutionId, projectId], references: [institutionId, id], onDelete: Restrict)
   outputType      String
   title           String
   doi             String?
@@ -4202,6 +4232,7 @@ model InternshipApplication {
   institutionId   String
   institution     Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
   opportunityId   String
+  opportunity     InternshipOpportunity @relation(fields: [institutionId, opportunityId], references: [institutionId, id], onDelete: Restrict)
   studentId       String
   applicationNumber String
   status          String      @default("SUBMITTED")
@@ -4224,6 +4255,7 @@ model InternshipPlacement {
   institutionId      String
   institution        Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
   applicationId      String
+  application        InternshipApplication @relation(fields: [institutionId, applicationId], references: [institutionId, id], onDelete: Restrict)
   supervisorId       String?
   startDate          DateTime    @db.Date
   endDate            DateTime    @db.Date
@@ -4264,6 +4296,7 @@ model AlumniEngagement {
   institutionId    String
   institution      Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
   alumniProfileId  String
+  alumniProfile    AlumniProfile @relation(fields: [institutionId, alumniProfileId], references: [institutionId, id], onDelete: Cascade)
   engagementType   String
   title            String
   notes            String?
@@ -4302,6 +4335,7 @@ model IntegrationEvent {
   institutionId     String
   institution       Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
   connectionId      String?
+  connection        IntegrationConnection? @relation(fields: [institutionId, connectionId], references: [institutionId, id], onDelete: Restrict)
   direction         String
   eventType         String
   idempotencyKey    String
