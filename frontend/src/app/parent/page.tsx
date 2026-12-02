@@ -8,7 +8,6 @@ import { DashboardCard } from "@/components/dashboard/DashboardCard";
 import { DashboardShell } from "@/components/dashboard/DashboardShell";
 import { DashboardPageHeader } from "@/components/dashboard/DashboardPageHeader";
 import { ErrorState as SharedErrorState, LoadingState } from "@/components/ui/AcadlyxDesignSystem";
-import { InstitutionLogo } from "@/components/branding/InstitutionLogo";
 import { AuthRequiredError, isAuthenticated } from "@/lib/auth";
 import {
   getParentDashboard,
