@@ -125,6 +125,11 @@ const audiencePreview = z.object({
   applicationStatuses: z.array(z.enum(["APPLICATION_SUBMITTED", "SHORTLISTED", "TEST", "INTERVIEW", "SELECTED", "OFFERED", "ACCEPTED", "JOINED"])).max(8).optional(),
   candidateOnly: z.boolean().optional(),
 });
+const roundRubric = z.array(z.object({
+  criterion: z.string().trim().min(2).max(120),
+  maxScore: z.number().positive(),
+  description: z.string().max(1000).optional(),
+})).max(50).optional();
 const interviewCreate = z.object({
   driveId: z.string().uuid(),
   roundNumber: z.number().int().min(1).max(50),
@@ -140,11 +145,6 @@ const interviewCreate = z.object({
   targeting: placementCohortTargeting.optional(),
 });
 const interviewParticipant = z.object({ studentId: z.string().uuid() });
-const roundRubric = z.array(z.object({
-  criterion: z.string().trim().min(2).max(120),
-  maxScore: z.number().positive(),
-  description: z.string().max(1000).optional(),
-})).max(50).optional();
 const scorecardCriteria = z.array(z.object({
   criterion: z.string().trim().min(2).max(120),
   score: z.number().nonnegative(),
