@@ -6,6 +6,7 @@ import DataExportActions from "@/components/dashboard/DataExportActions";
 import { deleteAdminUser, requestAdminUserPermanentDeletion } from "@/lib/adminApi";
 import { ModalPortal } from "@/components/ui/ModalPortal";
 import { DetailDrawer, DetailField } from "@/components/ui/DetailDrawer";
+import { DashboardPageHeader } from "@/components/dashboard/DashboardPageHeader";
 
 type Lookup = { id: string; name?: string; code?: string; number?: number; programId?: string; academicYearId?: string; departmentId?: string; semesterId?: string; capacity?: number | null; isActive?: boolean; isCurrent?: boolean; department?: { id: string; name: string; code?: string | null } };
 type Student = { id: string; idNumber: string; email: string; firstName: string; lastName: string; phone?: string | null; isActive: boolean; enrollmentState?: "PROFILE_MISSING" | "MISSING" | "INVALID" | "ENROLLED"; profile?: { admissionNumber: string; dateOfBirth?: string | null; gender?: string | null; bloodGroup?: string | null; nationality?: string | null; address?: string | null; city?: string | null; state?: string | null; postalCode?: string | null; guardianName?: string | null; guardianPhone?: string | null; guardianEmail?: string | null; emergencyContactName?: string | null; emergencyContactPhone?: string | null; admissionDate?: string | null; status: string } | null; enrollments?: Enrollment[]; currentEnrollment?: Enrollment | null };
@@ -15,8 +16,8 @@ type Props = { onChanged?: () => void | Promise<void>; departmentId?: string };
 
 const statuses = ["ACTIVE", "INACTIVE", "GRADUATED", "WITHDRAWN", "TRANSFERRED"];
 const enrollmentStatuses = ["ACTIVE", "COMPLETED", "DROPPED", "TRANSFERRED"];
-function inputClass() { return "w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none transition focus:border-slate-500 focus:ring-2 focus:ring-slate-100 disabled:bg-slate-50"; }
-function labelClass() { return "mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-500"; }
+function inputClass() { return "acadlyx-form-control"; }
+function labelClass() { return "acadlyx-form-label"; }
 function dateValue(value?: string | null) {
   if (!value) return "";
   const raw = String(value);
@@ -90,7 +91,25 @@ export function StudentManagement({ onChanged, departmentId }: Props) {
   return <div className="space-y-5">
     {error&&<div className="flex items-start justify-between rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-700"><span>{error}</span><button onClick={()=>setError("")} className="font-semibold">Dismiss</button></div>}
     {success&&<div className="flex items-start justify-between rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-700"><span>{success}</span><button onClick={()=>setSuccess("")} className="font-semibold">Dismiss</button></div>}
-    <div className="flex flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-5 lg:flex-row lg:items-end lg:justify-between"><div><p className="text-xs font-semibold uppercase tracking-wide text-slate-400">Student Master</p><h2 className="mt-1 text-2xl font-bold text-slate-950">Students</h2><p className="mt-1 max-w-3xl text-sm leading-6 text-slate-500">Manage student identities, admission records, guardians and academic enrollment from one tenant-safe workspace.</p></div>{permissions.includes("students.create")?<button onClick={startCreate} className="rounded-xl bg-slate-950 px-4 py-2.5 text-sm font-semibold text-white hover:bg-slate-800">+ Add Student</button>:null}</div>
+    <div className="space-y-3">
+      <DashboardPageHeader
+        title="Students"
+        actions={
+          permissions.includes("students.create") ? (
+            <button
+              type="button"
+              onClick={startCreate}
+              className="acadlyx-button acadlyx-button-primary"
+            >
+              Add Student
+            </button>
+          ) : null
+        }
+      />
+      <p className="mb-5 max-w-3xl text-sm leading-6 text-slate-600">
+        Manage student identities, admission records, guardians and academic enrollment from one tenant-safe workspace.
+      </p>
+    </div>
     <div className="grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 md:grid-cols-2 xl:grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5"><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search name, email or admission no." className={inputClass()}/><select value={statusFilter} onChange={e=>setStatusFilter(e.target.value)} className={inputClass()}><option value="">All statuses</option>{statuses.map(x=><option key={x} value={x}>{x.replace("_"," ")}</option>)}</select><select value={departmentFilter} onChange={e=>{setDepartmentFilter(e.target.value);setProgramFilter("");setSemesterFilter("");setSectionFilter("");void loadPrograms(e.target.value)}} className={inputClass()} disabled={Boolean(departmentId)}><option value="">All departments</option>{departments.map(x=><option key={x.id} value={x.id}>{optionLabel(x)}</option>)}</select><select value={programFilter} onChange={e=>setProgramFilter(e.target.value)} className={inputClass()}><option value="">All programs</option>{programs.map(x=><option key={x.id} value={x.id}>{optionLabel(x)}</option>)}</select><select value={semesterFilter} onChange={e=>setSemesterFilter(e.target.value)} className={inputClass()}><option value="">All semesters</option>{semesters.map(x=><option key={x.id} value={x.id}>{optionLabel(x)}</option>)}</select><select value={sectionFilter} onChange={e=>setSectionFilter(e.target.value)} className={inputClass()}><option value="">All sections</option>{sections.map(x=><option key={x.id} value={x.id}>{optionLabel(x)}</option>)}</select></div>
     <DataExportActions
       type="students"
