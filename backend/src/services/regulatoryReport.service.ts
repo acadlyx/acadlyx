@@ -1,4 +1,5 @@
 import {Prisma} from "@prisma/client";
+import * as XLSX from "xlsx";
 import {prisma} from "../lib/prisma";
 import {AppError} from "../middleware/errorHandler";
 import {AuthenticatedUser} from "../types/auth";
@@ -143,6 +144,184 @@ export async function updateRegulatorySubmission(institutionId:string,actor:Auth
  await recordAuditLog({institutionId,userId:actor.id,action:"regulatory.report.submission_status",entityType:"RegulatoryReport",entityId:id,metadata:{from:existing.status,to:input.status,submissionReference:input.submissionReference},...meta});
  return updated;
 }
+
+export async function buildRegulatoryReportWorkbook(institutionId: string, id: string) {
+ const report = await prisma.regulatoryReport.findFirst({
+  where: { id, institutionId },
+  select: {
+   id: true, reportType: true, reportingPeriod: true, title: true, version: true, status: true,
+   templateReference: true, mappingConfirmed: true, payload: true, sourceSnapshot: true,
+   validationIssues: true, createdAt: true, validatedAt: true, submittedAt: true, submissionReference: true,
+  },
+ });
+ if (!report) throw new AppError("Regulatory report not found", 404);
+ const [institution, students, enrollments, employees, departments, programs, courses, offers] = await Promise.all([
+  prisma.institution.findFirst({ where: { id: institutionId }, select: { name: true, slug: true, adminOfficeEmail: true } }),
+  prisma.studentProfile.findMany({ where: { institutionId }, select: { status: true, gender: true, nationality: true } }),
+  prisma.studentEnrollment.findMany({
+   where: { institutionId },
+   select: { status: true, program: { select: { code: true, name: true, level: true } }, academicYear: { select: { name: true } } },
+  }),
+  prisma.employeeProfile.findMany({
+   where: { institutionId },
+   select: { designation: true, employmentType: true, status: true, qualification: true, department: { select: { name: true, code: true } } },
+  }),
+  prisma.department.findMany({ where: { institutionId }, select: { code: true, name: true, isActive: true }, orderBy: { name: "asc" } }),
+  prisma.program.findMany({
+   where: { institutionId }, select: { code: true, name: true, level: true, durationYears: true, isActive: true, department: { select: { code: true, name: true } } },
+   orderBy: { name: "asc" },
+  }),
+  prisma.course.findMany({
+   where: { institutionId }, select: { code: true, name: true, credits: true, isActive: true, department: { select: { code: true, name: true } } },
+   orderBy: { name: "asc" },
+  }),
+  prisma.placementOffer.findMany({
+   where: { institutionId }, select: { status: true, joiningStatus: true, currency: true, totalCtc: true, fixedCtc: true, offerDate: true },
+  }),
+ ]);
+ const countBy = (values: string[]) => {
+  const counts = new Map<string, number>();
+  for (const value of values) counts.set(value || "Not recorded", (counts.get(value || "Not recorded") ?? 0) + 1);
+  return Array.from(counts.entries()).sort((a,b) => a[0].localeCompare(b[0]));
+ };
+ const studentGender = countBy(students.map(item => item.gender ?? "Not recorded"));
+ const studentStatus = countBy(students.map(item => item.status));
+ const studentNationality = countBy(students.map(item => item.nationality ?? "Not recorded"));
+ const employeeStatus = countBy(employees.map(item => item.status));
+ const employeeType = countBy(employees.map(item => item.employmentType));
+ const employeeDesignation = countBy(employees.map(item => item.designation));
+ const employeeDepartment = countBy(employees.map(item => item.department?.name ?? "Not recorded"));
+ const enrolmentRows = new Map<string, { count: number; active: number }>();
+ for (const item of enrollments) {
+  const key = [item.academicYear.name, item.program.code, item.program.name, item.program.level, item.status].join(" | ");
+  const row = enrolmentRows.get(key) ?? { count: 0, active: 0 };
+  row.count += 1;
+  if (item.status === "ACTIVE") row.active += 1;
+  enrolmentRows.set(key, row);
+ }
+ const offerStatus = countBy(offers.map(item => item.status));
+ const joiningStatus = countBy(offers.map(item => item.joiningStatus));
+ const missingAishe = [
+  ["Institution AISHE code", "Not stored in the institution profile; required from the AISHE nodal officer"],
+  ["Establishment / recognition details and affiliation", "Not stored as structured, verified reporting fields"],
+  ["Official state, district, address, management and college category", "Not represented in the current institution model"],
+  ["Student category / social group / disability breakdown", "Not captured in the current student profile"],
+  ["Programme-wise detailed enrolment and examination outcomes", "Only programme/year/status enrolments are available; examination-result breakdown remains incomplete"],
+  ["Teaching and non-teaching staff sanctioned / filled posts, designation, qualification and gender", "Current employee records provide designation, employment type, status and qualification; sanctioned strength and full statutory staff breakdown are absent"],
+  ["Income, expenditure, grants, endowment and audited financial statements", "Not mapped from an audited ledger into the current AISHE DCF fields"],
+  ["Building, classrooms, laboratories, library, ICT, hostels and accessibility infrastructure", "No verified DCF infrastructure inventory is mapped"],
+  ["Scholarships, fellowships, loans and beneficiary category breakdown", "No AISHE-ready scholarship schedule is mapped"],
+  ["Accreditation grade / validity and recognition details", "Accreditation records exist but require framework-specific data verification and mapping"],
+ ];
+ const missingNirf = [
+  ["TLR — Faculty strength, faculty PhD/experience, financial resources/utilisation, online education and multiple-entry/exit", "Partially mapped", "Current employee and student records can support baseline counts; qualified faculty and audited finance inputs need additional verified fields"],
+  ["RP — Publications, publication quality, citations, patents/IPR and sponsored projects", "Missing", "No complete verified research-output register is mapped to these NIRF metrics"],
+  ["GO — University examination outcomes and PhD graduates", "Partially mapped", "Placement offers and joining statuses exist; examination outcomes and PhD graduation data are not fully mapped"],
+  ["OI — Regional diversity, women, economically/socially challenged students and disability facilities", "Partially mapped", "Gender and nationality are available for some student records; social categories and accessibility facilities are missing"],
+  ["Perception — Academic peers and employers", "Missing", "No verified institutional perception score is stored"],
+ ];
+ const workbook = XLSX.utils.book_new();
+ const addSheet = (name: string, rows: unknown[][]) => {
+  const sheet = XLSX.utils.aoa_to_sheet(rows);
+  const range = XLSX.utils.decode_range(sheet["!ref"] ?? "A1:A1");
+  sheet["!cols"] = Array.from({ length: range.e.c + 1 }, (_, column) => {
+   let width = 12;
+   for (let row = range.s.r; row <= range.e.r; row++) {
+    const cell = sheet[XLSX.utils.encode_cell({ r: row, c: column })];
+    if (cell?.v !== undefined) width = Math.max(width, Math.min(54, String(cell.v).length + 2));
+   }
+   return { wch: width };
+  });
+  XLSX.utils.book_append_sheet(workbook, sheet, name);
+ };
+ const payload = asObject(report.payload as Prisma.JsonValue);
+ const metrics = asObject((payload.metrics ?? {}) as Prisma.JsonValue);
+ addSheet("Cover", [
+  ["REGULATORY REPORT DATA PREPARATION WORKBOOK — NOT AN OFFICIAL PORTAL TEMPLATE"],
+  ["Institution", institution?.name ?? ""],
+  ["Institution slug", institution?.slug ?? ""],
+  ["Report type", report.reportType],
+  ["Reporting period", report.reportingPeriod],
+  ["Report title", report.title],
+  ["Version", report.version],
+  ["Workflow status", report.status],
+  ["Institution-confirmed template reference", report.templateReference ?? "Not confirmed"],
+  ["Template mapping confirmed", report.mappingConfirmed ? "Yes" : "No"],
+  ["Created at", report.createdAt],
+  ["Validated at", report.validatedAt ?? ""],
+  ["External submission reference", report.submissionReference ?? ""],
+  ["Submitted at", report.submittedAt ?? ""],
+  ["Current source snapshot metrics", JSON.stringify(metrics)],
+ ]);
+ addSheet("Instructions", [
+  ["IMPORTANT — THIS IS AN INTERNAL DATA PREPARATION WORKBOOK"],
+  ["This workbook does not reproduce the official AISHE DCF or NIRF Data Capture System (DCS) upload format."],
+  ["Map and reconcile each field against the official template and live portal for the selected reporting cycle."],
+  ["The template reference above is an institution-entered acknowledgement and is not an endorsement by AISHE, NIRF or the Ministry of Education."],
+  ["Missing data is intentionally marked; do not estimate or populate statutory values from incomplete sources."],
+  ["Only a nodal officer with portal access can complete and submit the official government return."],
+  ["Institution contact email", institution?.adminOfficeEmail ?? "Not recorded"],
+ ]);
+ addSheet("AISHE DCF II Mapping", [
+  ["Field / schedule", "ACADLYX source status", "Available value / note"],
+  ["Institution name", "Available", institution?.name ?? ""],
+  ["Institution code / AISHE code", "Missing", "Requires verified AISHE code"],
+  ["Total student profiles", "Available", students.length],
+  ["Student gender breakdown", "Partial", JSON.stringify(studentGender)],
+  ["Student nationality breakdown", "Partial", JSON.stringify(studentNationality)],
+  ["Student status breakdown", "Available", JSON.stringify(studentStatus)],
+  ["Programme/year/status enrolment", "Partial", enrolments.length + " enrolment rows"],
+  ["Total employee records", "Available", employees.length],
+  ["Employee type breakdown", "Partial", JSON.stringify(employeeType)],
+  ["Employee designation breakdown", "Partial", JSON.stringify(employeeDesignation)],
+  ["Employee department breakdown", "Partial", JSON.stringify(employeeDepartment)],
+  ["Department / programme / course lists", "Available", departments.length + " departments; " + programs.length + " programmes; " + courses.length + " courses"],
+  ["Placement offer statuses", "Partial", JSON.stringify(offerStatus)],
+  ["Joining verification statuses", "Partial", JSON.stringify(joiningStatus)],
+  ["Finance / infrastructure / scholarship / social group schedules", "Missing", "See Missing AISHE Inputs sheet"],
+ ]);
+ addSheet("Student Demographics", [
+  ["Breakdown", "Category", "Count"],
+  ...studentGender.map(([category,count]) => ["Gender",category,count]),
+  ...studentNationality.map(([category,count]) => ["Nationality",category,count]),
+  ...studentStatus.map(([category,count]) => ["Profile status",category,count]),
+ ]);
+ addSheet("Enrolment", [
+  ["Academic year","Programme code","Programme","Level","Enrollment status","Total records","Active records"],
+  ...Array.from(enrolmentRows.entries()).map(([key,value]) => [...key.split(" | "),value.count,value.active]),
+ ]);
+ addSheet("Employees", [
+  ["Breakdown","Category","Count"],
+  ...employeeType.map(([category,count])=>["Employment type",category,count]),
+  ...employeeStatus.map(([category,count])=>["Employee status",category,count]),
+  ...employeeDesignation.map(([category,count])=>["Designation",category,count]),
+  ...employeeDepartment.map(([category,count])=>["Department",category,count]),
+ ]);
+ addSheet("Departments", [["Code","Department","Active"], ...departments.map(item=>[item.code,item.name,item.isActive ? "Yes" : "No"])]);
+ addSheet("Programmes", [["Code","Programme","Level","Duration years","Department code","Department","Active"], ...programs.map(item=>[item.code,item.name,item.level,item.durationYears,item.department.code,item.department.name,item.isActive ? "Yes" : "No"])]);
+ addSheet("Courses", [["Code","Course","Credits","Department code","Department","Active"], ...courses.map(item=>[item.code,item.name,item.credits,item.department.code,item.department.name,item.isActive ? "Yes" : "No"])]);
+ addSheet("Placement Outcomes", [
+  ["Breakdown","Category","Count"],
+  ...offerStatus.map(([category,count])=>["Offer status",category,count]),
+  ...joiningStatus.map(([category,count])=>["Joining status",category,count]),
+  ["Offer rows","All recorded offers",offers.length],
+  ["CTC currency","Distinct values",Array.from(new Set(offers.map(item=>item.currency))).join(", ")],
+ ]);
+ addSheet("NIRF Metric Map", [
+  ["NIRF parameter","Coverage","Data readiness note"],
+  ...missingNirf,
+ ]);
+ addSheet("Missing AISHE Inputs", [["Required DCF field / schedule","Current gap"], ...missingAishe]);
+ addSheet("Validation Issues", [
+  ["Validation item"],
+  ...((Array.isArray(report.validationIssues) ? report.validationIssues : []).map((item) => [String(item)])),
+  ...(!report.mappingConfirmed ? [["Institution template mapping is not confirmed"]] : []),
+ ]);
+ const buffer = XLSX.write(workbook, { type: "buffer", bookType: "xlsx" }) as Buffer;
+ const safePeriod = report.reportingPeriod.replace(/[^A-Za-z0-9_-]/g, "-");
+ return { filename: report.reportType.toLowerCase() + "-preparation-" + safePeriod + "-v" + report.version + ".xlsx", buffer };
+}
+
 export async function listRegulatoryEvents(institutionId:string,id:string,pagination:PaginationParams){
  const report=await prisma.regulatoryReport.findFirst({where:{id,institutionId},select:{id:true}});
  if(!report)throw new AppError("Regulatory report not found",404);
