@@ -816,8 +816,8 @@ export default function SuperAdminPage() {
       subtitle="Global ACADLYX platform control"
       allowedRoles={["SUPER_ADMIN"]}
     >
-      <div className="min-h-full rounded-3xl bg-slate-50 pb-16">
-        <div className="mx-auto max-w-7xl space-y-6 p-4 sm:p-6 lg:p-8">
+      <div className="acadlyx-content-standard space-y-6 pb-10">
+        <div className="space-y-6">
           {error && (
             <ErrorPanel
               message={error}
