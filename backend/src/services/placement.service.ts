@@ -2490,6 +2490,9 @@ export async function verifyPlacementJoining(
   if (!offer) throw new AppError("Placement offer not found.", 404);
   await assertCanViewStudent(institutionId, actor, offer.studentId);
   const actualJoiningDate = input.actualJoiningDate ? new Date(input.actualJoiningDate) : null;
+  if (input.status === "VERIFIED" && !actualJoiningDate) {
+    throw new AppError("An actual joining date is required before a joining can be verified.", 422);
+  }
   if (actualJoiningDate && Number.isNaN(actualJoiningDate.getTime())) {
     throw new AppError("The actual joining date is invalid.", 422);
   }
