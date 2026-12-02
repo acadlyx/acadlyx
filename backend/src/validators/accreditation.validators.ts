@@ -1,0 +1,17 @@
+import {z} from "zod";
+import {optionalText,pageQuery} from "./common";
+const dateKey=z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+export const frameworkCreateSchema=z.object({code:z.string().trim().toUpperCase().regex(/^[A-Z0-9_-]{2,24}$/),name:z.string().trim().min(2).max(180),frameworkType:z.enum(["IQAC","NAAC","NBA"]),version:optionalText(60),cycleStart:dateKey.optional(),cycleEnd:dateKey.optional()});
+export const frameworkStatusSchema=z.object({status:z.enum(["ACTIVE","ARCHIVED"])});
+export const criterionCreateSchema=z.object({code:z.string().trim().toUpperCase().regex(/^[A-Z0-9_.-]{1,32}$/),title:z.string().trim().min(2).max(240),description:optionalText(4000),weightPercent:z.coerce.number().min(0).max(100).default(0)});
+export const evidenceCreateSchema=z.object({title:z.string().trim().min(2).max(200),evidenceType:z.string().trim().min(2).max(80),academicYear:optionalText(40),description:optionalText(4000),fileAssetId:z.string().uuid().optional(),externalReference:optionalText(500),validFrom:dateKey.optional(),validTo:dateKey.optional(),checksum:optionalText(128)}).refine(v=>Boolean(v.fileAssetId||v.externalReference),{message:"Private file or external reference required"});
+export const evidenceStatusSchema=z.object({status:z.enum(["SUBMITTED","VERIFIED","REJECTED","ARCHIVED"]),verificationNote:optionalText(1500)});
+export const actionCreateSchema=z.object({title:z.string().trim().min(2).max(180),actionRequired:z.string().trim().min(5).max(3000),department:optionalText(120),ownerId:z.string().uuid().optional(),dueDate:dateKey.optional()});
+export const actionUpdateSchema=z.object({status:z.enum(["IN_PROGRESS","COMPLETED","OVERDUE"]),completionNote:optionalText(1500)});
+export const deadlineCreateSchema=z.object({frameworkId:z.string().uuid().optional(),title:z.string().trim().min(2).max(180),description:optionalText(2000),dueDate:dateKey,assignedToId:z.string().uuid().optional()});
+export const deadlineStatusSchema=z.object({status:z.enum(["COMPLETED","CANCELLED"])});
+export const indicatorCreateSchema=z.object({criterionId:z.string().uuid().optional(),departmentId:z.string().uuid().optional(),code:z.string().trim().toUpperCase().regex(/^[A-Z0-9_.-]{2,40}$/),label:z.string().trim().min(2).max(180),periodStart:dateKey,periodEnd:dateKey,numericValue:z.coerce.number(),unit:z.string().trim().min(1).max(40),sourceReference:optionalText(240)});
+export const indicatorStatusSchema=z.object({status:z.enum(["VERIFIED","REJECTED"])});
+export const accreditationListQuery=z.object({...pageQuery,status:z.string().optional(),criterionId:z.string().uuid().optional(),departmentId:z.string().uuid().optional()});
+export const submissionCreateSchema=z.object({frameworkId:z.string().uuid().optional(),reportType:z.enum(["AQAR","SSR","SELF_STUDY","NBA_SAR","OTHER"]),reportingPeriod:z.string().trim().min(2).max(40),title:z.string().trim().min(2).max(180)});
+export const submissionUpdateSchema=z.object({status:z.enum(["IN_REVIEW","READY","SUBMITTED","ACCEPTED","RETURNED"]),validationSummary:optionalText(3000),submissionReference:optionalText(200)});

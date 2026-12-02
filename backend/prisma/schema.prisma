@@ -135,6 +135,57 @@ model Institution {
 
   admissionApplications AdmissionApplication[]
   employeeProfiles EmployeeProfile[]
+  employeeDocuments EmployeeDocument[]
+  employeeOnboardingTasks EmployeeOnboardingTask[]
+  workShifts WorkShift[]
+  employeeShiftAssignments EmployeeShiftAssignment[]
+  employeeAttendanceEvents EmployeeAttendanceEvent[]
+  employeeAttendanceDays EmployeeAttendanceDay[]
+  employeeOvertimeRequests EmployeeOvertimeRequest[]
+  payrollComponents PayrollComponent[]
+  payrollStructures PayrollSalaryStructure[]
+  payrollStructureItems PayrollStructureItem[]
+  employeeSalaryAssignments EmployeeSalaryAssignment[]
+  payrollStatutoryRules PayrollStatutoryRule[]
+  payrollRuns PayrollRun[]
+  payrollLines PayrollLine[]
+  payrollLineItems PayrollLineItem[]
+  employeeExpenseClaims EmployeeExpenseClaim[]
+  employeeExpenseEvents EmployeeExpenseEvent[]
+  employeeAdvanceRequests EmployeeAdvanceRequest[]
+  employeeAdvanceRepayments EmployeeAdvanceRepayment[]
+  employeeAdvanceEvents EmployeeAdvanceEvent[]
+  employeeTrainingPrograms EmployeeTrainingProgram[]
+  employeeTrainingEnrollments EmployeeTrainingEnrollment[]
+  employeeAppraisalCycles EmployeeAppraisalCycle[]
+  employeeAppraisals EmployeeAppraisal[]
+  employeeAppraisalKpis EmployeeAppraisalKpi[]
+  employeeWorkloadPlans EmployeeWorkloadPlan[]
+  employeeBenefitEnrollments EmployeeBenefitEnrollment[]
+  employeeExitCases EmployeeExitCase[]
+  employeeExitEvents EmployeeExitEvent[]
+  employeeExitChecklistItems EmployeeExitChecklistItem[]
+  accreditationFrameworks AccreditationFramework[]
+  accreditationCriteria AccreditationCriterion[]
+  accreditationEvidence AccreditationEvidence[]
+  accreditationActionReports AccreditationActionTakenReport[]
+  accreditationDeadlines AccreditationDeadline[]
+  qualityIndicators InstitutionQualityIndicator[]
+  accreditationSubmissions AccreditationSubmission[]
+  regulatoryReports RegulatoryReport[]
+  regulatoryReportEvents RegulatoryReportEvent[]
+  complianceRegisterItems ComplianceRegisterItem[]
+  complianceRegisterEvents ComplianceRegisterEvent[]
+  communicationConsents CommunicationConsent[]
+  communicationConsentEvents CommunicationConsentEvent[]
+  communicationDeliveries CommunicationDelivery[]
+  communicationDeliveryEvents CommunicationDeliveryEvent[]
+  accountingAccounts AccountingAccount[]
+  accountingJournalEntries AccountingJournalEntry[]
+  accountingJournalLines AccountingJournalLine[]
+  accountingJournalEvents AccountingJournalEvent[]
+  budgets InstitutionBudget[]
+  budgetEvents InstitutionBudgetEvent[]
   hrRequisitions HrRequisition[]
   hrApplicants HrApplicant[]
   hrApplicantEvents HrApplicantEvent[]
@@ -314,6 +365,75 @@ model User {
   deletedUsers            User[] @relation("UserDeletedBy")
 
   employeeProfile EmployeeProfile?
+  uploadedEmployeeDocuments EmployeeDocument[] @relation("HrEmployeeDocumentUploader")
+  verifiedEmployeeDocuments EmployeeDocument[] @relation("HrEmployeeDocumentVerifier")
+  createdOnboardingTasks EmployeeOnboardingTask[] @relation("HrOnboardingTaskCreator")
+  assignedOnboardingTasks EmployeeOnboardingTask[] @relation("HrOnboardingTaskAssignee")
+  completedOnboardingTasks EmployeeOnboardingTask[] @relation("HrOnboardingTaskCompleter")
+  employeeShiftsAssigned EmployeeShiftAssignment[] @relation("HrShiftAssignedBy")
+  employeeAttendanceRecorded EmployeeAttendanceEvent[] @relation("HrAttendanceRecordedBy")
+  employeeAttendanceReviewed EmployeeAttendanceDay[] @relation("HrAttendanceReviewedBy")
+  employeeOvertimeReviewed EmployeeOvertimeRequest[] @relation("HrOvertimeReviewedBy")
+  employeeSalaryAssigned EmployeeSalaryAssignment[] @relation("HrSalaryAssignedBy")
+  payrollStatutoryVerified PayrollStatutoryRule[] @relation("PayrollRuleVerifiedBy")
+  payrollRunsCreated PayrollRun[] @relation("PayrollRunCreatedBy")
+  payrollRunsApproved PayrollRun[] @relation("PayrollRunApprovedBy")
+  employeeExpenseReviews EmployeeExpenseClaim[] @relation("HrExpenseReviewedBy")
+  employeeExpensePayments EmployeeExpenseClaim[] @relation("HrExpensePaidBy")
+  employeeExpenseEventsChanged EmployeeExpenseEvent[] @relation("HrExpenseEventChangedBy")
+  employeeAdvanceApprovals EmployeeAdvanceRequest[] @relation("HrAdvanceApprovedBy")
+  employeeAdvanceDisbursements EmployeeAdvanceRequest[] @relation("HrAdvanceDisbursedBy")
+  employeeAdvanceRepaymentsRecorded EmployeeAdvanceRepayment[] @relation("HrAdvanceRepaymentRecordedBy")
+  employeeAdvanceEventsChanged EmployeeAdvanceEvent[] @relation("HrAdvanceEventChangedBy")
+  employeeTrainingProgramsCreated EmployeeTrainingProgram[] @relation("HrTrainingProgramCreator")
+  employeeTrainingEnrollmentsVerified EmployeeTrainingEnrollment[] @relation("HrTrainingEnrollmentVerifier")
+  employeeAppraisalCyclesCreated EmployeeAppraisalCycle[] @relation("HrAppraisalCycleCreator")
+  employeeAppraisalsReviewed EmployeeAppraisal[] @relation("HrAppraisalReviewer")
+  employeeAppraisalsApproved EmployeeAppraisal[] @relation("HrAppraisalReviewedBy")
+  employeeWorkloadPlansCreated EmployeeWorkloadPlan[] @relation("HrWorkloadPlanCreator")
+  employeeWorkloadPlansApproved EmployeeWorkloadPlan[] @relation("HrWorkloadPlanApprover")
+  employeeBenefitEnrollmentsCreated EmployeeBenefitEnrollment[] @relation("HrBenefitEnrollmentCreator")
+  employeeExitCasesCreated EmployeeExitCase[] @relation("HrExitCreatedBy")
+  employeeExitCasesReviewed EmployeeExitCase[] @relation("HrExitReviewedBy")
+  employeeExitSettlementsPaid EmployeeExitCase[] @relation("HrExitPaidBy")
+  employeeExitEventsChanged EmployeeExitEvent[] @relation("HrExitEventChangedBy")
+  employeeExitChecklistAssigned EmployeeExitChecklistItem[] @relation("HrExitChecklistAssignee")
+  employeeExitChecklistCleared EmployeeExitChecklistItem[] @relation("HrExitChecklistClearedBy")
+  accreditationFrameworksCreated AccreditationFramework[] @relation("AccreditationFrameworkCreator")
+  accreditationEvidenceCollected AccreditationEvidence[] @relation("AccreditationEvidenceCollector")
+  accreditationEvidenceVerified AccreditationEvidence[] @relation("AccreditationEvidenceVerifier")
+  accreditationActionReportsCreated AccreditationActionTakenReport[] @relation("AccreditationActionCreator")
+  accreditationActionReportsAssigned AccreditationActionTakenReport[] @relation("AccreditationActionAssignee")
+  accreditationDeadlinesCreated AccreditationDeadline[] @relation("AccreditationDeadlineCreator")
+  accreditationDeadlinesAssigned AccreditationDeadline[] @relation("AccreditationDeadlineAssignee")
+  accreditationSubmissionsCreated AccreditationSubmission[] @relation("AccreditationSubmissionCreator")
+  regulatoryReportsCreated RegulatoryReport[] @relation("RegulatoryReportCreator")
+  regulatoryReportsMappingConfirmed RegulatoryReport[] @relation("RegulatoryReportMappingConfirmer")
+  regulatoryReportsSubmitted RegulatoryReport[] @relation("RegulatoryReportSubmitter")
+  regulatoryReportEventsChanged RegulatoryReportEvent[] @relation("RegulatoryReportEventChanger")
+  complianceItemsOwned ComplianceRegisterItem[] @relation("ComplianceItemOwner")
+  complianceItemsCreated ComplianceRegisterItem[] @relation("ComplianceItemCreator")
+  complianceItemsReviewed ComplianceRegisterItem[] @relation("ComplianceItemReviewer")
+  complianceItemsApproved ComplianceRegisterItem[] @relation("ComplianceItemApprover")
+  complianceEventsChanged ComplianceRegisterEvent[] @relation("ComplianceEventChanger")
+  communicationConsents CommunicationConsent[]
+  communicationConsentsChanged CommunicationConsent[] @relation("CommunicationConsentChanger")
+  communicationConsentEventsChanged CommunicationConsentEvent[] @relation("CommunicationConsentEventChanger")
+  communicationDeliveriesReceived CommunicationDelivery[] @relation("CommunicationDeliveryRecipient")
+  communicationDeliveriesCreated CommunicationDelivery[] @relation("CommunicationDeliveryCreator")
+  communicationDeliveryEventsChanged CommunicationDeliveryEvent[] @relation("CommunicationDeliveryEventChanger")
+  accountingAccountsCreated AccountingAccount[] @relation("AccountingAccountCreator")
+  accountingJournalsCreated AccountingJournalEntry[] @relation("AccountingJournalCreator")
+  accountingJournalsSubmitted AccountingJournalEntry[] @relation("AccountingJournalSubmitter")
+  accountingJournalsApproved AccountingJournalEntry[] @relation("AccountingJournalApprover")
+  accountingJournalsPosted AccountingJournalEntry[] @relation("AccountingJournalPoster")
+  accountingJournalsReversed AccountingJournalEntry[] @relation("AccountingJournalReverser")
+  accountingJournalEventsChanged AccountingJournalEvent[] @relation("AccountingJournalEventChanger")
+  budgetsCreated InstitutionBudget[] @relation("InstitutionBudgetCreator")
+  budgetsSubmitted InstitutionBudget[] @relation("InstitutionBudgetSubmitter")
+  budgetsApproved InstitutionBudget[] @relation("InstitutionBudgetApprover")
+  budgetsActivated InstitutionBudget[] @relation("InstitutionBudgetActivator")
+  budgetEventsChanged InstitutionBudgetEvent[] @relation("InstitutionBudgetEventChanger")
   hrRequisitionsCreated HrRequisition[] @relation("HrRequisitionCreatedBy")
   hrRequisitionsApproved HrRequisition[] @relation("HrRequisitionApprovedBy")
   hrApplicantEvents HrApplicantEvent[] @relation("HrApplicantEventChangedBy")
@@ -545,6 +665,7 @@ model Department {
 
   employeeProfiles EmployeeProfile[]
   hrRequisitions HrRequisition[]
+  qualityIndicators InstitutionQualityIndicator[]
 
   @@unique([institutionId, code])
   @@unique([institutionId, id])
@@ -2109,6 +2230,8 @@ model FileAsset {
   id            String       @id @default(uuid())
   institutionId String?
   institution   Institution? @relation(fields: [institutionId], references: [id], onDelete: SetNull)
+  employeeDocument EmployeeDocument?
+  accreditationEvidence AccreditationEvidence[]
   ownerId       String?
   provider      String
   publicId      String
@@ -2236,11 +2359,11 @@ model EmployeeProfile {
   id                    String      @id @default(uuid())
   institutionId         String
   institution           Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
-  userId                String      @unique
-  user                  User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId                String
+  user                  User        @relation(fields: [institutionId, userId], references: [institutionId, id], onDelete: Cascade)
   employeeCode          String
   departmentId          String?
-  department            Department? @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+  department            Department? @relation(fields: [institutionId, departmentId], references: [institutionId, id], onDelete: Restrict)
   designation           String
   /// FULL_TIME | PART_TIME | CONTRACT | VISITING
   employmentType        String      @default("FULL_TIME")
@@ -2251,13 +2374,1370 @@ model EmployeeProfile {
   address               String?
   emergencyContactName  String?
   emergencyContactPhone String?
+  documents             EmployeeDocument[]
+  onboardingTasks       EmployeeOnboardingTask[]
+  shiftAssignments      EmployeeShiftAssignment[]
+  attendanceEvents      EmployeeAttendanceEvent[]
+  attendanceDays        EmployeeAttendanceDay[]
+  overtimeRequests      EmployeeOvertimeRequest[]
+  salaryAssignments     EmployeeSalaryAssignment[]
+  payrollLines          PayrollLine[]
+  expenseClaims         EmployeeExpenseClaim[]
+  advanceRequests       EmployeeAdvanceRequest[]
+  trainingEnrollments   EmployeeTrainingEnrollment[]
+  appraisals            EmployeeAppraisal[]
+  workloadPlans         EmployeeWorkloadPlan[]
+  benefitEnrollments    EmployeeBenefitEnrollment[]
+  exitCases             EmployeeExitCase[]
   createdAt             DateTime    @default(now())
   updatedAt             DateTime    @updatedAt
 
   @@unique([institutionId, employeeCode])
+  @@unique([institutionId, id])
+  @@unique([institutionId, userId])
   @@index([institutionId, status])
   @@index([departmentId])
   @@map("employee_profiles")
+}
+
+model EmployeeDocument {
+  id                String          @id @default(uuid())
+  institutionId     String
+  institution       Institution     @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  employeeProfileId String
+  employeeProfile   EmployeeProfile @relation(fields: [institutionId, employeeProfileId], references: [institutionId, id], onDelete: Cascade)
+  fileAssetId       String           @unique
+  fileAsset         FileAsset        @relation(fields: [fileAssetId], references: [id], onDelete: Restrict)
+  uploadedById      String
+  uploadedBy        User             @relation("HrEmployeeDocumentUploader", fields: [institutionId, uploadedById], references: [institutionId, id], onDelete: Restrict)
+  verifiedById      String?
+  verifiedBy        User?            @relation("HrEmployeeDocumentVerifier", fields: [institutionId, verifiedById], references: [institutionId, id], onDelete: Restrict)
+  title             String
+  category          String
+  issueDate         DateTime?
+  expiryDate        DateTime?
+  status            String           @default("PENDING_VERIFICATION")
+  verificationNote  String?
+  verifiedAt        DateTime?
+  version           Int              @default(1)
+  createdAt         DateTime         @default(now())
+  updatedAt         DateTime         @updatedAt
+
+  @@index([institutionId, employeeProfileId, category, status])
+  @@index([institutionId, expiryDate, status])
+  @@map("employee_documents")
+}
+
+model EmployeeOnboardingTask {
+  id                String          @id @default(uuid())
+  institutionId     String
+  institution       Institution     @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  employeeProfileId String
+  employeeProfile   EmployeeProfile @relation(fields: [institutionId, employeeProfileId], references: [institutionId, id], onDelete: Cascade)
+  title             String
+  description       String?
+  isRequired        Boolean         @default(true)
+  dueDate           DateTime?
+  assignedToId      String?
+  assignedTo        User?           @relation("HrOnboardingTaskAssignee", fields: [institutionId, assignedToId], references: [institutionId, id], onDelete: Restrict)
+  status            String          @default("PENDING")
+  completedAt       DateTime?
+  completedById     String?
+  completedBy       User?           @relation("HrOnboardingTaskCompleter", fields: [institutionId, completedById], references: [institutionId, id], onDelete: Restrict)
+  completionNote    String?
+  createdById       String
+  createdBy         User            @relation("HrOnboardingTaskCreator", fields: [institutionId, createdById], references: [institutionId, id], onDelete: Restrict)
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+
+  @@unique([institutionId, employeeProfileId, title])
+  @@index([institutionId, employeeProfileId, status, dueDate])
+  @@index([institutionId, assignedToId, status, dueDate])
+  @@map("employee_onboarding_tasks")
+}
+
+model WorkShift {
+  id              String      @id @default(uuid())
+  institutionId   String
+  institution     Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  name            String
+  code            String
+  startTime       String
+  endTime         String
+  timeZone        String      @default("Asia/Kolkata")
+  graceMinutes    Int         @default(0)
+  breakMinutes    Int         @default(0)
+  weeklyOffDays   Int[]       @default([])
+  isActive        Boolean     @default(true)
+  assignments    EmployeeShiftAssignment[]
+  attendanceDays EmployeeAttendanceDay[]
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+
+  @@unique([institutionId, code])
+  @@unique([institutionId, id])
+  @@index([institutionId, isActive])
+  @@map("work_shifts")
+}
+
+model EmployeeShiftAssignment {
+  id                String          @id @default(uuid())
+  institutionId     String
+  institution       Institution     @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  employeeProfileId String
+  employeeProfile   EmployeeProfile @relation(fields: [institutionId, employeeProfileId], references: [institutionId, id], onDelete: Cascade)
+  shiftId           String
+  shift             WorkShift       @relation(fields: [institutionId, shiftId], references: [institutionId, id], onDelete: Restrict)
+  effectiveFrom     DateTime        @db.Date
+  effectiveTo       DateTime?       @db.Date
+  isActive          Boolean         @default(true)
+  assignedById      String
+  assignedBy        User            @relation("HrShiftAssignedBy", fields: [institutionId, assignedById], references: [institutionId, id], onDelete: Restrict)
+  createdAt         DateTime        @default(now())
+
+  @@unique([institutionId, id])
+  @@index([institutionId, employeeProfileId, effectiveFrom, effectiveTo])
+  @@index([institutionId, shiftId, effectiveFrom])
+  @@map("employee_shift_assignments")
+}
+
+model EmployeeAttendanceEvent {
+  id                String          @id @default(uuid())
+  institutionId     String
+  institution       Institution     @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  employeeProfileId String
+  employeeProfile   EmployeeProfile @relation(fields: [institutionId, employeeProfileId], references: [institutionId, id], onDelete: Cascade)
+  workDate          DateTime        @db.Date
+  eventType         String
+  source            String          @default("MANUAL")
+  recordedAt        DateTime        @default(now())
+  recordedById      String
+  recordedBy        User            @relation("HrAttendanceRecordedBy", fields: [institutionId, recordedById], references: [institutionId, id], onDelete: Restrict)
+  idempotencyKey    String?
+  externalEventId   String?
+  deviceIdentifier  String?
+  note              String?
+
+  @@unique([institutionId, idempotencyKey])
+  @@unique([institutionId, source, externalEventId])
+  @@index([institutionId, employeeProfileId, workDate, recordedAt])
+  @@index([institutionId, workDate, eventType])
+  @@map("employee_attendance_events")
+}
+
+model EmployeeAttendanceDay {
+  id                String          @id @default(uuid())
+  institutionId     String
+  institution       Institution     @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  employeeProfileId String
+  employeeProfile   EmployeeProfile @relation(fields: [institutionId, employeeProfileId], references: [institutionId, id], onDelete: Cascade)
+  shiftId           String
+  shift             WorkShift       @relation(fields: [institutionId, shiftId], references: [institutionId, id], onDelete: Restrict)
+  workDate          DateTime        @db.Date
+  firstIn           DateTime?
+  lastOut           DateTime?
+  totalWorkMinutes  Int             @default(0)
+  breakMinutes      Int             @default(0)
+  lateMinutes       Int             @default(0)
+  earlyLeaveMinutes Int             @default(0)
+  overtimeMinutes   Int             @default(0)
+  status            String          @default("INCOMPLETE")
+  reviewedById      String?
+  reviewedBy        User?           @relation("HrAttendanceReviewedBy", fields: [institutionId, reviewedById], references: [institutionId, id], onDelete: Restrict)
+  reviewedAt        DateTime?
+  reviewNote        String?
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+
+  overtimeRequests EmployeeOvertimeRequest[]
+  @@unique([institutionId, id])
+  @@unique([institutionId, employeeProfileId, workDate])
+  @@index([institutionId, workDate, status])
+  @@index([institutionId, employeeProfileId, workDate])
+  @@map("employee_attendance_days")
+}
+
+model EmployeeOvertimeRequest {
+  id                String              @id @default(uuid())
+  institutionId     String
+  institution       Institution         @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  employeeProfileId String
+  employeeProfile   EmployeeProfile     @relation(fields: [institutionId, employeeProfileId], references: [institutionId, id], onDelete: Cascade)
+  attendanceDayId   String
+  attendanceDay     EmployeeAttendanceDay @relation(fields: [institutionId, attendanceDayId], references: [institutionId, id], onDelete: Restrict)
+  requestedMinutes  Int
+  approvedMinutes   Int?
+  reason            String
+  status            String              @default("PENDING")
+  requestedAt       DateTime            @default(now())
+  reviewedById      String?
+  reviewedBy        User?               @relation("HrOvertimeReviewedBy", fields: [institutionId, reviewedById], references: [institutionId, id], onDelete: Restrict)
+  reviewedAt        DateTime?
+  reviewNote        String?
+
+  @@unique([institutionId, id])
+  @@unique([institutionId, employeeProfileId, attendanceDayId])
+  @@index([institutionId, status, requestedAt])
+  @@index([institutionId, employeeProfileId, requestedAt])
+  @@map("employee_overtime_requests")
+}
+
+model PayrollComponent {
+  id              String      @id @default(uuid())
+  institutionId   String
+  institution     Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  code            String
+  name            String
+  category        String      // EARNING | DEDUCTION
+  calculationType String      // FIXED | PERCENTAGE_OF_BASIC | PERCENTAGE_OF_GROSS
+  isTaxable       Boolean     @default(true)
+  isActive        Boolean     @default(true)
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+  structureItems  PayrollStructureItem[]
+
+  @@unique([institutionId, code])
+  @@unique([institutionId, id])
+  @@index([institutionId, category, isActive])
+  @@map("payroll_components")
+}
+
+model PayrollSalaryStructure {
+  id            String      @id @default(uuid())
+  institutionId String
+  institution   Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  name          String
+  code          String
+  currency      String      @default("INR")
+  effectiveFrom DateTime    @db.Date
+  effectiveTo   DateTime?   @db.Date
+  status        String      @default("DRAFT") // DRAFT | ACTIVE | ARCHIVED
+  items         PayrollStructureItem[]
+  assignments   EmployeeSalaryAssignment[]
+  payrollLines  PayrollLine[]
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+
+  @@unique([institutionId, code])
+  @@unique([institutionId, id])
+  @@index([institutionId, status, effectiveFrom, effectiveTo])
+  @@map("payroll_salary_structures")
+}
+
+model PayrollStructureItem {
+  id                String                @id @default(uuid())
+  institutionId     String
+  institution       Institution           @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  salaryStructureId String
+  salaryStructure   PayrollSalaryStructure @relation(fields: [institutionId, salaryStructureId], references: [institutionId, id], onDelete: Cascade)
+  componentId       String
+  component         PayrollComponent      @relation(fields: [institutionId, componentId], references: [institutionId, id], onDelete: Restrict)
+  amount            Decimal               @default(0) @db.Decimal(12, 2)
+  percentage        Decimal?              @db.Decimal(7, 4)
+  createdAt         DateTime              @default(now())
+
+  @@unique([institutionId, salaryStructureId, componentId])
+  @@unique([institutionId, id])
+  @@index([institutionId, salaryStructureId])
+  @@map("payroll_structure_items")
+}
+
+model EmployeeSalaryAssignment {
+  id                String                @id @default(uuid())
+  institutionId     String
+  institution       Institution           @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  employeeProfileId String
+  employeeProfile   EmployeeProfile       @relation(fields: [institutionId, employeeProfileId], references: [institutionId, id], onDelete: Cascade)
+  salaryStructureId String
+  salaryStructure   PayrollSalaryStructure @relation(fields: [institutionId, salaryStructureId], references: [institutionId, id], onDelete: Restrict)
+  effectiveFrom     DateTime              @db.Date
+  effectiveTo       DateTime?             @db.Date
+  isActive          Boolean               @default(true)
+  assignedById      String
+  assignedBy        User                  @relation("HrSalaryAssignedBy", fields: [institutionId, assignedById], references: [institutionId, id], onDelete: Restrict)
+  createdAt         DateTime              @default(now())
+
+  @@unique([institutionId, id])
+  @@index([institutionId, employeeProfileId, effectiveFrom, effectiveTo])
+  @@index([institutionId, salaryStructureId, effectiveFrom])
+  @@map("employee_salary_assignments")
+}
+
+model PayrollStatutoryRule {
+  id                  String      @id @default(uuid())
+  institutionId       String
+  institution         Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  code                String
+  name                String
+  ruleType            String      // PF | ESI | TDS | OTHER
+  contributionSide    String      // EMPLOYEE | EMPLOYER | BOTH
+  calculationBase     String      // BASIC | GROSS | TAXABLE_GROSS
+  ratePercent         Decimal     @default(0) @db.Decimal(7, 4)
+  fixedAmount         Decimal?    @db.Decimal(12, 2)
+  calculationCap      Decimal?    @db.Decimal(12, 2)
+  isApplicable        Boolean     @default(false)
+  verificationStatus  String      @default("DRAFT") // DRAFT | VERIFIED | SUSPENDED
+  jurisdiction        String?
+  referenceUrl        String?
+  verificationNote    String?
+  effectiveFrom       DateTime    @db.Date
+  effectiveTo         DateTime?   @db.Date
+  verifiedById        String?
+  verifiedBy          User?       @relation("PayrollRuleVerifiedBy", fields: [institutionId, verifiedById], references: [institutionId, id], onDelete: Restrict)
+  verifiedAt          DateTime?
+  createdAt           DateTime    @default(now())
+  updatedAt           DateTime    @updatedAt
+
+  @@unique([institutionId, code])
+  @@unique([institutionId, id])
+  @@index([institutionId, ruleType, isApplicable, verificationStatus])
+  @@index([institutionId, effectiveFrom, effectiveTo])
+  @@map("payroll_statutory_rules")
+}
+
+model PayrollRun {
+  id                String      @id @default(uuid())
+  institutionId     String
+  institution       Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  periodStart       DateTime    @db.Date
+  periodEnd         DateTime    @db.Date
+  currency          String      @default("INR")
+  status            String      @default("DRAFT") // DRAFT | APPROVED | REJECTED | PAID | VOID
+  employeeCount     Int         @default(0)
+  grossTotal        Decimal     @default(0) @db.Decimal(16, 2)
+  employeeDeductions Decimal    @default(0) @db.Decimal(16, 2)
+  employerContributions Decimal @default(0) @db.Decimal(16, 2)
+  netTotal          Decimal     @default(0) @db.Decimal(16, 2)
+  createdById       String
+  createdBy         User        @relation("PayrollRunCreatedBy", fields: [institutionId, createdById], references: [institutionId, id], onDelete: Restrict)
+  approvedById      String?
+  approvedBy        User?       @relation("PayrollRunApprovedBy", fields: [institutionId, approvedById], references: [institutionId, id], onDelete: Restrict)
+  approvedAt        DateTime?
+  reviewNote        String?
+  lines             PayrollLine[]
+  createdAt         DateTime    @default(now())
+  updatedAt         DateTime    @updatedAt
+
+  @@unique([institutionId, id])
+  @@unique([institutionId, periodStart, periodEnd])
+  @@index([institutionId, status, periodStart])
+  @@map("payroll_runs")
+}
+
+model PayrollLine {
+  id                   String                @id @default(uuid())
+  institutionId        String
+  institution          Institution           @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  payrollRunId         String
+  payrollRun           PayrollRun            @relation(fields: [institutionId, payrollRunId], references: [institutionId, id], onDelete: Cascade)
+  employeeProfileId    String
+  employeeProfile      EmployeeProfile       @relation(fields: [institutionId, employeeProfileId], references: [institutionId, id], onDelete: Restrict)
+  salaryStructureId    String
+  salaryStructure      PayrollSalaryStructure @relation(fields: [institutionId, salaryStructureId], references: [institutionId, id], onDelete: Restrict)
+  basicAmount          Decimal               @db.Decimal(12, 2)
+  grossAmount          Decimal               @db.Decimal(12, 2)
+  employeeDeduction    Decimal               @db.Decimal(12, 2)
+  employerContribution Decimal               @db.Decimal(12, 2)
+  netAmount            Decimal               @db.Decimal(12, 2)
+  payslipNumber        String
+  status               String                @default("GENERATED")
+  generatedAt          DateTime              @default(now())
+  items                PayrollLineItem[]
+
+  @@unique([institutionId, id])
+  @@unique([institutionId, payrollRunId, employeeProfileId])
+  @@unique([institutionId, payslipNumber])
+  @@index([institutionId, employeeProfileId, generatedAt])
+  @@map("payroll_lines")
+}
+
+model PayrollLineItem {
+  id             String      @id @default(uuid())
+  institutionId  String
+  institution    Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  payrollLineId  String
+  payrollLine    PayrollLine @relation(fields: [institutionId, payrollLineId], references: [institutionId, id], onDelete: Cascade)
+  code           String
+  name           String
+  category       String      // EARNING | DEDUCTION | EMPLOYER_CONTRIBUTION
+  amount         Decimal     @db.Decimal(12, 2)
+  sourceType     String      // SALARY_COMPONENT | STATUTORY_RULE
+  createdAt      DateTime    @default(now())
+
+  @@index([institutionId, payrollLineId])
+  @@map("payroll_line_items")
+}
+
+model EmployeeExpenseClaim {
+  id                String          @id @default(uuid())
+  institutionId     String
+  institution       Institution     @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  employeeProfileId String
+  employeeProfile   EmployeeProfile @relation(fields: [institutionId, employeeProfileId], references: [institutionId, id], onDelete: Cascade)
+  claimNumber       String
+  category          String
+  merchantName      String?
+  description       String
+  incurredOn        DateTime        @db.Date
+  currency          String          @default("INR")
+  requestedAmount   Decimal         @db.Decimal(12, 2)
+  approvedAmount    Decimal?        @db.Decimal(12, 2)
+  status            String          @default("DRAFT")
+  submittedAt       DateTime?
+  reviewedById      String?
+  reviewedBy        User?           @relation("HrExpenseReviewedBy", fields: [institutionId, reviewedById], references: [institutionId, id], onDelete: Restrict)
+  reviewedAt        DateTime?
+  reviewNote        String?
+  paidById          String?
+  paidBy            User?           @relation("HrExpensePaidBy", fields: [institutionId, paidById], references: [institutionId, id], onDelete: Restrict)
+  paidAt            DateTime?
+  paymentReference  String?
+  events            EmployeeExpenseEvent[]
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+
+  @@unique([institutionId, id])
+  @@unique([institutionId, claimNumber])
+  @@index([institutionId, employeeProfileId, incurredOn])
+  @@index([institutionId, status, submittedAt])
+  @@map("employee_expense_claims")
+}
+
+model EmployeeExpenseEvent {
+  id            String              @id @default(uuid())
+  institutionId String
+  institution   Institution         @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  claimId       String
+  claim         EmployeeExpenseClaim @relation(fields: [institutionId, claimId], references: [institutionId, id], onDelete: Cascade)
+  fromStatus    String?
+  toStatus      String
+  note          String?
+  amount        Decimal?            @db.Decimal(12, 2)
+  changedById   String
+  changedBy     User                @relation("HrExpenseEventChangedBy", fields: [institutionId, changedById], references: [institutionId, id], onDelete: Restrict)
+  createdAt     DateTime            @default(now())
+
+  @@index([institutionId, claimId, createdAt])
+  @@map("employee_expense_events")
+}
+
+model EmployeeAdvanceRequest {
+  id                String          @id @default(uuid())
+  institutionId     String
+  institution       Institution     @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  employeeProfileId String
+  employeeProfile   EmployeeProfile @relation(fields: [institutionId, employeeProfileId], references: [institutionId, id], onDelete: Cascade)
+  advanceNumber     String
+  purpose           String
+  currency          String          @default("INR")
+  requestedAmount   Decimal         @db.Decimal(12, 2)
+  approvedAmount    Decimal?        @db.Decimal(12, 2)
+  disbursedAmount   Decimal?        @db.Decimal(12, 2)
+  repaidAmount      Decimal         @default(0) @db.Decimal(12, 2)
+  outstandingAmount Decimal         @default(0) @db.Decimal(12, 2)
+  status            String          @default("PENDING")
+  requestedAt       DateTime        @default(now())
+  approvedById      String?
+  approvedBy        User?           @relation("HrAdvanceApprovedBy", fields: [institutionId, approvedById], references: [institutionId, id], onDelete: Restrict)
+  approvedAt        DateTime?
+  approvalNote      String?
+  disbursedById     String?
+  disbursedBy       User?           @relation("HrAdvanceDisbursedBy", fields: [institutionId, disbursedById], references: [institutionId, id], onDelete: Restrict)
+  disbursedAt       DateTime?
+  disbursementReference String?
+  repayments        EmployeeAdvanceRepayment[]
+  events            EmployeeAdvanceEvent[]
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+
+  @@unique([institutionId, id])
+  @@unique([institutionId, advanceNumber])
+  @@index([institutionId, employeeProfileId, requestedAt])
+  @@index([institutionId, status, requestedAt])
+  @@map("employee_advance_requests")
+}
+
+model EmployeeAdvanceRepayment {
+  id            String               @id @default(uuid())
+  institutionId String
+  institution   Institution          @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  advanceId     String
+  advance       EmployeeAdvanceRequest @relation(fields: [institutionId, advanceId], references: [institutionId, id], onDelete: Cascade)
+  amount        Decimal              @db.Decimal(12, 2)
+  repaymentDate DateTime             @db.Date
+  method        String
+  reference     String?
+  note          String?
+  recordedById  String
+  recordedBy    User                 @relation("HrAdvanceRepaymentRecordedBy", fields: [institutionId, recordedById], references: [institutionId, id], onDelete: Restrict)
+  createdAt     DateTime             @default(now())
+
+  @@unique([institutionId, id])
+  @@index([institutionId, advanceId, repaymentDate])
+  @@map("employee_advance_repayments")
+}
+
+model EmployeeAdvanceEvent {
+  id            String                 @id @default(uuid())
+  institutionId String
+  institution   Institution            @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  advanceId     String
+  advance       EmployeeAdvanceRequest @relation(fields: [institutionId, advanceId], references: [institutionId, id], onDelete: Cascade)
+  fromStatus    String?
+  toStatus      String
+  note          String?
+  amount        Decimal?               @db.Decimal(12, 2)
+  changedById   String
+  changedBy     User                   @relation("HrAdvanceEventChangedBy", fields: [institutionId, changedById], references: [institutionId, id], onDelete: Restrict)
+  createdAt     DateTime               @default(now())
+
+  @@index([institutionId, advanceId, createdAt])
+  @@map("employee_advance_events")
+}
+
+model EmployeeTrainingProgram {
+  id             String      @id @default(uuid())
+  institutionId  String
+  institution    Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  code           String
+  title          String
+  programType    String      // FDP | WORKSHOP | SEMINAR | WEBINAR | CERTIFICATION | OTHER
+  provider       String?
+  description    String?
+  deliveryMode   String      @default("ONSITE") // ONSITE | ONLINE | HYBRID
+  venue          String?
+  startDate      DateTime    @db.Date
+  endDate        DateTime    @db.Date
+  durationHours  Decimal     @db.Decimal(7,2)
+  capacity       Int?
+  status         String      @default("DRAFT") // DRAFT | PUBLISHED | CLOSED | CANCELLED
+  createdById    String
+  createdBy      User        @relation("HrTrainingProgramCreator", fields: [institutionId, createdById], references: [institutionId, id], onDelete: Restrict)
+  enrollments    EmployeeTrainingEnrollment[]
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+
+  @@unique([institutionId, id])
+  @@unique([institutionId, code])
+  @@index([institutionId, status, startDate])
+  @@map("employee_training_programs")
+}
+
+model EmployeeTrainingEnrollment {
+  id                  String                  @id @default(uuid())
+  institutionId       String
+  institution         Institution             @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  programId           String
+  program             EmployeeTrainingProgram @relation(fields: [institutionId, programId], references: [institutionId, id], onDelete: Cascade)
+  employeeProfileId   String
+  employeeProfile     EmployeeProfile         @relation(fields: [institutionId, employeeProfileId], references: [institutionId, id], onDelete: Cascade)
+  status              String                  @default("REGISTERED") // REGISTERED | ATTENDED | COMPLETED | NOT_COMPLETED | CANCELLED
+  attendancePercent   Decimal                 @default(0) @db.Decimal(5,2)
+  completionDate      DateTime?               @db.Date
+  certificateReference String?
+  certificateIssuedAt DateTime?
+  verifiedById        String?
+  verifiedBy          User?                   @relation("HrTrainingEnrollmentVerifier", fields: [institutionId, verifiedById], references: [institutionId, id], onDelete: Restrict)
+  completionNote      String?
+  createdAt           DateTime                @default(now())
+  updatedAt           DateTime                @updatedAt
+
+  @@unique([institutionId, id])
+  @@unique([institutionId, programId, employeeProfileId])
+  @@index([institutionId, employeeProfileId, status])
+  @@index([institutionId, programId, status])
+  @@map("employee_training_enrollments")
+}
+
+model EmployeeAppraisalCycle {
+  id             String      @id @default(uuid())
+  institutionId  String
+  institution    Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  name           String
+  periodStart    DateTime    @db.Date
+  periodEnd      DateTime    @db.Date
+  dueDate        DateTime?   @db.Date
+  status         String      @default("DRAFT") // DRAFT | OPEN | CLOSED
+  createdById    String
+  createdBy      User        @relation("HrAppraisalCycleCreator", fields: [institutionId, createdById], references: [institutionId, id], onDelete: Restrict)
+  appraisals     EmployeeAppraisal[]
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+
+  @@unique([institutionId, id])
+  @@unique([institutionId, name, periodStart])
+  @@index([institutionId, status, periodStart, periodEnd])
+  @@map("employee_appraisal_cycles")
+}
+
+model EmployeeAppraisal {
+  id                String                @id @default(uuid())
+  institutionId     String
+  institution       Institution           @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  cycleId           String
+  cycle             EmployeeAppraisalCycle @relation(fields: [institutionId, cycleId], references: [institutionId, id], onDelete: Cascade)
+  employeeProfileId String
+  employeeProfile   EmployeeProfile       @relation(fields: [institutionId, employeeProfileId], references: [institutionId, id], onDelete: Cascade)
+  reviewerId        String
+  reviewer          User                  @relation("HrAppraisalReviewer", fields: [institutionId, reviewerId], references: [institutionId, id], onDelete: Restrict)
+  status            String                @default("DRAFT") // DRAFT | SELF_SUBMITTED | REVIEWED | ACKNOWLEDGED
+  selfSummary       String?
+  managerSummary    String?
+  overallScore      Decimal?              @db.Decimal(5,2)
+  submittedAt       DateTime?
+  reviewedById      String?
+  reviewedBy        User?                 @relation("HrAppraisalReviewedBy", fields: [institutionId, reviewedById], references: [institutionId, id], onDelete: Restrict)
+  reviewedAt        DateTime?
+  acknowledgedAt    DateTime?
+  employeeAckNote   String?
+  kpis              EmployeeAppraisalKpi[]
+  createdAt         DateTime              @default(now())
+  updatedAt         DateTime              @updatedAt
+
+  @@unique([institutionId, id])
+  @@unique([institutionId, cycleId, employeeProfileId])
+  @@index([institutionId, employeeProfileId, status])
+  @@index([institutionId, reviewerId, status])
+  @@map("employee_appraisals")
+}
+
+model EmployeeAppraisalKpi {
+  id                String           @id @default(uuid())
+  institutionId     String
+  institution       Institution      @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  appraisalId       String
+  appraisal         EmployeeAppraisal @relation(fields: [institutionId, appraisalId], references: [institutionId, id], onDelete: Cascade)
+  code              String
+  title             String
+  description       String?
+  weightPercent     Decimal          @default(0) @db.Decimal(5,2)
+  selfRating        Int?
+  reviewerRating    Int?
+  reviewerComment   String?
+  createdAt         DateTime         @default(now())
+  updatedAt         DateTime         @updatedAt
+
+  @@unique([institutionId, appraisalId, code])
+  @@index([institutionId, appraisalId])
+  @@map("employee_appraisal_kpis")
+}
+
+model EmployeeWorkloadPlan {
+  id                String          @id @default(uuid())
+  institutionId     String
+  institution       Institution     @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  employeeProfileId String
+  employeeProfile   EmployeeProfile @relation(fields: [institutionId, employeeProfileId], references: [institutionId, id], onDelete: Cascade)
+  periodStart       DateTime        @db.Date
+  periodEnd         DateTime        @db.Date
+  teachingHours     Decimal         @default(0) @db.Decimal(7,2)
+  labHours          Decimal         @default(0) @db.Decimal(7,2)
+  researchHours     Decimal         @default(0) @db.Decimal(7,2)
+  mentoringHours    Decimal         @default(0) @db.Decimal(7,2)
+  administrativeHours Decimal       @default(0) @db.Decimal(7,2)
+  notes             String?
+  status            String          @default("DRAFT") // DRAFT | APPROVED | ARCHIVED
+  createdById       String
+  createdBy         User            @relation("HrWorkloadPlanCreator", fields: [institutionId, createdById], references: [institutionId, id], onDelete: Restrict)
+  approvedById      String?
+  approvedBy        User?           @relation("HrWorkloadPlanApprover", fields: [institutionId, approvedById], references: [institutionId, id], onDelete: Restrict)
+  approvedAt        DateTime?
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+
+  @@unique([institutionId, id])
+  @@index([institutionId, employeeProfileId, periodStart, periodEnd])
+  @@index([institutionId, status, periodStart])
+  @@map("employee_workload_plans")
+}
+
+model EmployeeBenefitEnrollment {
+  id                    String          @id @default(uuid())
+  institutionId         String
+  institution           Institution     @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  employeeProfileId     String
+  employeeProfile       EmployeeProfile @relation(fields: [institutionId, employeeProfileId], references: [institutionId, id], onDelete: Cascade)
+  benefitType           String          // HEALTH_INSURANCE | LIFE_INSURANCE | ACCIDENT | RETIREMENT | OTHER
+  provider              String
+  planName              String
+  maskedPolicyReference String?
+  coverageAmount        Decimal?        @db.Decimal(14,2)
+  annualPremium         Decimal?        @db.Decimal(12,2)
+  currency              String          @default("INR")
+  effectiveFrom         DateTime        @db.Date
+  effectiveTo           DateTime?       @db.Date
+  status                String          @default("ACTIVE") // ACTIVE | EXPIRED | TERMINATED
+  notes                 String?
+  createdById           String
+  createdBy             User            @relation("HrBenefitEnrollmentCreator", fields: [institutionId, createdById], references: [institutionId, id], onDelete: Restrict)
+  createdAt             DateTime        @default(now())
+  updatedAt             DateTime        @updatedAt
+
+  @@unique([institutionId, id])
+  @@index([institutionId, employeeProfileId, status, effectiveFrom])
+  @@index([institutionId, benefitType, status])
+  @@map("employee_benefit_enrollments")
+}
+
+model EmployeeExitCase {
+  id                    String          @id @default(uuid())
+  institutionId         String
+  institution           Institution     @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  employeeProfileId     String
+  employeeProfile       EmployeeProfile @relation(fields: [institutionId, employeeProfileId], references: [institutionId, id], onDelete: Restrict)
+  caseNumber            String
+  separationType        String          // RESIGNATION | TERMINATION | RETIREMENT | CONTRACT_END
+  noticeDate            DateTime        @db.Date
+  proposedLastWorkingDate DateTime      @db.Date
+  approvedLastWorkingDate DateTime?     @db.Date
+  reason                String
+  status                String          @default("SUBMITTED") // SUBMITTED | IN_REVIEW | CLEARANCE_PENDING | SETTLEMENT_PENDING | REJECTED | COMPLETED | CANCELLED
+  createdById           String
+  createdBy             User            @relation("HrExitCreatedBy", fields: [institutionId, createdById], references: [institutionId, id], onDelete: Restrict)
+  reviewedById          String?
+  reviewedBy            User?           @relation("HrExitReviewedBy", fields: [institutionId, reviewedById], references: [institutionId, id], onDelete: Restrict)
+  reviewedAt            DateTime?
+  reviewNote             String?
+  grossSettlement        Decimal         @default(0) @db.Decimal(14,2)
+  unpaidSalary           Decimal         @default(0) @db.Decimal(14,2)
+  leaveEncashment        Decimal         @default(0) @db.Decimal(14,2)
+  gratuityAmount         Decimal         @default(0) @db.Decimal(14,2)
+  bonusAmount            Decimal         @default(0) @db.Decimal(14,2)
+  otherSettlement        Decimal         @default(0) @db.Decimal(14,2)
+  deductions             Decimal         @default(0) @db.Decimal(14,2)
+  recoveries             Decimal         @default(0) @db.Decimal(14,2)
+  netSettlement          Decimal         @default(0) @db.Decimal(14,2)
+  settlementCurrency     String          @default("INR")
+  settlementNote         String?
+  settlementPaidById     String?
+  settlementPaidBy       User?           @relation("HrExitPaidBy", fields: [institutionId, settlementPaidById], references: [institutionId, id], onDelete: Restrict)
+  settlementPaidAt       DateTime?
+  settlementPaymentReference String?
+  relievingCertificateReference String?
+  experienceCertificateReference String?
+  checklist              EmployeeExitChecklistItem[]
+  events                 EmployeeExitEvent[]
+  createdAt              DateTime        @default(now())
+  updatedAt              DateTime        @updatedAt
+
+  @@unique([institutionId, id])
+  @@unique([institutionId, caseNumber])
+  @@index([institutionId, employeeProfileId, status])
+  @@index([institutionId, status, proposedLastWorkingDate])
+  @@map("employee_exit_cases")
+}
+
+model EmployeeExitChecklistItem {
+  id            String          @id @default(uuid())
+  institutionId String
+  institution   Institution     @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  exitCaseId    String
+  exitCase      EmployeeExitCase @relation(fields: [institutionId, exitCaseId], references: [institutionId, id], onDelete: Cascade)
+  title         String
+  department    String?
+  isRequired    Boolean         @default(true)
+  status        String          @default("PENDING") // PENDING | CLEARED | WAIVED
+  assignedToId  String?
+  assignedTo    User?           @relation("HrExitChecklistAssignee", fields: [institutionId, assignedToId], references: [institutionId, id], onDelete: Restrict)
+  clearedById   String?
+  clearedBy     User?           @relation("HrExitChecklistClearedBy", fields: [institutionId, clearedById], references: [institutionId, id], onDelete: Restrict)
+  clearedAt     DateTime?
+  note          String?
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+
+  @@unique([institutionId, id])
+  @@unique([institutionId, exitCaseId, title])
+  @@index([institutionId, exitCaseId, status])
+  @@map("employee_exit_checklist_items")
+}
+
+model EmployeeExitEvent {
+  id            String          @id @default(uuid())
+  institutionId String
+  institution   Institution     @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  exitCaseId    String
+  exitCase      EmployeeExitCase @relation(fields: [institutionId, exitCaseId], references: [institutionId, id], onDelete: Cascade)
+  fromStatus    String?
+  toStatus      String
+  note          String?
+  amount        Decimal?        @db.Decimal(14,2)
+  changedById   String
+  changedBy     User            @relation("HrExitEventChangedBy", fields: [institutionId, changedById], references: [institutionId, id], onDelete: Restrict)
+  createdAt     DateTime        @default(now())
+
+  @@index([institutionId, exitCaseId, createdAt])
+  @@map("employee_exit_events")
+}
+
+model AccreditationFramework {
+  id             String      @id @default(uuid())
+  institutionId  String
+  institution    Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  code           String
+  name           String
+  frameworkType  String      // IQAC | NAAC | NBA
+  version        String?
+  cycleStart     DateTime?   @db.Date
+  cycleEnd       DateTime?   @db.Date
+  status         String      @default("DRAFT") // DRAFT | ACTIVE | ARCHIVED
+  createdById    String
+  createdBy      User        @relation("AccreditationFrameworkCreator", fields: [institutionId, createdById], references: [institutionId, id], onDelete: Restrict)
+  criteria       AccreditationCriterion[]
+  deadlines      AccreditationDeadline[]
+  submissions    AccreditationSubmission[]
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+
+  @@unique([institutionId, id])
+  @@unique([institutionId, code])
+  @@index([institutionId, frameworkType, status])
+  @@map("accreditation_frameworks")
+}
+
+model AccreditationCriterion {
+  id             String                @id @default(uuid())
+  institutionId  String
+  institution    Institution           @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  frameworkId    String
+  framework      AccreditationFramework @relation(fields: [institutionId, frameworkId], references: [institutionId, id], onDelete: Cascade)
+  code           String
+  title          String
+  description    String?
+  weightPercent  Decimal               @default(0) @db.Decimal(6,2)
+  status         String                @default("ACTIVE")
+  evidence       AccreditationEvidence[]
+  actionReports AccreditationActionTakenReport[]
+  indicators     InstitutionQualityIndicator[]
+  createdAt      DateTime              @default(now())
+  updatedAt      DateTime              @updatedAt
+
+  @@unique([institutionId, id])
+  @@unique([institutionId, frameworkId, code])
+  @@index([institutionId, frameworkId, status])
+  @@map("accreditation_criteria")
+}
+
+model AccreditationEvidence {
+  id                 String                 @id @default(uuid())
+  institutionId      String
+  institution        Institution            @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  criterionId        String
+  criterion          AccreditationCriterion  @relation(fields: [institutionId, criterionId], references: [institutionId, id], onDelete: Cascade)
+  title              String
+  evidenceType       String
+  academicYear       String?
+  description        String?
+  fileAssetId        String?
+  fileAsset          FileAsset?              @relation(fields: [fileAssetId], references: [id], onDelete: SetNull)
+  externalReference  String?
+  version            Int                    @default(1)
+  status             String                 @default("DRAFT") // DRAFT | SUBMITTED | VERIFIED | REJECTED | ARCHIVED
+  collectedById      String
+  collectedBy        User                   @relation("AccreditationEvidenceCollector", fields: [institutionId, collectedById], references: [institutionId, id], onDelete: Restrict)
+  verifiedById       String?
+  verifiedBy         User?                  @relation("AccreditationEvidenceVerifier", fields: [institutionId, verifiedById], references: [institutionId, id], onDelete: Restrict)
+  verifiedAt         DateTime?
+  verificationNote   String?
+  checksum           String?
+  validFrom          DateTime?              @db.Date
+  validTo            DateTime?              @db.Date
+  createdAt          DateTime               @default(now())
+  updatedAt          DateTime               @updatedAt
+
+  @@unique([institutionId, id])
+  @@index([institutionId, criterionId, status])
+  @@index([institutionId, academicYear, evidenceType])
+  @@index([institutionId, fileAssetId])
+  @@map("accreditation_evidence")
+}
+
+model AccreditationActionTakenReport {
+  id             String                @id @default(uuid())
+  institutionId  String
+  institution    Institution           @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  criterionId    String
+  criterion      AccreditationCriterion @relation(fields: [institutionId, criterionId], references: [institutionId, id], onDelete: Cascade)
+  title          String
+  actionRequired String
+  department     String?
+  ownerId        String?
+  owner          User?                 @relation("AccreditationActionAssignee", fields: [institutionId, ownerId], references: [institutionId, id], onDelete: Restrict)
+  createdById    String
+  createdBy      User                  @relation("AccreditationActionCreator", fields: [institutionId, createdById], references: [institutionId, id], onDelete: Restrict)
+  dueDate        DateTime?             @db.Date
+  status         String                @default("OPEN") // OPEN | IN_PROGRESS | COMPLETED | OVERDUE
+  completedAt    DateTime?
+  completionNote String?
+  createdAt      DateTime              @default(now())
+  updatedAt      DateTime              @updatedAt
+
+  @@unique([institutionId, id])
+  @@index([institutionId, criterionId, status])
+  @@index([institutionId, ownerId, status, dueDate])
+  @@map("accreditation_action_taken_reports")
+}
+
+model AccreditationDeadline {
+  id             String                @id @default(uuid())
+  institutionId  String
+  institution    Institution           @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  frameworkId    String?
+  framework      AccreditationFramework? @relation(fields: [institutionId, frameworkId], references: [institutionId, id], onDelete: SetNull)
+  title          String
+  description    String?
+  dueDate        DateTime              @db.Date
+  status         String                @default("OPEN") // OPEN | COMPLETED | CANCELLED
+  assignedToId   String?
+  assignedTo     User?                 @relation("AccreditationDeadlineAssignee", fields: [institutionId, assignedToId], references: [institutionId, id], onDelete: Restrict)
+  createdById    String
+  createdBy      User                  @relation("AccreditationDeadlineCreator", fields: [institutionId, createdById], references: [institutionId, id], onDelete: Restrict)
+  completedAt    DateTime?
+  createdAt      DateTime              @default(now())
+  updatedAt      DateTime              @updatedAt
+
+  @@unique([institutionId, id])
+  @@index([institutionId, status, dueDate])
+  @@map("accreditation_deadlines")
+}
+
+model InstitutionQualityIndicator {
+  id              String                 @id @default(uuid())
+  institutionId   String
+  institution     Institution            @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  criterionId     String?
+  criterion       AccreditationCriterion? @relation(fields: [institutionId, criterionId], references: [institutionId, id], onDelete: SetNull)
+  departmentId    String?
+  department      Department?             @relation(fields: [institutionId, departmentId], references: [institutionId, id], onDelete: SetNull)
+  code            String
+  label           String
+  periodStart     DateTime               @db.Date
+  periodEnd       DateTime               @db.Date
+  numericValue    Decimal                @db.Decimal(16,4)
+  unit            String
+  sourceReference String?
+  verificationStatus String               @default("UNVERIFIED") // UNVERIFIED | VERIFIED | REJECTED
+  recordedById    String
+  recordedAt      DateTime               @default(now())
+  createdAt       DateTime               @default(now())
+  updatedAt       DateTime               @updatedAt
+
+  @@unique([institutionId, id])
+  @@index([institutionId, criterionId, periodStart, periodEnd])
+  @@index([institutionId, departmentId, code, periodStart])
+  @@map("institution_quality_indicators")
+}
+
+model AccreditationSubmission {
+  id              String                @id @default(uuid())
+  institutionId   String
+  institution     Institution           @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  frameworkId     String?
+  framework       AccreditationFramework? @relation(fields: [institutionId, frameworkId], references: [institutionId, id], onDelete: SetNull)
+  reportType      String                // AQAR | SSR | SELF_STUDY | NBA_SAR | OTHER
+  reportingPeriod String
+  title           String
+  status          String                @default("DRAFT") // DRAFT | IN_REVIEW | READY | SUBMITTED | ACCEPTED | RETURNED
+  validationSummary String?
+  submissionReference String?
+  submittedAt     DateTime?
+  createdById     String
+  createdBy       User                  @relation("AccreditationSubmissionCreator", fields: [institutionId, createdById], references: [institutionId, id], onDelete: Restrict)
+  createdAt       DateTime              @default(now())
+  updatedAt       DateTime              @updatedAt
+
+  @@unique([institutionId, id])
+  @@unique([institutionId, reportType, reportingPeriod, title])
+  @@index([institutionId, status, reportType])
+  @@map("accreditation_submissions")
+}
+
+model RegulatoryReport {
+  id                    String      @id @default(uuid())
+  institutionId         String
+  institution           Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  reportType            String      // AISHE | NIRF
+  reportingPeriod       String
+  title                 String
+  version               Int         @default(1)
+  status                String      @default("DRAFT")
+  payload               Json
+  sourceSnapshot        Json
+  mappingConfirmed      Boolean     @default(false)
+  templateReference     String?
+  mappingConfirmedById  String?
+  mappingConfirmedBy    User?       @relation("RegulatoryReportMappingConfirmer", fields: [institutionId, mappingConfirmedById], references: [institutionId, id], onDelete: Restrict)
+  mappingConfirmedAt    DateTime?
+  validationIssues      Json?
+  validatedAt           DateTime?
+  submissionReference   String?
+  submittedAt           DateTime?
+  submittedById         String?
+  submittedBy           User?       @relation("RegulatoryReportSubmitter", fields: [institutionId, submittedById], references: [institutionId, id], onDelete: Restrict)
+  createdById           String
+  createdBy             User        @relation("RegulatoryReportCreator", fields: [institutionId, createdById], references: [institutionId, id], onDelete: Restrict)
+  createdAt             DateTime    @default(now())
+  updatedAt             DateTime    @updatedAt
+  events                RegulatoryReportEvent[]
+
+  @@unique([institutionId, id])
+  @@unique([institutionId, reportType, reportingPeriod, version])
+  @@index([institutionId, reportType, reportingPeriod, status])
+  @@index([institutionId, status, updatedAt])
+  @@map("regulatory_reports")
+}
+
+model RegulatoryReportEvent {
+  id            String          @id @default(uuid())
+  institutionId String
+  institution   Institution     @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  reportId      String
+  report        RegulatoryReport @relation(fields: [institutionId, reportId], references: [institutionId, id], onDelete: Cascade)
+  fromStatus    String?
+  toStatus      String
+  changedById  String
+  changedBy     User            @relation("RegulatoryReportEventChanger", fields: [institutionId, changedById], references: [institutionId, id], onDelete: Restrict)
+  note          String?
+  createdAt     DateTime        @default(now())
+
+  @@unique([institutionId, id])
+  @@index([institutionId, reportId, createdAt])
+  @@map("regulatory_report_events")
+}
+
+model ComplianceRegisterItem {
+  id                 String      @id @default(uuid())
+  institutionId      String
+  institution        Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  referenceCode      String
+  title              String
+  category           String
+  authority          String
+  description        String?
+  requirement        String
+  frequency          String      @default("ANNUAL")
+  riskLevel          String      @default("MEDIUM")
+  dueDate            DateTime?   @db.Date
+  ownerId            String
+  owner              User        @relation("ComplianceItemOwner", fields: [institutionId, ownerId], references: [institutionId, id], onDelete: Restrict)
+  evidenceFileAssetId String?
+  evidenceReference  String?
+  status             String      @default("DRAFT")
+  submittedAt        DateTime?
+  reviewNote         String?
+  reviewedById       String?
+  reviewedBy         User?       @relation("ComplianceItemReviewer", fields: [institutionId, reviewedById], references: [institutionId, id], onDelete: Restrict)
+  reviewedAt         DateTime?
+  approvedById       String?
+  approvedBy         User?       @relation("ComplianceItemApprover", fields: [institutionId, approvedById], references: [institutionId, id], onDelete: Restrict)
+  approvedAt         DateTime?
+  attestedAt         DateTime?
+  attestationNote    String?
+  createdById        String
+  createdBy          User        @relation("ComplianceItemCreator", fields: [institutionId, createdById], references: [institutionId, id], onDelete: Restrict)
+  createdAt          DateTime    @default(now())
+  updatedAt          DateTime    @updatedAt
+  events             ComplianceRegisterEvent[]
+
+  @@unique([institutionId, id])
+  @@unique([institutionId, referenceCode])
+  @@index([institutionId, status, dueDate])
+  @@index([institutionId, ownerId, status])
+  @@index([institutionId, category, riskLevel])
+  @@map("compliance_register_items")
+}
+
+model ComplianceRegisterEvent {
+  id            String               @id @default(uuid())
+  institutionId String
+  institution   Institution          @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  itemId        String
+  item          ComplianceRegisterItem @relation(fields: [institutionId, itemId], references: [institutionId, id], onDelete: Cascade)
+  fromStatus    String?
+  toStatus      String
+  changedById   String
+  changedBy     User                 @relation("ComplianceEventChanger", fields: [institutionId, changedById], references: [institutionId, id], onDelete: Restrict)
+  note          String?
+  createdAt     DateTime             @default(now())
+
+  @@unique([institutionId, id])
+  @@index([institutionId, itemId, createdAt])
+  @@map("compliance_register_events")
+}
+
+model CommunicationConsent {
+  id            String      @id @default(uuid())
+  institutionId String
+  institution   Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  userId        String
+  user          User        @relation(fields: [institutionId, userId], references: [institutionId, id], onDelete: Cascade)
+  channel       String
+  purpose       String
+  status        String      @default("UNKNOWN")
+  source        String?
+  policyVersion String?
+  capturedAt    DateTime?
+  revokedAt     DateTime?
+  changedById   String
+  changedBy     User        @relation("CommunicationConsentChanger", fields: [institutionId, changedById], references: [institutionId, id], onDelete: Restrict)
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+  events        CommunicationConsentEvent[]
+
+  @@unique([institutionId, userId, channel, purpose])
+  @@unique([institutionId, id])
+  @@index([institutionId, userId, status])
+  @@index([institutionId, channel, purpose, status])
+  @@map("communication_consents")
+}
+
+model CommunicationConsentEvent {
+  id            String              @id @default(uuid())
+  institutionId String
+  institution   Institution         @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  consentId     String
+  consent       CommunicationConsent @relation(fields: [institutionId, consentId], references: [institutionId, id], onDelete: Cascade)
+  fromStatus    String?
+  toStatus      String
+  source        String?
+  changedById   String
+  changedBy     User                @relation("CommunicationConsentEventChanger", fields: [institutionId, changedById], references: [institutionId, id], onDelete: Restrict)
+  createdAt     DateTime            @default(now())
+
+  @@unique([institutionId, id])
+  @@index([institutionId, consentId, createdAt])
+  @@map("communication_consent_events")
+}
+
+model CommunicationDelivery {
+  id                 String      @id @default(uuid())
+  institutionId      String
+  institution        Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  userId             String
+  user               User        @relation("CommunicationDeliveryRecipient", fields: [institutionId, userId], references: [institutionId, id], onDelete: Cascade)
+  createdById        String
+  createdBy          User        @relation("CommunicationDeliveryCreator", fields: [institutionId, createdById], references: [institutionId, id], onDelete: Restrict)
+  channel            String
+  purpose            String
+  provider           String
+  providerMessageId  String?
+  recipientMasked    String
+  subject            String?
+  contentHash        String
+  status             String      @default("QUEUED")
+  errorCode          String?
+  errorSummary       String?
+  idempotencyKey     String?
+  requestedAt        DateTime    @default(now())
+  sentAt             DateTime?
+  deliveredAt        DateTime?
+  failedAt           DateTime?
+  createdAt          DateTime    @default(now())
+  updatedAt          DateTime    @updatedAt
+  events             CommunicationDeliveryEvent[]
+
+  @@unique([institutionId, id])
+  @@unique([provider, providerMessageId])
+  @@unique([institutionId, idempotencyKey])
+  @@index([institutionId, userId, createdAt])
+  @@index([institutionId, status, createdAt])
+  @@index([institutionId, channel, purpose, status])
+  @@map("communication_deliveries")
+}
+
+model CommunicationDeliveryEvent {
+  id               String               @id @default(uuid())
+  institutionId    String
+  institution      Institution          @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  deliveryId       String
+  delivery         CommunicationDelivery @relation(fields: [institutionId, deliveryId], references: [institutionId, id], onDelete: Cascade)
+  fromStatus       String?
+  toStatus         String
+  providerEventId  String?
+  note             String?
+  changedById      String?
+  changedBy        User?                @relation("CommunicationDeliveryEventChanger", fields: [institutionId, changedById], references: [institutionId, id], onDelete: Restrict)
+  createdAt        DateTime             @default(now())
+
+  @@unique([institutionId, id])
+  @@unique([providerEventId])
+  @@index([institutionId, deliveryId, createdAt])
+  @@map("communication_delivery_events")
+}
+
+model AccountingAccount {
+  id            String      @id @default(uuid())
+  institutionId String
+  institution   Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  code          String
+  name          String
+  accountType   String
+  normalBalance String
+  parentId      String?
+  parent        AccountingAccount?  @relation("AccountingAccountHierarchy", fields: [institutionId, parentId], references: [institutionId, id], onDelete: Restrict)
+  children      AccountingAccount[] @relation("AccountingAccountHierarchy")
+  isSystem      Boolean     @default(false)
+  isActive      Boolean     @default(true)
+  description   String?
+  createdById   String
+  createdBy     User        @relation("AccountingAccountCreator", fields: [institutionId, createdById], references: [institutionId, id], onDelete: Restrict)
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+  journalLines  AccountingJournalLine[]
+  budgetLines  InstitutionBudgetLine[]
+
+  @@unique([institutionId, id])
+  @@unique([institutionId, code])
+  @@index([institutionId, accountType, isActive])
+  @@index([institutionId, parentId])
+  @@map("accounting_accounts")
+}
+
+model AccountingJournalEntry {
+  id              String      @id @default(uuid())
+  institutionId   String
+  institution     Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  entryNumber     String
+  entryDate       DateTime    @db.Date
+  description     String
+  referenceType   String?
+  referenceNumber String?
+  status          String      @default("DRAFT")
+  createdById     String
+  createdBy       User        @relation("AccountingJournalCreator", fields: [institutionId, createdById], references: [institutionId, id], onDelete: Restrict)
+  submittedById   String?
+  submittedBy     User?       @relation("AccountingJournalSubmitter", fields: [institutionId, submittedById], references: [institutionId, id], onDelete: Restrict)
+  submittedAt     DateTime?
+  approvedById    String?
+  approvedBy      User?       @relation("AccountingJournalApprover", fields: [institutionId, approvedById], references: [institutionId, id], onDelete: Restrict)
+  approvedAt      DateTime?
+  postedById      String?
+  postedBy        User?       @relation("AccountingJournalPoster", fields: [institutionId, postedById], references: [institutionId, id], onDelete: Restrict)
+  postedAt        DateTime?
+  reversedById    String?
+  reversedBy      User?       @relation("AccountingJournalReverser", fields: [institutionId, reversedById], references: [institutionId, id], onDelete: Restrict)
+  reversedAt      DateTime?
+  reversalOfId    String?
+  reversalOf      AccountingJournalEntry?  @relation("AccountingJournalReversal", fields: [institutionId, reversalOfId], references: [institutionId, id], onDelete: Restrict)
+  reversalEntry   AccountingJournalEntry?  @relation("AccountingJournalReversal")
+  lines           AccountingJournalLine[]
+  events          AccountingJournalEvent[]
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+
+  @@unique([institutionId, id])
+  @@unique([institutionId, entryNumber])
+  @@unique([institutionId, reversalOfId])
+  @@index([institutionId, status, entryDate])
+  @@index([institutionId, entryDate, entryNumber])
+  @@map("accounting_journal_entries")
+}
+
+model AccountingJournalLine {
+  id            String                @id @default(uuid())
+  institutionId String
+  institution   Institution           @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  journalEntryId String
+  journalEntry  AccountingJournalEntry @relation(fields: [institutionId, journalEntryId], references: [institutionId, id], onDelete: Cascade)
+  accountId     String
+  account       AccountingAccount     @relation(fields: [institutionId, accountId], references: [institutionId, id], onDelete: Restrict)
+  lineNumber    Int
+  description   String?
+  debit         Decimal               @default(0) @db.Decimal(18, 2)
+  credit        Decimal               @default(0) @db.Decimal(18, 2)
+
+  @@unique([institutionId, id])
+  @@unique([institutionId, journalEntryId, lineNumber])
+  @@index([institutionId, accountId, journalEntryId])
+  @@map("accounting_journal_lines")
+}
+
+model AccountingJournalEvent {
+  id            String                 @id @default(uuid())
+  institutionId String
+  institution   Institution            @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  journalEntryId String
+  journalEntry  AccountingJournalEntry @relation(fields: [institutionId, journalEntryId], references: [institutionId, id], onDelete: Cascade)
+  fromStatus    String?
+  toStatus      String
+  changedById   String
+  changedBy     User                   @relation("AccountingJournalEventChanger", fields: [institutionId, changedById], references: [institutionId, id], onDelete: Restrict)
+  note          String?
+  createdAt     DateTime               @default(now())
+
+  @@unique([institutionId, id])
+  @@index([institutionId, journalEntryId, createdAt])
+  @@map("accounting_journal_events")
+}
+
+model InstitutionBudget {
+  id             String      @id @default(uuid())
+  institutionId  String
+  institution    Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  fiscalYear     String
+  title          String
+  currency       String      @default("INR")
+  startDate      DateTime    @db.Date
+  endDate        DateTime    @db.Date
+  status         String      @default("DRAFT")
+  notes          String?
+  createdById    String
+  createdBy      User        @relation("InstitutionBudgetCreator", fields: [institutionId, createdById], references: [institutionId, id], onDelete: Restrict)
+  submittedById  String?
+  submittedBy    User?       @relation("InstitutionBudgetSubmitter", fields: [institutionId, submittedById], references: [institutionId, id], onDelete: Restrict)
+  submittedAt    DateTime?
+  approvedById   String?
+  approvedBy     User?       @relation("InstitutionBudgetApprover", fields: [institutionId, approvedById], references: [institutionId, id], onDelete: Restrict)
+  approvedAt     DateTime?
+  activatedById  String?
+  activatedBy    User?       @relation("InstitutionBudgetActivator", fields: [institutionId, activatedById], references: [institutionId, id], onDelete: Restrict)
+  activatedAt    DateTime?
+  lines          InstitutionBudgetLine[]
+  events         InstitutionBudgetEvent[]
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+
+  @@unique([institutionId, id])
+  @@unique([institutionId, fiscalYear])
+  @@index([institutionId, status, startDate, endDate])
+  @@map("institution_budgets")
+}
+
+model InstitutionBudgetLine {
+  id             String                @id @default(uuid())
+  institutionId  String
+  budgetId       String
+  budget         InstitutionBudget     @relation(fields: [institutionId, budgetId], references: [institutionId, id], onDelete: Cascade)
+  accountId      String
+  account        AccountingAccount     @relation(fields: [institutionId, accountId], references: [institutionId, id], onDelete: Restrict)
+  allocatedAmount Decimal               @db.Decimal(18, 2)
+  reserveAmount   Decimal               @default(0) @db.Decimal(18, 2)
+  notes          String?
+  createdAt      DateTime              @default(now())
+  updatedAt      DateTime              @updatedAt
+
+  @@unique([institutionId, id])
+  @@unique([institutionId, budgetId, accountId])
+  @@index([institutionId, accountId, budgetId])
+  @@map("institution_budget_lines")
+}
+
+model InstitutionBudgetEvent {
+  id            String          @id @default(uuid())
+  institutionId String
+  institution   Institution     @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  budgetId      String
+  budget        InstitutionBudget @relation(fields: [institutionId, budgetId], references: [institutionId, id], onDelete: Cascade)
+  fromStatus    String?
+  toStatus      String
+  changedById   String
+  changedBy     User            @relation("InstitutionBudgetEventChanger", fields: [institutionId, changedById], references: [institutionId, id], onDelete: Restrict)
+  note          String?
+  createdAt     DateTime        @default(now())
+
+  @@unique([institutionId, id])
+  @@index([institutionId, budgetId, createdAt])
+  @@map("institution_budget_events")
 }
 
 model HrRequisition {

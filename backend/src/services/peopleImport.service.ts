@@ -888,7 +888,7 @@ export async function commit(
 
           await tx.employeeProfile.upsert({
             where: {
-              userId: user.id,
+              institutionId_userId: { institutionId, userId: user.id },
             },
             update: {
               employeeCode:

@@ -19,7 +19,7 @@ test("the public page family fits viewports and legacy URLs lead to the CMS page
   ];
 
   for (const route of routes) {
-    await page.goto(baseURL + route, { waitUntil: "networkidle" });
+    await page.goto(baseURL + route, { waitUntil: "domcontentloaded" });
     const pageHeading = page.getByRole("heading", { level: 1 }).first();
     await expect(pageHeading).toBeVisible();
     expect(
@@ -56,7 +56,7 @@ test("the public page family fits viewports and legacy URLs lead to the CMS page
 
 test("the public shell has no menu and links only to the CMS page and sign in", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto(baseURL, { waitUntil: "networkidle" });
+  await page.goto(baseURL, { waitUntil: "domcontentloaded" });
 
   await expect(page.getByRole("navigation")).toHaveCount(0);
   await expect(page.locator('button[aria-controls="public-mobile-navigation"]')).toHaveCount(0);
@@ -91,7 +91,7 @@ test("the sign-in link reaches the real login form and invalid credentials show 
   });
 
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto(baseURL, { waitUntil: "networkidle" });
+  await page.goto(baseURL, { waitUntil: "domcontentloaded" });
   await page.getByRole("link", { name: "Sign in", exact: true }).click();
 
   await expect(page).toHaveURL(/\/login$/);
@@ -118,7 +118,7 @@ test("the sign-in link reaches the real login form and invalid credentials show 
   attemptingInvalidLogin = false;
 
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto(baseURL, { waitUntil: "networkidle" });
+  await page.goto(baseURL, { waitUntil: "domcontentloaded" });
   await page.getByRole("link", { name: "Sign in", exact: true }).click();
   await expect(page).toHaveURL(/\/login$/);
   await expect(page.getByRole("heading", { level: 1, name: "Sign in to ACADLYX" })).toBeVisible();

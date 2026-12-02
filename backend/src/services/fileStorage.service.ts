@@ -29,6 +29,7 @@ const MODULE_MIME_ALLOWLIST: Record<string, readonly string[]> = {
   "profile-photos": ["image/jpeg", "image/png", "image/webp", "image/gif"],
   students: ["application/pdf", "image/jpeg", "image/png", "image/webp", "text/plain"],
   faculty: ["application/pdf", "image/jpeg", "image/png", "image/webp", "text/plain"],
+  hr: ["application/pdf", "image/jpeg", "image/png", "image/webp"],
   admissions: ["application/pdf", "image/jpeg", "image/png", "image/webp"],
   assignments: ["application/pdf", "image/jpeg", "image/png", "image/webp", "text/plain", "application/zip"],
   notices: ["application/pdf", "image/jpeg", "image/png", "image/webp"],
