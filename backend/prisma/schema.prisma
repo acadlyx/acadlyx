@@ -2578,6 +2578,7 @@ model PayrollStatutoryRule {
   verificationStatus  String      @default("DRAFT") // DRAFT | VERIFIED | SUSPENDED
   jurisdiction        String?
   referenceUrl        String?
+  verificationNote    String?
   effectiveFrom       DateTime    @db.Date
   effectiveTo         DateTime?   @db.Date
   verifiedById        String?

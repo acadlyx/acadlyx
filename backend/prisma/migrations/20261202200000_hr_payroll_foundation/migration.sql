@@ -93,6 +93,7 @@ CREATE TABLE "payroll_statutory_rules" (
   "verificationStatus" TEXT NOT NULL DEFAULT 'DRAFT',
   "jurisdiction" TEXT,
   "referenceUrl" TEXT,
+  "verificationNote" TEXT,
   "effectiveFrom" DATE NOT NULL,
   "effectiveTo" DATE,
   "verifiedById" TEXT,
