@@ -82,7 +82,7 @@ const offerUpdate = z.object({
 });
 const openingCreate = z.object({ companyId:z.string().uuid(), role:z.string().trim().min(2).max(200), description:z.string().max(5000).optional(), employmentType:z.string().max(80).optional(), location:z.string().max(200).optional(), totalCtc:z.number().nonnegative().optional(), fixedCtc:z.number().nonnegative().optional(), variableCtc:z.number().nonnegative().optional(), bonus:z.number().nonnegative().optional(), stipend:z.number().nonnegative().optional(), currency:z.string().regex(/^[A-Za-z]{3}$/).optional(), packagePeriod:z.string().max(40).optional(), requiredSkills:z.array(z.string().uuid()).optional(), eligibility:z.record(z.string(),z.unknown()).optional(), hiringBatchIds:z.array(z.string().uuid()).optional(), deadline:z.string().datetime().optional(), applicationProcess:z.string().max(5000).optional() });
 const driveCreate = z.object({
-  companyId: z.string().uuid(), title: z.string().trim().min(2).max(200), openingId: z.string().uuid().optional(), campusId: z.string().uuid().optional(),
+  companyId: z.string().uuid(), title: z.string().trim().min(2).max(200), seasonId: z.string().uuid().optional(), openingId: z.string().uuid().optional(), campusId: z.string().uuid().optional(),
   applicationDeadline: z.string().datetime().optional(), driveDate: z.string().datetime().optional(), venue: z.string().max(300).optional(), onlineLink: z.string().url().optional(),
   cgpaRequirement: z.number().min(0).max(10).optional(), maxBacklogs: z.number().int().min(0).max(100).optional(), vacancies: z.number().int().min(1).max(100000).optional(),
   eligiblePrograms: z.array(z.string().uuid()).optional(), eligibleDepartments: z.array(z.string().uuid()).optional(), eligibleBatches: z.array(z.string().uuid()).optional(),
@@ -369,7 +369,7 @@ router.post("/automation/failures/:id/retry", authorize("placements.manage"), as
 
 router.get("/drives", authorize("placements.read"), asyncHandler(async (req,res) => {
   const actor=requireAuthenticatedUser(req);
-  const data=await placement.listPlacementDrives(requireInstitution(req),actor,{status:typeof req.query.status==="string"?req.query.status:undefined,search:typeof req.query.search==="string"?req.query.search.trim().slice(0,120):undefined,page:positiveQueryInt(req.query.page,1,1000000),pageSize:positiveQueryInt(req.query.pageSize,50,100)});
+  const data=await placement.listPlacementDrives(requireInstitution(req),actor,{status:typeof req.query.status==="string"?req.query.status:undefined,seasonId:typeof req.query.seasonId==="string"?req.query.seasonId:undefined,search:typeof req.query.search==="string"?req.query.search.trim().slice(0,120):undefined,page:positiveQueryInt(req.query.page,1,1000000),pageSize:positiveQueryInt(req.query.pageSize,50,100)});
   res.json({success:true,data});
 }));
 router.post("/drives", authorize("placements.manage"), asyncHandler(async (req,res) => {
@@ -379,7 +379,7 @@ router.post("/drives", authorize("placements.manage"), asyncHandler(async (req,r
 router.patch("/drives/:id", authorize("placements.manage"), asyncHandler(async (req,res) => {
   const { id } = idParams.parse(req.params);
   const body = driveCreate.partial().extend({
-    openingId: z.string().uuid().nullable().optional(), campusId: z.string().uuid().nullable().optional(),
+    seasonId: z.string().uuid().nullable().optional(), openingId: z.string().uuid().nullable().optional(), campusId: z.string().uuid().nullable().optional(),
     applicationDeadline: z.string().datetime().nullable().optional(), driveDate: z.string().datetime().nullable().optional(),
     venue: z.string().max(300).nullable().optional(), onlineLink: z.string().url().nullable().optional(),
     cgpaRequirement: z.number().min(0).max(10).nullable().optional(), maxBacklogs: z.number().int().min(0).max(100).nullable().optional(),
