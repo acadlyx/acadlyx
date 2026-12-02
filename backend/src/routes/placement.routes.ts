@@ -29,6 +29,9 @@ const bulkApplicationTransitionBody = z.object({
   ids: z.array(z.string().uuid()).min(1).max(100),
   status: z.string().trim().min(3).max(32),
 });
+const applicationWithdrawalBody = z.object({
+  reason: z.string().trim().min(5).max(1000),
+});
 const companyCreate = z.object({ name: z.string().trim().min(2).max(200), logoUrl: z.string().url().optional(), industry: z.string().max(120).optional(), companyType: z.string().max(120).optional(), website: z.string().url().optional(), description: z.string().max(5000).optional(), headquarters: z.string().max(200).optional() });
 const seasonDates = {
   startsAt: z.string().datetime().nullable().optional(),
@@ -326,6 +329,19 @@ router.get(
     const { id } = idParams.parse(req.params);
     const data = await placement.listPlacementApplicationTimeline(
       requireInstitution(req), requireAuthenticatedUser(req), id,
+    );
+    res.json({ success: true, data });
+  }),
+);
+
+router.post(
+  "/applications/:id/withdraw",
+  authorize("placements.apply"),
+  asyncHandler(async (req, res) => {
+    const { id } = idParams.parse(req.params);
+    const body = applicationWithdrawalBody.parse(req.body);
+    const data = await placement.withdrawOwnPlacementApplication(
+      requireInstitution(req), requireAuthenticatedUser(req), id, body.reason,
     );
     res.json({ success: true, data });
   }),
