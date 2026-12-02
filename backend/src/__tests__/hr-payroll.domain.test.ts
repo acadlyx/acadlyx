@@ -57,3 +57,10 @@ test("TDS rules cannot create employer-side statutory contributions", () => {
     /TDS rules must be configured as employee-side deductions only/,
   );
 });
+
+test("rejects ambiguous or invalid statutory calculation amounts", () => {
+  assert.throws(() => calculatePayroll(components, [{ ...pf, ratePercent: 12, fixedAmount: 100 }]), /either a fixed amount or a percentage/);
+  assert.throws(() => calculatePayroll(components, [{ ...pf, ratePercent: 101 }]), /between 0 and 100/);
+  assert.throws(() => calculatePayroll(components, [{ ...pf, calculationCap: -1 }]), /finite and nonnegative/);
+  assert.throws(() => calculatePayroll(components, [{ ...pf, ratePercent: 0, fixedAmount: null }]), /positive rate or a fixed amount/);
+});
