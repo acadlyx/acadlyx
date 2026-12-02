@@ -202,6 +202,64 @@ export async function updateSubmission(institutionId:string,actor:AuthenticatedU
  await recordAuditLog({institutionId,userId:actor.id,action:"accreditation.submission.status",entityType:"AccreditationSubmission",entityId:id,metadata:{from:existing.status,to:input.status,submissionReference:input.submissionReference},...meta});
  return row;
 }
+export async function buildSubmissionExport(institutionId:string,id:string){
+ const submission=await prisma.accreditationSubmission.findFirst({
+  where:{id,institutionId},
+  include:{framework:{select:{id:true,code:true,name:true,frameworkType:true,version:true,cycleStart:true,cycleEnd:true}}},
+ });
+ if(!submission)throw new AppError("Accreditation submission not found",404);
+ const criterionWhere={institutionId,...(submission.frameworkId?{frameworkId:submission.frameworkId}:{})};
+ const [criteria,indicators,deadlines]=await Promise.all([
+  prisma.accreditationCriterion.findMany({
+   where:criterionWhere,
+   include:{
+    evidence:{select:{
+     id:true,title:true,evidenceType:true,academicYear:true,description:true,version:true,status:true,
+     externalReference:true,checksum:true,validFrom:true,validTo:true,createdAt:true,
+     fileAsset:{select:{originalName:true,mimeType:true,size:true}},
+    }},
+    actionReports:{select:{id:true,title:true,actionRequired:true,department:true,status:true,dueDate:true,completedAt:true,completionNote:true}},
+   },
+   orderBy:[{code:"asc"},{title:"asc"}],
+  }),
+  prisma.institutionQualityIndicator.findMany({
+   where:{institutionId,...(submission.frameworkId?{criterion:{frameworkId:submission.frameworkId}}:{})},
+   select:{
+    id:true,criterionId:true,departmentId:true,code:true,label:true,periodStart:true,periodEnd:true,
+    numericValue:true,unit:true,sourceReference:true,verificationStatus:true,recordedAt:true,
+   },
+   orderBy:[{code:"asc"},{periodStart:"asc"}],
+  }),
+  prisma.accreditationDeadline.findMany({
+   where:{institutionId,...(submission.frameworkId?{frameworkId:submission.frameworkId}:{})},
+   select:{id:true,title:true,description:true,dueDate:true,status:true,completedAt:true,assignedToId:true},
+   orderBy:[{dueDate:"asc"},{title:"asc"}],
+  }),
+ ]);
+ const evidence=criteria.flatMap(item=>item.evidence);
+ const actions=criteria.flatMap(item=>item.actionReports);
+ return {
+  generatedAt:new Date().toISOString(),
+  submission:{
+   id:submission.id,reportType:submission.reportType,reportingPeriod:submission.reportingPeriod,
+   title:submission.title,status:submission.status,submissionReference:submission.submissionReference,
+   submittedAt:submission.submittedAt,
+  },
+  institutionId,
+  framework:submission.framework,
+  summary:{
+   criterionCount:criteria.length,evidenceCount:evidence.length,
+   verifiedEvidenceCount:evidence.filter(item=>item.status==="VERIFIED").length,
+   actionItemCount:actions.length,completedActionCount:actions.filter(item=>item.status==="COMPLETED").length,
+   indicatorCount:indicators.length,verifiedIndicatorCount:indicators.filter(item=>item.verificationStatus==="VERIFIED").length,
+   deadlineCount:deadlines.length,completedDeadlineCount:deadlines.filter(item=>item.status==="COMPLETED").length,
+  },
+  criteria,
+  indicators,
+  deadlines,
+ };
+}
+
 export async function accreditationDashboard(institutionId:string){
  const frameworks=await prisma.accreditationFramework.findMany({where:{institutionId},include:{criteria:{select:{id:true,code:true,title:true,weightPercent:true}}},orderBy:{frameworkType:"asc"}});
  const data=[];
