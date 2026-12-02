@@ -62,6 +62,11 @@ async function sendTwilio(channel: Channel, recipient: string, body: string) {
   const fromAddress = channel === "WHATSAPP" && !from.startsWith("whatsapp:")
     ? "whatsapp:" + from : from;
   const form = new URLSearchParams({ To: toAddress, From: fromAddress, Body: body });
+  if (env.communicationWebhookBaseUrl && env.communicationWebhookToken) {
+    const callback = env.communicationWebhookBaseUrl.replace(/\\/+$/, "")
+      + "/communications/webhooks/twilio?token=" + encodeURIComponent(env.communicationWebhookToken);
+    form.set("StatusCallback", callback);
+  }
   const authorization = Buffer.from(env.twilioAccountSid + ":" + env.twilioAuthToken).toString("base64");
   const response = await fetch(
     "https://api.twilio.com/2010-04-01/Accounts/" + encodeURIComponent(env.twilioAccountSid) + "/Messages.json",
