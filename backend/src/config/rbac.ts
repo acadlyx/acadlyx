@@ -281,6 +281,22 @@ export const PERMISSIONS = [
   { key: "hr.advances.approve", module: "hr", description: "Approve or reject employee advance requests" },
   { key: "hr.advances.disburse", module: "hr", description: "Record approved employee advance disbursements" },
   { key: "hr.advances.repay", module: "hr", description: "Record employee advance repayments" },
+  { key: "hr.training.read", module: "hr", description: "View employee training, FDP and certification records" },
+  { key: "hr.training.self", module: "hr", description: "View and enroll in personal training programs" },
+  { key: "hr.training.manage", module: "hr", description: "Create training programs and verify completion" },
+  { key: "hr.appraisal.read", module: "hr", description: "View employee appraisal cycles and reviews" },
+  { key: "hr.appraisal.self", module: "hr", description: "View personal appraisal records" },
+  { key: "hr.appraisal.manage", module: "hr", description: "Create appraisal cycles and employee reviews" },
+  { key: "hr.appraisal.submit", module: "hr", description: "Submit personal self-assessment" },
+  { key: "hr.appraisal.review", module: "hr", description: "Review assigned employee appraisals" },
+  { key: "hr.appraisal.acknowledge", module: "hr", description: "Acknowledge completed appraisal" },
+  { key: "hr.workload.read", module: "hr", description: "View faculty workload plans" },
+  { key: "hr.workload.self", module: "hr", description: "View personal workload plan" },
+  { key: "hr.workload.manage", module: "hr", description: "Create faculty workload plans" },
+  { key: "hr.workload.approve", module: "hr", description: "Approve faculty workload plans" },
+  { key: "hr.benefits.read", module: "hr", description: "View employee benefit and insurance records" },
+  { key: "hr.benefits.self", module: "hr", description: "View personal benefit and insurance records" },
+  { key: "hr.benefits.manage", module: "hr", description: "Manage employee benefit enrollments" },
 
   { key: "leave.apply", module: "leave", description: "Apply for leave" },
   { key: "leave.read", module: "leave", description: "View leave requests within scope" },
@@ -673,6 +689,21 @@ export const ROLE_PERMISSIONS: Record<
     "hr.advances.approve",
     "hr.advances.disburse",
     "hr.advances.repay",
+    "hr.training.read",
+    "hr.training.manage",
+    "hr.appraisal.read",
+    "hr.appraisal.manage",
+    "hr.appraisal.review",
+    "hr.workload.read",
+    "hr.workload.manage",
+    "hr.workload.approve",
+    "hr.benefits.read",
+    "hr.benefits.manage",
+    "hr.training.self",
+    "hr.appraisal.self",
+    "hr.appraisal.acknowledge",
+    "hr.workload.self",
+    "hr.benefits.self",
   ],
 
   CHAIRMAN: [
@@ -705,6 +736,12 @@ export const ROLE_PERMISSIONS: Record<
     "hr.expenses.approve",
     "hr.advances.read",
     "hr.advances.approve",
+    "hr.training.read",
+    "hr.appraisal.read",
+    "hr.appraisal.review",
+    "hr.workload.read",
+    "hr.workload.approve",
+    "hr.benefits.read",
   ],
 
   MANAGEMENT: [
@@ -729,6 +766,12 @@ export const ROLE_PERMISSIONS: Record<
     "hr.expenses.approve",
     "hr.advances.read",
     "hr.advances.approve",
+    "hr.training.read",
+    "hr.appraisal.read",
+    "hr.appraisal.review",
+    "hr.workload.read",
+    "hr.workload.approve",
+    "hr.benefits.read",
   ],
 
   DIRECTOR: [
@@ -771,6 +814,12 @@ export const ROLE_PERMISSIONS: Record<
     "hr.expenses.approve",
     "hr.advances.read",
     "hr.advances.approve",
+    "hr.training.read",
+    "hr.appraisal.read",
+    "hr.appraisal.review",
+    "hr.workload.read",
+    "hr.workload.approve",
+    "hr.benefits.read",
   ],
 
   DEAN: [
@@ -826,6 +875,11 @@ export const ROLE_PERMISSIONS: Record<
     "hr.payroll.self.read",
     "hr.expenses.self",
     "hr.advances.self",
+    "hr.training.read",
+    "hr.appraisal.read",
+    "hr.appraisal.review",
+    "hr.workload.read",
+    "hr.workload.approve",
   ],
 
 
@@ -896,6 +950,9 @@ export const ROLE_PERMISSIONS: Record<
     "hr.payroll.self.read",
     "hr.expenses.self",
     "hr.advances.self",
+    "hr.training.read",
+    "hr.appraisal.read",
+    "hr.workload.read",
   ],
 
   HOD: [
@@ -969,6 +1026,12 @@ export const ROLE_PERMISSIONS: Record<
     "hr.payroll.self.read",
     "hr.expenses.self",
     "hr.advances.self",
+    "hr.training.read",
+    "hr.appraisal.read",
+    "hr.appraisal.review",
+    "hr.workload.read",
+    "hr.workload.manage",
+    "hr.workload.approve",
   ],
 
   FACULTY: [
@@ -1021,6 +1084,12 @@ export const ROLE_PERMISSIONS: Record<
     "hr.payroll.self.read",
     "hr.expenses.self",
     "hr.advances.self",
+    "hr.training.self",
+    "hr.appraisal.self",
+    "hr.appraisal.submit",
+    "hr.appraisal.acknowledge",
+    "hr.workload.self",
+    "hr.benefits.self",
   ],
 
   ACCOUNTS: [
@@ -1077,6 +1146,7 @@ export const ROLE_PERMISSIONS: Record<
     "hr.advances.approve",
     "hr.advances.disburse",
     "hr.advances.repay",
+    "hr.benefits.read",
   ],
 
   HR: [
@@ -1126,6 +1196,16 @@ export const ROLE_PERMISSIONS: Record<
     "hr.advances.approve",
     "hr.advances.disburse",
     "hr.advances.repay",
+    "hr.training.read",
+    "hr.training.manage",
+    "hr.appraisal.read",
+    "hr.appraisal.manage",
+    "hr.appraisal.review",
+    "hr.workload.read",
+    "hr.workload.manage",
+    "hr.workload.approve",
+    "hr.benefits.read",
+    "hr.benefits.manage",
   ],
 
   ADMISSIONS: [
@@ -1147,6 +1227,12 @@ export const ROLE_PERMISSIONS: Record<
     "hr.payroll.self.read",
     "hr.expenses.self",
     "hr.advances.self",
+    "hr.training.self",
+    "hr.appraisal.self",
+    "hr.appraisal.submit",
+    "hr.appraisal.acknowledge",
+    "hr.workload.self",
+    "hr.benefits.self",
   ],
 
   EXAMINATION: [
@@ -1204,6 +1290,12 @@ export const ROLE_PERMISSIONS: Record<
     "hr.payroll.self.read",
     "hr.expenses.self",
     "hr.advances.self",
+    "hr.training.self",
+    "hr.appraisal.self",
+    "hr.appraisal.submit",
+    "hr.appraisal.acknowledge",
+    "hr.workload.self",
+    "hr.benefits.self",
   ],
 
   LIBRARIAN: [
@@ -1229,6 +1321,12 @@ export const ROLE_PERMISSIONS: Record<
     "hr.payroll.self.read",
     "hr.expenses.self",
     "hr.advances.self",
+    "hr.training.self",
+    "hr.appraisal.self",
+    "hr.appraisal.submit",
+    "hr.appraisal.acknowledge",
+    "hr.workload.self",
+    "hr.benefits.self",
   ],
 
   PLACEMENT: [
@@ -1249,6 +1347,12 @@ export const ROLE_PERMISSIONS: Record<
     "hr.payroll.self.read",
     "hr.expenses.self",
     "hr.advances.self",
+    "hr.training.self",
+    "hr.appraisal.self",
+    "hr.appraisal.submit",
+    "hr.appraisal.acknowledge",
+    "hr.workload.self",
+    "hr.benefits.self",
   ],
 
   IT: [
@@ -1269,6 +1373,12 @@ export const ROLE_PERMISSIONS: Record<
     "hr.payroll.self.read",
     "hr.expenses.self",
     "hr.advances.self",
+    "hr.training.self",
+    "hr.appraisal.self",
+    "hr.appraisal.submit",
+    "hr.appraisal.acknowledge",
+    "hr.workload.self",
+    "hr.benefits.self",
   ],
 
   CMS: [

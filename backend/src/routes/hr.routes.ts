@@ -14,6 +14,7 @@ import hrPeopleOpsRoutes from "./hrPeopleOps.routes";
 import hrTimekeepingRoutes from "./hrTimekeeping.routes";
 import hrPayrollRoutes from "./hrPayroll.routes";
 import hrEmployeeFinanceRoutes from "./hrEmployeeFinance.routes";
+import hrPeopleDevelopmentRoutes from "./hrPeopleDevelopment.routes";
 import {
   createEmployeeSchema,
   employeeListQuery,
@@ -28,6 +29,7 @@ router.use("/people", hrPeopleOpsRoutes);
 router.use("/timekeeping", hrTimekeepingRoutes);
 router.use("/payroll", hrPayrollRoutes);
 router.use("/expenses-advances", hrEmployeeFinanceRoutes);
+router.use("/people-development", hrPeopleDevelopmentRoutes);
 
 /** Own employee record — self scope only, no permission grant needed. */
 router.get(
