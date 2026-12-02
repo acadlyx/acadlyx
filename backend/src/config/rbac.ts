@@ -99,6 +99,50 @@ export const PERMISSION_DEPENDENCIES: PermissionDependency[] = [
 ];
 
 export const PERMISSIONS = [
+  // Institutional procurement, inventory and scholarships
+  { key: "procurement.read", module: "procurement", description: "View vendors, requisitions, purchase orders and goods receipts" },
+  { key: "procurement.manage", module: "procurement", description: "Manage vendors and draft purchase requisitions" },
+  { key: "procurement.submit", module: "procurement", description: "Submit purchase requisitions for review" },
+  { key: "procurement.approve", module: "procurement", description: "Approve or return purchase requisitions and purchase orders" },
+  { key: "procurement.issue", module: "procurement", description: "Issue approved purchase orders to vendors" },
+  { key: "procurement.receive", module: "procurement", description: "Record goods received against approved purchase orders" },
+  { key: "inventory.read", module: "inventory", description: "View stores, item catalogue and stock balances" },
+  { key: "inventory.manage", module: "inventory", description: "Manage inventory item and store masters" },
+  { key: "inventory.move", module: "inventory", description: "Record inventory receipts, issues and controlled adjustments" },
+  { key: "scholarships.read", module: "scholarships", description: "View scholarship schemes, applications and awards within scope" },
+  { key: "scholarships.manage", module: "scholarships", description: "Manage scholarship schemes and application windows" },
+  { key: "scholarships.apply", module: "scholarships", description: "Apply for scholarships as the authenticated student" },
+  { key: "scholarships.review", module: "scholarships", description: "Review and recommend scholarship applications" },
+  { key: "scholarships.award", module: "scholarships", description: "Approve scholarship awards and fee concessions" },
+
+  // Campus operations
+  { key: "hostel.read", module: "hostel", description: "View hostel buildings, rooms and allocations within scope" },
+  { key: "hostel.manage", module: "hostel", description: "Manage hostel buildings and room capacity" },
+  { key: "hostel.allocate", module: "hostel", description: "Allocate and release hostel beds" },
+  { key: "transport.read", module: "transport", description: "View routes, vehicles and student transport allocations" },
+  { key: "transport.manage", module: "transport", description: "Manage fleet, route and transport records" },
+  { key: "transport.assign", module: "transport", description: "Assign students to active routes and vehicles" },
+  { key: "visitors.read", module: "visitors", description: "View visitor passes and campus entry status" },
+  { key: "visitors.manage", module: "visitors", description: "Issue visitor passes and record check-in/check-out" },
+  { key: "facilities.read", module: "facilities", description: "View institutional assets and maintenance work orders" },
+  { key: "facilities.manage", module: "facilities", description: "Manage facility assets and work order assignments" },
+  { key: "facilities.close", module: "facilities", description: "Resolve and close facility work orders" },
+
+  // Research, internships and alumni
+  { key: "research.read", module: "research", description: "View research projects and institutional research outputs" },
+  { key: "research.manage", module: "research", description: "Manage research projects, grants and research output evidence" },
+  { key: "internships.read", module: "internships", description: "View internship opportunities and applications" },
+  { key: "internships.manage", module: "internships", description: "Manage internship opportunities and placement lifecycle" },
+  { key: "internships.apply", module: "internships", description: "Apply to eligible internship opportunities as the student" },
+  { key: "alumni.read", module: "alumni", description: "View consented alumni profiles and engagement records" },
+  { key: "alumni.manage", module: "alumni", description: "Manage alumni profiles and engagement records" },
+
+  // Integration governance
+  { key: "integrations.read", module: "integrations", description: "View institutional integration connections and event history" },
+  { key: "integrations.manage", module: "integrations", description: "Configure and activate institution-owned integration connections" },
+  { key: "integrations.replay", module: "integrations", description: "Retry failed or delayed integration events" },
+  { key: "api-keys.manage", module: "integrations", description: "Issue and revoke scoped institutional API client keys" },
+
   { key: "users.read", module: "users", description: "View users" },
   { key: "users.create", module: "users", description: "Create users" },
   { key: "users.update", module: "users", description: "Update users" },
@@ -585,6 +629,23 @@ const LEADERSHIP_READ: PermissionKey[] = [
  */
 const EVENTS_READ: PermissionKey[] = ["events.read"];
 
+
+const ENTERPRISE_PROCUREMENT_ADMIN: PermissionKey[] = [
+  "procurement.read","procurement.manage","procurement.submit","procurement.approve","procurement.issue","procurement.receive",
+];
+const ENTERPRISE_INVENTORY_ADMIN: PermissionKey[] = ["inventory.read","inventory.manage","inventory.move"];
+const ENTERPRISE_SCHOLARSHIP_ADMIN: PermissionKey[] = ["scholarships.read","scholarships.manage","scholarships.review","scholarships.award"];
+const ENTERPRISE_CAMPUS_ADMIN: PermissionKey[] = [
+  "hostel.read","hostel.manage","hostel.allocate","transport.read","transport.manage","transport.assign",
+  "visitors.read","visitors.manage","facilities.read","facilities.manage","facilities.close",
+];
+const ENTERPRISE_RESEARCH_ADMIN: PermissionKey[] = ["research.read","research.manage"];
+const ENTERPRISE_INTERNSHIP_ADMIN: PermissionKey[] = ["internships.read","internships.manage"];
+const ENTERPRISE_ALUMNI_ADMIN: PermissionKey[] = ["alumni.read","alumni.manage"];
+const ENTERPRISE_INTEGRATION_ADMIN: PermissionKey[] = ["integrations.read","integrations.manage","integrations.replay","api-keys.manage"];
+const ENTERPRISE_STUDENT_SELF_SERVICE: PermissionKey[] = ["scholarships.read","scholarships.apply","hostel.read","transport.read","internships.read","internships.apply"];
+const ENTERPRISE_FACULTY_RESEARCH: PermissionKey[] = ["research.read","research.manage","internships.read"];
+
 export const ROLE_PERMISSIONS: Record<
   SystemRoleName,
   PermissionKey[]
@@ -605,6 +666,14 @@ export const ROLE_PERMISSIONS: Record<
   ],
 
     INSTITUTION_ADMIN: [
+    ...ENTERPRISE_PROCUREMENT_ADMIN,
+    ...ENTERPRISE_INVENTORY_ADMIN,
+    ...ENTERPRISE_SCHOLARSHIP_ADMIN,
+    ...ENTERPRISE_CAMPUS_ADMIN,
+    ...ENTERPRISE_RESEARCH_ADMIN,
+    ...ENTERPRISE_INTERNSHIP_ADMIN,
+    ...ENTERPRISE_ALUMNI_ADMIN,
+    ...ENTERPRISE_INTEGRATION_ADMIN,
     "placements.read",
     ...EVENTS_READ,
     "events.manage",
@@ -778,6 +847,14 @@ export const ROLE_PERMISSIONS: Record<
   ],
 
   CHAIRMAN: [
+    ...ENTERPRISE_PROCUREMENT_ADMIN,
+    ...ENTERPRISE_INVENTORY_ADMIN,
+    ...ENTERPRISE_SCHOLARSHIP_ADMIN,
+    ...ENTERPRISE_CAMPUS_ADMIN,
+    ...ENTERPRISE_RESEARCH_ADMIN,
+    ...ENTERPRISE_INTERNSHIP_ADMIN,
+    ...ENTERPRISE_ALUMNI_ADMIN,
+    ...ENTERPRISE_INTEGRATION_ADMIN,
     "site.approve",
     "placements.read",
     ...EVENTS_READ,
@@ -827,6 +904,13 @@ export const ROLE_PERMISSIONS: Record<
   ],
 
   MANAGEMENT: [
+    ...ENTERPRISE_PROCUREMENT_ADMIN,
+    ...ENTERPRISE_INVENTORY_ADMIN,
+    ...ENTERPRISE_SCHOLARSHIP_ADMIN,
+    ...ENTERPRISE_CAMPUS_ADMIN,
+    ...ENTERPRISE_RESEARCH_ADMIN,
+    ...ENTERPRISE_INTERNSHIP_ADMIN,
+    ...ENTERPRISE_ALUMNI_ADMIN,
     "site.approve",
     "placements.read",
     ...EVENTS_READ,
@@ -871,6 +955,13 @@ export const ROLE_PERMISSIONS: Record<
   ],
 
   DIRECTOR: [
+    ...ENTERPRISE_PROCUREMENT_ADMIN,
+    ...ENTERPRISE_INVENTORY_ADMIN,
+    ...ENTERPRISE_SCHOLARSHIP_ADMIN,
+    ...ENTERPRISE_CAMPUS_ADMIN,
+    ...ENTERPRISE_RESEARCH_ADMIN,
+    ...ENTERPRISE_INTERNSHIP_ADMIN,
+    ...ENTERPRISE_ALUMNI_ADMIN,
     "site.approve",
     "placements.read",
     ...EVENTS_READ,
@@ -1206,6 +1297,7 @@ export const ROLE_PERMISSIONS: Record<
   ],
 
   FACULTY: [
+    ...ENTERPRISE_FACULTY_RESEARCH,
     "placements.read",
     ...EVENTS_READ,
     "obe.read", "obe.mapping.manage", "obe.mapping.submit", "obe.assessment.manage", "obe.attainment.calculate", "obe.indirect.manage", "obe.reports.read",
@@ -1265,6 +1357,9 @@ export const ROLE_PERMISSIONS: Record<
   ],
 
   ACCOUNTS: [
+    ...ENTERPRISE_PROCUREMENT_ADMIN,
+    ...ENTERPRISE_INVENTORY_ADMIN,
+    ...ENTERPRISE_SCHOLARSHIP_ADMIN,
     ...EVENTS_READ,
     "students.read",
     "programs.read",
@@ -1530,6 +1625,8 @@ export const ROLE_PERMISSIONS: Record<
   ],
 
   PLACEMENT: [
+    ...ENTERPRISE_INTERNSHIP_ADMIN,
+    ...ENTERPRISE_ALUMNI_ADMIN,
     ...EVENTS_READ,
     "students.read",
     "placements.read",
@@ -1557,6 +1654,7 @@ export const ROLE_PERMISSIONS: Record<
   ],
 
   IT: [
+    ...ENTERPRISE_INTEGRATION_ADMIN,
     ...EVENTS_READ,
     "users.read",
     "users.update",
@@ -1592,6 +1690,7 @@ export const ROLE_PERMISSIONS: Record<
   ],
 
   STUDENT: [
+    ...ENTERPRISE_STUDENT_SELF_SERVICE,
     ...EVENTS_READ,
     "placements.read",
     "placements.apply",
