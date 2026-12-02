@@ -1089,7 +1089,7 @@ export const ROLE_NAVIGATION: NavigationItem[] = [
     href: "/hr/expenses-advances",
     icon: "↗",
     roles: ["HR", "FACULTY", "INSTITUTION_ADMIN", "CHAIRMAN", "MANAGEMENT", "DIRECTOR", "DEAN", "REGISTRAR", "HOD", "ACCOUNTS", "ADMISSIONS", "EXAMINATION", "LIBRARIAN", "PLACEMENT", "IT"],
-    permissions: ["hr.expenses.self", "hr.expenses.read"],
+    permissions: ["hr.expenses.self"],
     group: "People",
     activeMatch: "nested",
   },
@@ -1879,7 +1879,7 @@ const NAMESPACE_OWNERS: Array<[string, string[]]> = [
   ["/registrar", ["REGISTRAR"]],
   ["/hod", ["HOD"]],
 
-  ["/hr", ["HR"]],
+  ["/hr", ["HR", "FACULTY", "INSTITUTION_ADMIN", "CHAIRMAN", "MANAGEMENT", "DIRECTOR", "DEAN", "REGISTRAR", "HOD", "ACCOUNTS", "ADMISSIONS", "EXAMINATION", "LIBRARIAN", "PLACEMENT", "IT"]],
 
 
   [

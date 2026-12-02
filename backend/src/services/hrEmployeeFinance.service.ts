@@ -1,4 +1,5 @@
 import { Prisma } from "@prisma/client";
+import { randomUUID } from "node:crypto";
 import { prisma } from "../lib/prisma";
 import { AppError } from "../middleware/errorHandler";
 import { AuthenticatedUser } from "../types/auth";
@@ -25,7 +26,7 @@ async function requireOwnEmployee(institutionId: string, actorId: string) {
 }
 function makeNumber(prefix: "EXP" | "ADV") {
   const date = new Date().toISOString().slice(0,10).replace(/-/g,"");
-  return prefix + "-" + date + "-" + crypto.randomUUID().slice(0,8).toUpperCase();
+  return prefix + "-" + date + "-" + randomUUID().slice(0,8).toUpperCase();
 }
 function validateAmount(amount: number, label: string) {
   if (!Number.isFinite(amount) || amount <= 0 || amount > 100000000) throw new AppError(label + " must be greater than zero and within the supported limit", 422);
