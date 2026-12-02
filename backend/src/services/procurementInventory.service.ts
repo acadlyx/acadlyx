@@ -3,6 +3,7 @@ import { prisma } from "../lib/prisma";
 import { AppError } from "../middleware/errorHandler";
 import { AuthenticatedUser } from "../types/auth";
 import { recordAuditLog } from "./audit.service";
+import { postProcurementGoodsReceipt } from "./accountingIntegration.service";
 
 type Meta = { ipAddress?: string; userAgent?: string };
 type RequisitionLineInput = { description:string; itemId?:string; quantity:string; estimatedUnitCost:string; accountId:string; notes?:string };
@@ -238,6 +239,7 @@ export async function receiveGoods(institutionId:string,actor:AuthenticatedUser,
   if(!po||!["ISSUED","PARTIALLY_RECEIVED"].includes(po.status))throw new AppError("Goods can only be received against an issued purchase order",409);
   const byId=new Map(po.lines.map(line=>[line.id,line]));
   const receiptLines=[];
+  const ledgerLines:Array<{accountId:string;amount:string;description:string}>=[];
   for(const inputLine of input.lines){
    const line=byId.get(inputLine.purchaseOrderLineId);
    if(!line)throw new AppError("Purchase order line not found",404);
@@ -248,6 +250,8 @@ export async function receiveGoods(institutionId:string,actor:AuthenticatedUser,
    const updated=await tx.purchaseOrderLine.updateMany({where:{id:line.id,institutionId,purchaseOrderId:po.id,quantityReceived:line.quantityReceived},data:{quantityReceived:line.quantityReceived.plus(qty)}});
    if(updated.count!==1)throw new AppError("Purchase order line changed concurrently",409);
    receiptLines.push({institutionId,purchaseOrderLineId:line.id,itemId:line.itemId,storeId:input.storeId,quantityReceived:qty,unitCost:line.unitCost});
+   if(!line.accountId)throw new AppError("Purchase order line is missing its budget expense account mapping",422);
+   ledgerLines.push({accountId:line.accountId,amount:qty.mul(line.unitCost).toFixed(2),description:line.description});
    await tx.inventoryStock.upsert({
     where:{institutionId_itemId_storeId:{institutionId,itemId:line.itemId,storeId:input.storeId}},
     create:{institutionId,itemId:line.itemId,storeId:input.storeId,quantityOnHand:qty},
@@ -264,6 +268,10 @@ export async function receiveGoods(institutionId:string,actor:AuthenticatedUser,
    receivedById:actor.id,reference:input.reference?.trim()||null,note:input.note?.trim()||null,
    lines:{create:receiptLines},
   }});
+  await postProcurementGoodsReceipt(tx,{
+   institutionId,actorId:actor.id,receiptId:receipt.id,receiptNumber:receipt.receiptNumber,
+   eventDate:receipt.receivedAt,lines:ledgerLines,
+  });
   const refreshed=await tx.purchaseOrderLine.findMany({where:{institutionId,purchaseOrderId:po.id},select:{quantityOrdered:true,quantityReceived:true}});
   const complete=refreshed.every(line=>line.quantityReceived.gte(line.quantityOrdered));
   const toStatus=complete?"RECEIVED":"PARTIALLY_RECEIVED";
