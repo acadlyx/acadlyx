@@ -678,7 +678,11 @@ export async function bulkTransitionApplications(
   return { requested: uniqueIds.length, updated, failed };
 }
 
-export async function placementMetrics(institutionId: string, actor: AuthenticatedUser) {
+export async function placementMetrics(
+  institutionId: string,
+  actor: AuthenticatedUser,
+  options: { seasonId?: string } = {},
+) {
   assertInstitution(actor, institutionId);
   await assertPlacementEntitlement(institutionId);
   if (!actor.permissions.includes("placements.read")) {
@@ -686,22 +690,74 @@ export async function placementMetrics(institutionId: string, actor: Authenticat
   }
 
   const workspace = activeWorkspace(actor);
-  const scopedDriveWhere = await getPlacementDriveScopeWhere(institutionId, actor);
+  const baseDriveScope = await getPlacementDriveScopeWhere(institutionId, actor);
+  const selectedSeason = options.seasonId
+    ? await assertPlacementSeasonVisible(institutionId, actor, options.seasonId)
+    : null;
+  const seasonBatchIds = selectedSeason?.batchLinks.map((link) => link.batchId) ?? null;
+  const scopedDriveWhere: Prisma.PlacementDriveWhereInput = {
+    ...baseDriveScope,
+    ...(selectedSeason ? { seasonId: selectedSeason.id } : {}),
+  };
+  const scopedDriveRows = selectedSeason
+    ? await prisma.placementDrive.findMany({
+        where: scopedDriveWhere,
+        select: { id: true, opportunityId: true },
+      })
+    : [];
+  const seasonDriveIds = scopedDriveRows.map((drive) => drive.id);
+  const seasonOpportunityIds = scopedDriveRows
+    .map((drive) => drive.opportunityId)
+    .filter((id): id is string => Boolean(id));
+  const seasonApplications = selectedSeason
+    ? (seasonDriveIds.length || seasonOpportunityIds.length
+        ? await prisma.application.findMany({
+            where: {
+              institutionId,
+              OR: [
+                ...(seasonDriveIds.length ? [{ placementDriveId: { in: seasonDriveIds } }] : []),
+                ...(seasonOpportunityIds.length ? [{ opportunityId: { in: seasonOpportunityIds } }] : []),
+              ],
+            },
+            select: { id: true },
+          })
+        : [])
+    : [];
+  const seasonApplicationIds = seasonApplications.map((application) => application.id);
+
   const departmentOrCampusScoped = ["DIRECTOR", "DEAN", "HOD", "FACULTY"].includes(workspace);
   const scopedCompanyWhere: Prisma.PlacementCompanyWhereInput = {
     institutionId,
-    ...(departmentOrCampusScoped ? { drives: { some: scopedDriveWhere } } : {}),
+    ...(selectedSeason || departmentOrCampusScoped
+      ? { drives: { some: scopedDriveWhere } }
+      : {}),
   };
   const studentWhere: Prisma.UserWhereInput = await getPlacementStudentScope(institutionId, actor);
   const studentBaseWhere: Prisma.UserWhereInput = {
     AND: [
       studentWhere,
       { userRoles: { some: { role: { name: "STUDENT" } } } },
-      { studentEnrollments: { some: { institutionId, status: "ACTIVE" } } },
+      {
+        studentEnrollments: {
+          some: {
+            institutionId,
+            status: "ACTIVE",
+            ...(seasonBatchIds ? { batchId: { in: seasonBatchIds } } : {}),
+          },
+        },
+      },
     ],
   };
-  const applicationWhere: Prisma.ApplicationWhereInput = { institutionId, student: studentWhere };
-  const offerWhere: Prisma.PlacementOfferWhereInput = { institutionId, student: studentWhere };
+  const applicationWhere: Prisma.ApplicationWhereInput = {
+    institutionId,
+    student: studentWhere,
+    ...(selectedSeason ? { id: { in: seasonApplicationIds } } : {}),
+  };
+  const offerWhere: Prisma.PlacementOfferWhereInput = {
+    institutionId,
+    student: studentWhere,
+    ...(selectedSeason ? { applicationId: { in: seasonApplicationIds } } : {}),
+  };
 
   const [
     drives,
@@ -717,7 +773,10 @@ export async function placementMetrics(institutionId: string, actor: Authenticat
     activeStudents,
   ] = await Promise.all([
     prisma.placementDrive.count({ where: scopedDriveWhere }),
-    prisma.placementDrive.count({ where: { ...scopedDriveWhere, status: { in: ["PUBLISHED","APPLICATION_OPEN","APPLICATION_CLOSED","SHORTLISTING","TEST","INTERVIEW","OFFERED"] } } }),
+    prisma.placementDrive.count({ where: {
+      ...scopedDriveWhere,
+      status: { in: ["PUBLISHED", "APPLICATION_OPEN", "APPLICATION_CLOSED", "SHORTLISTING", "TEST", "INTERVIEW", "OFFERED"] },
+    } }),
     prisma.application.count({ where: applicationWhere }),
     prisma.application.groupBy({ by: ["status"], where: applicationWhere, _count: { _all: true } }),
     prisma.placementOffer.count({ where: offerWhere }),
@@ -736,9 +795,6 @@ export async function placementMetrics(institutionId: string, actor: Authenticat
   ]);
 
   const status = Object.fromEntries(statusRows.map((row) => [row.status, row._count._all]));
-  // A placement outcome is counted only after joining evidence has been
-  // verified. Multiple verified offers for one person count as one placed
-  // student, while package statistics remain offer-level.
   const joinedOffers = joinedOfferCount;
   const placedStudents = joinedOfferStudents.length;
   const verifiedPackages = verifiedPackageRows
@@ -757,12 +813,11 @@ export async function placementMetrics(institutionId: string, actor: Authenticat
   const highestPackage = verifiedPackages.length ? verifiedPackages[verifiedPackages.length - 1] : 0;
   const lowestPackage = verifiedPackages.length ? verifiedPackages[0] : 0;
   return {
+    seasonId: selectedSeason?.id ?? null,
+    seasonName: selectedSeason?.name ?? null,
     drives, openDrives, companies, applications, offers, acceptedOffers, joinedOffers, placedStudents,
     activeStudents,
-    // The current schema has no institution-configured graduating cohort/season
-    // denominator. Report the denominator explicitly rather than calling every
-    // active enrollee "eligible".
-    placementDenominator: "ACTIVE_ENROLLED_STUDENTS",
+    placementDenominator: selectedSeason ? "SEASON_BATCH_ACTIVE_ENROLLMENTS" : "ACTIVE_ENROLLED_STUDENTS",
     unplacedStudents: Math.max(activeStudents - placedStudents, 0),
     status,
     placementRate: activeStudents ? Math.round((placedStudents / activeStudents) * 1000) / 10 : 0,
