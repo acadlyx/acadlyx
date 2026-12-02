@@ -8,6 +8,7 @@ import type { DataType } from "@/lib/dataTransferApi";
 import { authedFetch, getCurrentUser } from "@/lib/auth";
 import { findAdminNavItem, type AdminNavItem } from "@/lib/adminNavigation";
 import { DashboardShell } from "@/components/dashboard/DashboardShell";
+import { DashboardPageHeader } from "@/components/dashboard/DashboardPageHeader";
 import { DetailDrawer, DetailField } from "@/components/ui/DetailDrawer";
 import { ModalPortal } from "@/components/ui/ModalPortal";
 
@@ -63,13 +64,13 @@ type Resource = {
 };
 
 const INPUT =
-  "w-full rounded-2xl border border-slate-200 bg-white px-3.5 py-3 text-sm font-medium text-slate-900 caret-slate-900 outline-none placeholder:text-slate-400 transition focus:border-blue-400 focus:ring-4 focus:ring-blue-50 disabled:bg-slate-50 disabled:text-slate-500 [color-scheme:light]";
+  "w-full rounded-xl border border-slate-200 bg-white px-3.5 py-3 text-sm font-medium text-slate-900 caret-slate-900 outline-none placeholder:text-slate-400 transition focus:border-[#315c4a] focus:ring-2 focus:ring-[#edf3ee] disabled:bg-slate-50 disabled:text-slate-500 [color-scheme:light]";
 
 const BUTTON =
-  "rounded-2xl bg-slate-950 px-4 py-3 text-sm font-black text-white transition hover:-translate-y-0.5 hover:bg-blue-600 disabled:cursor-not-allowed disabled:opacity-50";
+  "acadlyx-button acadlyx-button-primary rounded-xl px-4 py-3 disabled:cursor-not-allowed disabled:opacity-50";
 
 const SECONDARY =
-  "rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-black text-slate-700 transition hover:border-slate-300 hover:bg-slate-50";
+  "acadlyx-button acadlyx-button-secondary rounded-xl px-4 py-3";
 
 const LOOKUPS: Record<string, string> = {
   campuses: "/campuses?page=1&pageSize=500",
@@ -392,23 +393,14 @@ function Header({
   item: AdminNavItem;
 }) {
   return (
-    <section className="relative overflow-hidden rounded-[30px] border border-slate-200 bg-white p-6 shadow-[0_18px_60px_rgba(15,23,42,0.07)] sm:p-8 [color-scheme:light]">
-      <div className="pointer-events-none absolute -right-20 -top-20 h-64 w-64 rounded-full bg-blue-100/60 blur-3xl" />
-
-      <div className="relative">
-        <p className="text-[10px] font-black uppercase tracking-[0.22em] text-blue-600">
-          {item.group}
-        </p>
-
-        <h1 className="mt-2 text-3xl font-black tracking-[-0.045em] text-slate-950 sm:text-4xl">
-          {item.label}
-        </h1>
-
-        <p className="mt-3 max-w-3xl text-sm leading-6 text-slate-500">
+    <>
+      <DashboardPageHeader title={item.label} />
+      {item.description ? (
+        <p className="mb-5 -mt-3 max-w-3xl text-sm leading-6 text-slate-600">
           {item.description}
         </p>
-      </div>
-    </section>
+      ) : null}
+    </>
   );
 }
 
@@ -2471,9 +2463,9 @@ function ResourceManager({
         </div>
 
         {transferTypeForEndpoint(def.endpoint) ? (
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-blue-200 bg-blue-50/70 p-3">
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3">
             <div>
-              <p className="text-[10px] font-black uppercase tracking-[0.16em] text-blue-700">Data transfer</p>
+              <p className="text-xs font-semibold text-slate-700">Data transfer</p>
               <p className="mt-1 text-xs font-semibold text-slate-600">Import validated records or export the current resource.</p>
             </div>
             <DataTransferActions type={transferTypeForEndpoint(def.endpoint)!} compact />
@@ -2554,7 +2546,7 @@ function ResourceManager({
                       row.id ??
                       index
                     }
-                    className="hover:bg-blue-50/30"
+                    className="hover:bg-[#f4eee4]"
                   >
                     {def.columns.map(
                       (
@@ -2678,12 +2670,6 @@ function ResourceManager({
           >
             <div className="flex items-center justify-between border-b border-slate-200 bg-white px-6 py-5">
               <div>
-                <p className="text-[10px] font-black uppercase tracking-[0.18em] text-blue-600">
-                  {editing
-                    ? "Update"
-                    : "Create"}
-                </p>
-
                 <h3 id="acadlyx-resource-editor-title" className="mt-1 text-2xl font-black">
                   {def.title}
                 </h3>
@@ -3423,7 +3409,7 @@ function Notifications({
             className={`rounded-xl px-3 py-3 text-sm font-black ${
               mode ===
               "individual"
-                ? "bg-blue-600 text-white"
+                ? "bg-[#315c4a] text-white"
                 : "text-slate-600"
             }`}
           >
@@ -4113,7 +4099,7 @@ function Operations({
               }
               className={`rounded-2xl px-4 py-2.5 text-sm font-black ${
                 tab === key
-                  ? "bg-slate-950 text-white"
+                  ? "bg-[#315c4a] text-white"
                   : "text-slate-500 hover:bg-slate-50"
               }`}
             >
