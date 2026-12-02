@@ -6231,6 +6231,502 @@ model ScholarshipDisbursement {
  @@map("scholarship_disbursements")
 }
 
+
+model StudentGrievance {
+ id String @id @default(uuid())
+ institutionId String
+ caseNumber String
+ studentId String?
+ submittedById String?
+ category String
+ subject String
+ description String @db.Text
+ isAnonymous Boolean @default(false)
+ confidentiality String @default("RESTRICTED")
+ severity String @default("MEDIUM")
+ status String @default("SUBMITTED")
+ assignedToId String?
+ committeeName String?
+ receivedAt DateTime @default(now())
+ acknowledgedAt DateTime?
+ dueAt DateTime?
+ resolvedAt DateTime?
+ resolutionSummary String? @db.Text
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ @@unique([institutionId, id])
+ @@unique([institutionId, caseNumber])
+ @@index([institutionId, status, severity, dueAt])
+ @@index([institutionId, category, receivedAt])
+ @@index([institutionId, studentId, receivedAt])
+ @@map("student_grievances")
+}
+model StudentWelfareCase {
+ id String @id @default(uuid())
+ institutionId String
+ caseNumber String
+ studentId String
+ caseType String
+ riskLevel String @default("LOW")
+ privacyLevel String @default("CONFIDENTIAL")
+ summary String
+ actionPlan String? @db.Text
+ assignedCounsellorId String?
+ assignedMentorId String?
+ status String @default("OPEN")
+ openedAt DateTime @default(now())
+ nextReviewAt DateTime?
+ closedAt DateTime?
+ closureNote String?
+ createdById String
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ @@unique([institutionId, id])
+ @@unique([institutionId, caseNumber])
+ @@index([institutionId, caseType, status])
+ @@index([institutionId, assignedCounsellorId, status, nextReviewAt])
+ @@index([institutionId, studentId, openedAt])
+ @@map("student_welfare_cases")
+}
+model StudentMentorshipAssignment {
+ id String @id @default(uuid())
+ institutionId String
+ studentId String
+ mentorId String
+ academicYearId String?
+ effectiveFrom DateTime @db.Date
+ effectiveTo DateTime? @db.Date
+ status String @default("ACTIVE")
+ meetingFrequency String @default("MONTHLY")
+ createdById String
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ @@unique([institutionId, id])
+ @@index([institutionId, mentorId, status])
+ @@index([institutionId, studentId, status])
+ @@map("student_mentorship_assignments")
+}
+model StudentFeedback {
+ id String @id @default(uuid())
+ institutionId String
+ surveyCode String
+ surveyTitle String
+ respondentType String
+ respondentId String?
+ studentId String?
+ courseOfferingId String?
+ facultyId String?
+ rating Decimal? @db.Decimal(4,2)
+ responses Json
+ comments String? @db.Text
+ isAnonymous Boolean @default(true)
+ submittedAt DateTime @default(now())
+ @@unique([institutionId, id])
+ @@index([institutionId, surveyCode, submittedAt])
+ @@index([institutionId, courseOfferingId, facultyId])
+ @@map("student_feedback")
+}
+model ParentTeacherMeeting {
+ id String @id @default(uuid())
+ institutionId String
+ meetingNumber String
+ title String
+ academicYearId String?
+ scheduledAt DateTime
+ endsAt DateTime?
+ mode String @default("IN_PERSON")
+ venueOrLink String?
+ status String @default("SCHEDULED")
+ createdById String
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ @@unique([institutionId, id])
+ @@unique([institutionId, meetingNumber])
+ @@index([institutionId, scheduledAt, status])
+ @@map("parent_teacher_meetings")
+}
+model ParentTeacherMeetingAttendee {
+ id String @id @default(uuid())
+ institutionId String
+ meetingId String
+ studentId String
+ parentUserId String?
+ facultyId String?
+ scheduledSlot DateTime?
+ attendedAt DateTime?
+ status String @default("INVITED")
+ discussionNotes String? @db.Text
+ followUpRequired Boolean @default(false)
+ followUpDueAt DateTime?
+ @@unique([institutionId, id])
+ @@unique([institutionId, meetingId, studentId])
+ @@index([institutionId, facultyId, scheduledSlot, status])
+ @@map("parent_teacher_meeting_attendees")
+}
+model HostelApplication {
+ id String @id @default(uuid())
+ institutionId String
+ applicationNumber String
+ studentId String
+ academicYearId String?
+ preferredBuildingId String?
+ roomType String?
+ reason String?
+ priorityScore Decimal @default(0) @db.Decimal(8,2)
+ waitingListNumber Int?
+ status String @default("SUBMITTED")
+ reviewedById String?
+ reviewedAt DateTime?
+ reviewNote String?
+ allocatedRoomId String?
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ @@unique([institutionId, id])
+ @@unique([institutionId, applicationNumber])
+ @@index([institutionId, status, priorityScore, createdAt])
+ @@index([institutionId, waitingListNumber, status])
+ @@map("hostel_applications")
+}
+model MessPlan {
+ id String @id @default(uuid())
+ institutionId String
+ code String
+ name String
+ mealTypes String[]
+ pricePerMonth Decimal @db.Decimal(12,2)
+ isActive Boolean @default(true)
+ createdById String
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ @@unique([institutionId, id])
+ @@unique([institutionId, code])
+ @@map("mess_plans")
+}
+model MessSubscription {
+ id String @id @default(uuid())
+ institutionId String
+ studentId String
+ hostelAllocationId String?
+ planId String
+ startsAt DateTime @db.Date
+ endsAt DateTime? @db.Date
+ status String @default("ACTIVE")
+ paymentReference String?
+ createdById String
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ @@unique([institutionId, id])
+ @@index([institutionId, studentId, status])
+ @@index([institutionId, planId, status])
+ @@map("mess_subscriptions")
+}
+model MessMenu {
+ id String @id @default(uuid())
+ institutionId String
+ serviceDate DateTime @db.Date
+ mealType String
+ menuItems Json
+ allergens String[]
+ isPublished Boolean @default(false)
+ createdById String
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ @@unique([institutionId, id])
+ @@unique([institutionId, serviceDate, mealType])
+ @@map("mess_menus")
+}
+model MessAttendance {
+ id String @id @default(uuid())
+ institutionId String
+ subscriptionId String
+ studentId String
+ attendanceAt DateTime @default(now())
+ mealType String
+ source String @default("QR")
+ deviceIdentifier String?
+ idempotencyKey String?
+ @@unique([institutionId, id])
+ @@unique([institutionId, idempotencyKey])
+ @@index([institutionId, studentId, attendanceAt])
+ @@index([institutionId, subscriptionId, attendanceAt])
+ @@map("mess_attendance")
+}
+model HostelComplaint {
+ id String @id @default(uuid())
+ institutionId String
+ ticketNumber String
+ studentId String
+ roomId String?
+ category String
+ subject String
+ description String @db.Text
+ priority String @default("NORMAL")
+ status String @default("OPEN")
+ assignedWardenId String?
+ resolutionNote String?
+ resolvedAt DateTime?
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ @@unique([institutionId, id])
+ @@unique([institutionId, ticketNumber])
+ @@index([institutionId, status, priority, createdAt])
+ @@index([institutionId, assignedWardenId, status])
+ @@map("hostel_complaints")
+}
+model HostelMovementRequest {
+ id String @id @default(uuid())
+ institutionId String
+ requestNumber String
+ studentId String
+ movementType String
+ reason String
+ destination String?
+ departureAt DateTime
+ expectedReturnAt DateTime?
+ actualReturnAt DateTime?
+ status String @default("PENDING")
+ requestedAt DateTime @default(now())
+ approvedById String?
+ approvedAt DateTime?
+ approvalNote String?
+ recordedEntryById String?
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ @@unique([institutionId, id])
+ @@unique([institutionId, requestNumber])
+ @@index([institutionId, status, departureAt])
+ @@index([institutionId, studentId, departureAt])
+ @@map("hostel_movement_requests")
+}
+model TransportStaff {
+ id String @id @default(uuid())
+ institutionId String
+ userId String?
+ staffCode String
+ firstName String
+ lastName String
+ staffType String
+ phone String
+ licenceNumber String?
+ licenceExpiry DateTime? @db.Date
+ policeVerificationStatus String @default("PENDING")
+ medicalFitnessExpiry DateTime? @db.Date
+ status String @default("ACTIVE")
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ @@unique([institutionId, id])
+ @@unique([institutionId, staffCode])
+ @@index([institutionId, staffType, status])
+ @@index([institutionId, licenceExpiry, status])
+ @@map("transport_staff")
+}
+model VehicleLocation {
+ id String @id @default(uuid())
+ institutionId String
+ vehicleId String
+ deviceIdentifier String?
+ latitude Decimal @db.Decimal(10,7)
+ longitude Decimal @db.Decimal(10,7)
+ speedKph Decimal? @db.Decimal(7,2)
+ heading Decimal? @db.Decimal(7,2)
+ recordedAt DateTime
+ receivedAt DateTime @default(now())
+ source String @default("GPS")
+ @@unique([institutionId, id])
+ @@index([institutionId, vehicleId, recordedAt])
+ @@index([institutionId, recordedAt])
+ @@map("vehicle_locations")
+}
+model VehicleTrip {
+ id String @id @default(uuid())
+ institutionId String
+ tripNumber String
+ vehicleId String
+ routeId String
+ driverId String?
+ conductorId String?
+ scheduledStart DateTime?
+ actualStart DateTime?
+ actualEnd DateTime?
+ startOdometer Decimal? @db.Decimal(12,2)
+ endOdometer Decimal? @db.Decimal(12,2)
+ status String @default("SCHEDULED")
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ @@unique([institutionId, id])
+ @@unique([institutionId, tripNumber])
+ @@index([institutionId, vehicleId, scheduledStart])
+ @@index([institutionId, status, scheduledStart])
+ @@map("vehicle_trips")
+}
+model VehicleFuelLog {
+ id String @id @default(uuid())
+ institutionId String
+ vehicleId String
+ filledAt DateTime
+ quantityLitres Decimal @db.Decimal(10,3)
+ unitPrice Decimal @db.Decimal(10,2)
+ totalCost Decimal @db.Decimal(12,2)
+ odometer Decimal? @db.Decimal(12,2)
+ vendorName String?
+ invoiceReference String?
+ createdById String
+ createdAt DateTime @default(now())
+ @@unique([institutionId, id])
+ @@index([institutionId, vehicleId, filledAt])
+ @@map("vehicle_fuel_logs")
+}
+model VehicleMaintenanceLog {
+ id String @id @default(uuid())
+ institutionId String
+ vehicleId String
+ maintenanceType String
+ description String
+ serviceDate DateTime @db.Date
+ nextServiceDate DateTime? @db.Date
+ odometer Decimal? @db.Decimal(12,2)
+ cost Decimal @default(0) @db.Decimal(12,2)
+ vendorName String?
+ invoiceReference String?
+ status String @default("OPEN")
+ createdById String
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ @@unique([institutionId, id])
+ @@index([institutionId, vehicleId, serviceDate])
+ @@index([institutionId, status, nextServiceDate])
+ @@map("vehicle_maintenance_logs")
+}
+model DigitalGatePass {
+ id String @id @default(uuid())
+ institutionId String
+ passNumber String
+ passType String
+ personType String
+ personId String?
+ visitorPassId String?
+ purpose String
+ destination String?
+ validFrom DateTime
+ validUntil DateTime
+ status String @default("ISSUED")
+ approvedById String?
+ checkOutAt DateTime?
+ checkInAt DateTime?
+ issuedById String
+ qrTokenHash String
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ @@unique([institutionId, id])
+ @@unique([institutionId, passNumber])
+ @@unique([institutionId, qrTokenHash])
+ @@index([institutionId, status, validFrom])
+ @@map("digital_gate_passes")
+}
+model SecurityIncident {
+ id String @id @default(uuid())
+ institutionId String
+ incidentNumber String
+ incidentType String
+ severity String
+ location String
+ description String @db.Text
+ reportedById String
+ assignedResponderId String?
+ responseStatus String @default("REPORTED")
+ responseStartedAt DateTime?
+ containedAt DateTime?
+ resolvedAt DateTime?
+ emergencyServicesContacted Boolean @default(false)
+ externalReference String?
+ resolutionSummary String? @db.Text
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ @@unique([institutionId, id])
+ @@unique([institutionId, incidentNumber])
+ @@index([institutionId, severity, responseStatus, createdAt])
+ @@index([institutionId, assignedResponderId, responseStatus])
+ @@map("security_incidents")
+}
+model FacilitySpace {
+ id String @id @default(uuid())
+ institutionId String
+ spaceCode String
+ name String
+ spaceType String
+ campusId String?
+ buildingId String?
+ capacity Int?
+ equipment Json?
+ isBookable Boolean @default(true)
+ status String @default("ACTIVE")
+ createdById String
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ @@unique([institutionId, id])
+ @@unique([institutionId, spaceCode])
+ @@index([institutionId, spaceType, status])
+ @@map("facility_spaces")
+}
+model FacilityBooking {
+ id String @id @default(uuid())
+ institutionId String
+ bookingNumber String
+ spaceId String
+ requestedById String
+ purpose String
+ startAt DateTime
+ endAt DateTime
+ attendeeCount Int?
+ status String @default("PENDING")
+ approvedById String?
+ approvedAt DateTime?
+ cancellationNote String?
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ @@unique([institutionId, id])
+ @@unique([institutionId, bookingNumber])
+ @@index([institutionId, spaceId, startAt, endAt, status])
+ @@index([institutionId, requestedById, startAt])
+ @@map("facility_bookings")
+}
+model FacilityMaintenancePlan {
+ id String @id @default(uuid())
+ institutionId String
+ assetId String
+ title String
+ maintenanceType String
+ frequencyDays Int
+ nextDueAt DateTime
+ assignedToId String?
+ status String @default("ACTIVE")
+ createdById String
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ @@unique([institutionId, id])
+ @@index([institutionId, status, nextDueAt])
+ @@index([institutionId, assetId, status])
+ @@map("facility_maintenance_plans")
+}
+model FacilityMaintenanceTask {
+ id String @id @default(uuid())
+ institutionId String
+ planId String?
+ assetId String?
+ workOrderId String?
+ title String
+ dueAt DateTime
+ completedAt DateTime?
+ assignedToId String?
+ status String @default("SCHEDULED")
+ completionNote String?
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ @@unique([institutionId, id])
+ @@index([institutionId, status, dueAt])
+ @@map("facility_maintenance_tasks")
+}
+
 model PasswordResetToken {
   id          String    @id @default(uuid())
   userId      String
