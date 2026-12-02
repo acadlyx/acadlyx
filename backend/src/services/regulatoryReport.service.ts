@@ -361,6 +361,11 @@ export async function buildRegulatoryReportWorkbook(institutionId: string, id: s
   ...missingNirf,
  ]);
  addSheet("Missing AISHE Inputs", [["Required DCF field / schedule","Current gap"], ...missingAishe]);
+ addSheet("Official References", [
+  ["Authority","Official source","Use"],
+  ["AISHE","https://aishe.gov.in/web-dcf/","Blank DCF-I/II/III forms and instruction manuals; select the institution-type and reporting-year form"],
+  ["NIRF","https://www.nirfindia.org/Home/Parameter","Current published overall parameters; discipline-specific parameters may differ"],
+ ]);
  addSheet("Validation Issues", [
   ["Validation item"],
   ...((Array.isArray(report.validationIssues) ? report.validationIssues : []).map((item) => [String(item)])),
