@@ -1,4 +1,3 @@
-assert.match(studentAttendance, /Not recorded/, "missing individual marks must remain visible as not recorded");
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -163,6 +162,7 @@ assert.doesNotMatch(studentAssignments, /<h1\b|bg-blue-|text-blue-|rounded-2xl b
 assert.doesNotMatch(studentAcademic, /<h1\b|uppercase tracking-\[0\.16em\].*Current enrollment/, "student academic record must not use a bespoke title or eyebrow");
 assert.doesNotMatch(studentAttendance, /<h1\b|My attendance/, "student attendance must not add a second custom title panel");
 assert.match(studentAttendance, /getMyAttendanceHistory/, "student attendance must load date-wise submitted session history");
+assert.match(studentAttendance, /Not recorded/, "missing individual marks must remain visible as not recorded");
 assert.match(studentAttendance, /"calendar"|"records"|"subjects"/, "student attendance must provide calendar, records and subject views");
 assert.match(studentAttendance, /Weekly timetable/, "student attendance must include a subject-by-date weekly timetable");
 assert.match(studentAttendance, /Show by subject/, "student attendance must filter by subject");
