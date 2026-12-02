@@ -41,6 +41,7 @@ import facultyRoutes from "./routes/faculty.routes";
 import gradingRoutes from "./routes/grading.routes";
 import healthRoutes from "./routes/health.routes";
 import hrRoutes from "./routes/hr.routes";
+import accreditationRoutes from "./routes/accreditation.routes";
 import internalMarkRoutes from "./routes/internalMark.routes";
 import leaveRoutes from "./routes/leave.routes";
 import libraryRoutes from "./routes/library.routes";
@@ -220,6 +221,7 @@ export function createApp(): Application {
   app.use(`${apiPrefix}/faculty`, facultyRoutes);
   app.use(`${apiPrefix}/admissions`, admissionRoutes);
   app.use(`${apiPrefix}/hr`, hrRoutes);
+app.use(`${apiPrefix}/accreditation`, accreditationRoutes);
   app.use(`${apiPrefix}/leave`, leaveRoutes);
   app.use(`${apiPrefix}/portal`, portalRoutes);
   app.use(`${apiPrefix}/library`, libraryRoutes);
