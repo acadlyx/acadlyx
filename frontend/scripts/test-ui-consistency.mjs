@@ -12,6 +12,8 @@ const student = read("src/app/student/page.tsx");
 const parent = read("src/app/parent/page.tsx");
 const faculty = read("src/app/faculty/page.tsx");
 const intelligence = read("src/app/intelligence/page.tsx");
+const adminModule = read("src/components/admin/AdminModulePage.tsx");
+const adminPortal = read("src/components/dashboard/AdminPortal.tsx");
 const login = read("src/app/login/page.tsx");
 const forgotPassword = read("src/app/forgot-password/page.tsx");
 const resetPassword = read("src/app/reset-password/page.tsx");
@@ -49,6 +51,14 @@ assert.doesNotMatch(faculty, /handleLogout|ACADLYX Faculty Portal/, "faculty pag
 assert.match(intelligence, /DashboardPageHeader/, "intelligence page must use the shared page header");
 assert.match(intelligence, /acadlyx-ai-workspace/, "intelligence composer must use the shared light workspace surface");
 assert.doesNotMatch(intelligence, /violet-|bg-slate-950 p-5 text-white/, "intelligence page must not retain its separate violet/dark theme");
+
+assert.match(adminModule, /DashboardPageHeader/, "admin modules must use the shared page header");
+assert.doesNotMatch(adminModule, /blue-|violet-|indigo-|bg-gradient/, "admin module template must not retain its separate accent theme or decorative gradient");
+assert.match(adminModule, /acadlyx-button-primary/, "admin module primary actions must use the shared button");
+assert.match(adminPortal, /DashboardPageHeader/, "admin portal must use the shared page header");
+assert.match(adminPortal, /LoadingState/, "admin portal must use the shared loading state");
+assert.match(adminPortal, /DashboardCard/, "admin portal must use the shared card pattern");
+assert.doesNotMatch(adminPortal, /bg-blue-|text-blue-|bg-\[#244638\]/, "admin portal must not retain the old blue or dark hero treatment");
 
 for (const [name, source] of [
   ["login", login],
