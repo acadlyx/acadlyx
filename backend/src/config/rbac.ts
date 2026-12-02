@@ -728,6 +728,11 @@ const ENTERPRISE_GOVERNANCE_ADMIN: PermissionKey[] = [
  "workflow.definitions.manage","workflow.tasks.read","workflow.tasks.act","workflow.sla.manage","data.migration.manage","data.warehouse.manage",
  "tenants.branding.manage","tenants.analytics.read","backup.read","backup.manage","security.access-review.manage",
 ];
+const ENTERPRISE_GOVERNANCE_READ: PermissionKey[] = [
+ "analytics.read","intelligence.read","student-grievances.read","student-welfare.read","feedback.read",
+ "facilities.bookings.read","security.incidents.read","hostel.applications.read","transport.tracking.read",
+];
+
 const ENTERPRISE_STUDENT_SELF_SERVICE_V2: PermissionKey[] = [
  "student-grievances.submit","feedback.submit","hostel.application.submit","hostel.movement.request",
 ];
@@ -947,6 +952,9 @@ export const ROLE_PERMISSIONS: Record<
   ],
 
   CHAIRMAN: [
+    ...ENTERPRISE_FINANCE_ADMIN,
+    ...ENTERPRISE_PROCUREMENT_ADVANCED,
+    ...ENTERPRISE_GOVERNANCE_READ,
     ...ENTERPRISE_PROCUREMENT_ADMIN,
     ...ENTERPRISE_INVENTORY_ADMIN,
     ...ENTERPRISE_SCHOLARSHIP_ADMIN,
@@ -1004,6 +1012,10 @@ export const ROLE_PERMISSIONS: Record<
   ],
 
   MANAGEMENT: [
+    ...ENTERPRISE_FINANCE_ADMIN,
+    ...ENTERPRISE_PROCUREMENT_ADVANCED,
+    ...ENTERPRISE_STUDENT_SERVICES,
+    ...ENTERPRISE_GOVERNANCE_READ,
     ...ENTERPRISE_PROCUREMENT_ADMIN,
     ...ENTERPRISE_INVENTORY_ADMIN,
     ...ENTERPRISE_SCHOLARSHIP_ADMIN,
@@ -1055,6 +1067,10 @@ export const ROLE_PERMISSIONS: Record<
   ],
 
   DIRECTOR: [
+    ...ENTERPRISE_FINANCE_ADMIN,
+    ...ENTERPRISE_PROCUREMENT_ADVANCED,
+    ...ENTERPRISE_STUDENT_SERVICES,
+    ...ENTERPRISE_GOVERNANCE_READ,
     ...ENTERPRISE_PROCUREMENT_ADMIN,
     ...ENTERPRISE_INVENTORY_ADMIN,
     ...ENTERPRISE_SCHOLARSHIP_ADMIN,
@@ -1137,6 +1153,7 @@ export const ROLE_PERMISSIONS: Record<
   ],
 
   DEAN: [
+    ...ENTERPRISE_GOVERNANCE_READ,
     "placements.read",
     ...EVENTS_READ,
     "fees.collection.read",
@@ -1215,6 +1232,10 @@ export const ROLE_PERMISSIONS: Record<
 
 
   REGISTRAR: [
+    ...ENTERPRISE_GOVERNANCE_READ,
+    "student-grievances.manage",
+    "student-welfare.manage",
+    "ptm.manage",
     "placements.read",
     ...EVENTS_READ,
     "events.manage",
@@ -1307,6 +1328,8 @@ export const ROLE_PERMISSIONS: Record<
   ],
 
   HOD: [
+    ...ENTERPRISE_GOVERNANCE_READ,
+    "mentorship.manage",
     "placements.read",
     ...EVENTS_READ,
     "fees.collection.read",
@@ -1457,6 +1480,8 @@ export const ROLE_PERMISSIONS: Record<
   ],
 
   ACCOUNTS: [
+    ...ENTERPRISE_FINANCE_ADMIN,
+    ...ENTERPRISE_PROCUREMENT_ADVANCED,
     ...ENTERPRISE_PROCUREMENT_ADMIN,
     ...ENTERPRISE_INVENTORY_ADMIN,
     ...ENTERPRISE_SCHOLARSHIP_ADMIN,
@@ -1754,6 +1779,7 @@ export const ROLE_PERMISSIONS: Record<
   ],
 
   IT: [
+    ...ENTERPRISE_GOVERNANCE_ADMIN,
     ...ENTERPRISE_INTEGRATION_ADMIN,
     ...EVENTS_READ,
     "users.read",
@@ -1844,6 +1870,7 @@ export const ROLE_PERMISSIONS: Record<
   ],
 
   PARENT: [
+    "feedback.submit",
     "placements.read",
     ...EVENTS_READ,
     "attendance.read",
