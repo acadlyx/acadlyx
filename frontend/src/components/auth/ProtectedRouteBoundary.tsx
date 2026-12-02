@@ -191,8 +191,12 @@ export function ProtectedRouteBoundary({
     // Keep protected content unmounted until authorization completes, but do
     // not flash a dashboard-shaped placeholder during ordinary navigation.
     return (
-      <div role="status" aria-live="polite" className="sr-only">
-        Checking your secure workspace…
+      <div
+        role="status"
+        aria-live="polite"
+        className="min-h-[45vh] px-5 py-8 text-sm text-slate-500 sm:px-7"
+      >
+        Loading page…
       </div>
     );
   }
