@@ -238,6 +238,16 @@ async function advanceApplicationsForScheduledRound(
     if (changed.count !== 1) {
       throw new AppError("A candidate application changed while the recruitment round was being scheduled. Refresh the pipeline and retry.", 409);
     }
+    await recordPlacementApplicationEvent(tx, {
+      institutionId,
+      applicationId: application.id,
+      actorId,
+      eventType: "STATUS_CHANGED",
+      fromStatus: application.status,
+      toStatus: targetStatus,
+      message: "Candidate moved to " + targetStatus.replaceAll("_", " ") + " when the recruitment round was scheduled.",
+      metadata: { driveId, trigger: "scheduled_round" },
+    });
     // The assigned round itself produces the student-facing schedule notice.
     // Keep the stage transition in the outbox for auditability without sending
     // a second notification for the same scheduling action.
