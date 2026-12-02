@@ -3584,6 +3584,7 @@ model AccountingAccount {
   createdAt     DateTime    @default(now())
   updatedAt     DateTime    @updatedAt
   journalLines  AccountingJournalLine[]
+  budgetLines  InstitutionBudgetLine[]
 
   @@unique([institutionId, id])
   @@unique([institutionId, code])
