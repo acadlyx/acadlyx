@@ -9,7 +9,7 @@ import {parsePagination} from "../utils/pagination";
 import {requireAuthenticatedUser,requireInstitution} from "../utils/requireInstitution";
 import {idParams} from "../validators/common";
 import * as service from "../services/regulatoryReport.service";
-import {regulatoryCreateSchema,regulatoryListQuery,regulatoryRevisionSchema,regulatorySubmissionSchema,regulatoryTemplateSchema} from "../validators/regulatoryReport.validators";
+import {regulatoryAttachmentSchema,regulatoryCreateSchema,regulatoryListQuery,regulatoryRevisionSchema,regulatorySubmissionSchema,regulatoryTemplateSchema} from "../validators/regulatoryReport.validators";
 const router=Router();
 router.use(authenticate,requireFeature("obe"));
 router.get("/",authorize("regulatory.read"),validateQuery(regulatoryListQuery),asyncHandler(async(req,res)=>{
@@ -18,6 +18,12 @@ router.get("/",authorize("regulatory.read"),validateQuery(regulatoryListQuery),a
  sendPage(res,r.items,r.total,p);
 }));
 router.post("/",authorize("regulatory.manage"),validateBody(regulatoryCreateSchema),asyncHandler(async(req,res)=>sendOk(res,await service.createRegulatoryReport(requireInstitution(req),requireAuthenticatedUser(req),req.body,auditMeta(req)),201)));
+router.get("/:id/attachments",authorize("regulatory.read"),validateParams(idParams),asyncHandler(async(req,res)=>
+ sendOk(res,await service.listRegulatoryAttachments(requireInstitution(req),req.params.id))
+));
+router.post("/:id/attachments",authorize("regulatory.manage"),validateParams(idParams),validateBody(regulatoryAttachmentSchema),asyncHandler(async(req,res)=>
+ sendOk(res,await service.attachRegulatoryFile(requireInstitution(req),requireAuthenticatedUser(req),req.params.id,req.body,auditMeta(req)),201)
+));
 router.post("/:id/revise",authorize("regulatory.manage"),validateParams(idParams),validateBody(regulatoryRevisionSchema),asyncHandler(async(req,res)=>sendOk(res,await service.reviseRegulatoryReport(requireInstitution(req),requireAuthenticatedUser(req),req.params.id,req.body,auditMeta(req)),201)));
 router.post("/:id/confirm-template",authorize("regulatory.validate"),validateParams(idParams),validateBody(regulatoryTemplateSchema),asyncHandler(async(req,res)=>sendOk(res,await service.confirmRegulatoryTemplate(requireInstitution(req),requireAuthenticatedUser(req),req.params.id,req.body,auditMeta(req)))));
 router.post("/:id/validate",authorize("regulatory.validate"),validateParams(idParams),asyncHandler(async(req,res)=>sendOk(res,await service.validateRegulatoryReport(requireInstitution(req),requireAuthenticatedUser(req),req.params.id,auditMeta(req)))));
