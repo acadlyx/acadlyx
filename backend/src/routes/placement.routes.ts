@@ -297,7 +297,12 @@ router.get(
   "/metrics",
   authorize("placements.read"),
   asyncHandler(async (req, res) => {
-    const data = await placement.placementMetrics(requireInstitution(req), requireAuthenticatedUser(req));
+    const seasonId = typeof req.query.seasonId === "string"
+      ? z.string().uuid().parse(req.query.seasonId)
+      : undefined;
+    const data = await placement.placementMetrics(
+      requireInstitution(req), requireAuthenticatedUser(req), { seasonId },
+    );
     res.json({ success: true, data });
   }),
 );
