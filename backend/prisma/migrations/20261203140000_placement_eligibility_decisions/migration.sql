@@ -45,6 +45,7 @@ CREATE TABLE "placement_eligibility_overrides" (
   "driveId" TEXT NOT NULL,
   "studentId" TEXT NOT NULL,
   "policyVersion" TEXT NOT NULL,
+  "sourceVersion" TEXT NOT NULL,
   "reason" TEXT NOT NULL,
   "createdById" TEXT NOT NULL,
   "revokedAt" TIMESTAMP(3),
@@ -58,8 +59,8 @@ CREATE INDEX "placement_eligibility_overrides_institutionId_driveId_studentId_re
 ON "placement_eligibility_overrides"("institutionId", "driveId", "studentId", "revokedAt");
 CREATE INDEX "placement_eligibility_overrides_institutionId_createdAt_idx"
 ON "placement_eligibility_overrides"("institutionId", "createdAt");
-CREATE UNIQUE INDEX "placement_eligibility_overrides_one_active_per_student_drive"
-ON "placement_eligibility_overrides"("institutionId", "driveId", "studentId")
+CREATE UNIQUE INDEX "placement_eligibility_overrides_one_active_per_student_drive_policy_source"
+ON "placement_eligibility_overrides"("institutionId", "driveId", "studentId", "policyVersion", "sourceVersion")
 WHERE "revokedAt" IS NULL;
 
 ALTER TABLE "placement_eligibility_overrides"
