@@ -1809,6 +1809,18 @@ export async function listPlacementEligibilityDecisions(
       take: 50,
     }),
   ]);
+  if (!isPlacementManager(actor)) {
+    return {
+      decisions,
+      overrides: overrides.map((item) => ({
+        id: item.id,
+        policyVersion: item.policyVersion,
+        createdAt: item.createdAt,
+        revokedAt: item.revokedAt,
+        status: item.revokedAt ? "REVOKED" : "ACTIVE",
+      })),
+    };
+  }
   return { decisions, overrides };
 }
 
