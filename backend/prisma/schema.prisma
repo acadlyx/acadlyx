@@ -344,6 +344,7 @@ model User {
   mfaRecoveryCodes    MfaRecoveryCode[]
   mfaChallenges       MfaChallenge[]
 
+  @@unique([institutionId, id])
   @@index([institutionId])
   @@index([deletedAt])
   @@index([recoveryDeadline])
@@ -546,6 +547,7 @@ model Department {
   hrRequisitions HrRequisition[]
 
   @@unique([institutionId, code])
+  @@unique([institutionId, id])
   @@index([institutionId])
   @@index([campusId])
   @@map("departments")
@@ -2263,7 +2265,7 @@ model HrRequisition {
   institutionId  String
   institution    Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
   departmentId   String?
-  department     Department? @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+  department     Department? @relation(fields: [institutionId, departmentId], references: [institutionId, id], onDelete: Restrict)
   title          String
   description    String
   requirements   String?
@@ -2274,9 +2276,9 @@ model HrRequisition {
   openDate       DateTime?
   closingDate    DateTime?
   createdById    String
-  createdBy      User        @relation("HrRequisitionCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  createdBy      User        @relation("HrRequisitionCreatedBy", fields: [institutionId, createdById], references: [institutionId, id], onDelete: Restrict)
   approvedById   String?
-  approvedBy     User?       @relation("HrRequisitionApprovedBy", fields: [approvedById], references: [id], onDelete: SetNull)
+  approvedBy     User?       @relation("HrRequisitionApprovedBy", fields: [institutionId, approvedById], references: [institutionId, id], onDelete: Restrict)
   applicants     HrApplicant[] @relation("HrApplicantRequisition")
   createdAt      DateTime    @default(now())
   updatedAt      DateTime    @updatedAt
@@ -2321,7 +2323,7 @@ model HrApplicantEvent {
   toStatus      String
   note          String?
   changedById   String
-  changedBy     User        @relation("HrApplicantEventChangedBy", fields: [changedById], references: [id], onDelete: Restrict)
+  changedBy     User        @relation("HrApplicantEventChangedBy", fields: [institutionId, changedById], references: [institutionId, id], onDelete: Restrict)
   createdAt     DateTime    @default(now())
 
   @@index([institutionId, applicantId, createdAt])

@@ -1,3 +1,6 @@
+CREATE UNIQUE INDEX "departments_institutionId_id_key" ON "departments"("institutionId", "id");
+CREATE UNIQUE INDEX "users_institutionId_id_key" ON "users"("institutionId", "id");
+
 CREATE TABLE "hr_requisitions" (
   "id" TEXT NOT NULL,
   "institutionId" TEXT NOT NULL,
@@ -17,9 +20,9 @@ CREATE TABLE "hr_requisitions" (
   "updatedAt" TIMESTAMP(3) NOT NULL,
   CONSTRAINT "hr_requisitions_pkey" PRIMARY KEY ("id"),
   CONSTRAINT "hr_requisitions_institutionId_fkey" FOREIGN KEY ("institutionId") REFERENCES "institutions"("id") ON DELETE CASCADE ON UPDATE CASCADE,
-  CONSTRAINT "hr_requisitions_departmentId_fkey" FOREIGN KEY ("departmentId") REFERENCES "departments"("id") ON DELETE SET NULL ON UPDATE CASCADE,
-  CONSTRAINT "hr_requisitions_createdById_fkey" FOREIGN KEY ("createdById") REFERENCES "users"("id") ON DELETE RESTRICT ON UPDATE CASCADE,
-  CONSTRAINT "hr_requisitions_approvedById_fkey" FOREIGN KEY ("approvedById") REFERENCES "users"("id") ON DELETE SET NULL ON UPDATE CASCADE
+  CONSTRAINT "hr_requisitions_departmentTenant_fkey" FOREIGN KEY ("institutionId", "departmentId") REFERENCES "departments"("institutionId", "id") ON DELETE RESTRICT ON UPDATE CASCADE,
+  CONSTRAINT "hr_requisitions_createdByTenant_fkey" FOREIGN KEY ("institutionId", "createdById") REFERENCES "users"("institutionId", "id") ON DELETE RESTRICT ON UPDATE CASCADE,
+  CONSTRAINT "hr_requisitions_approvedByTenant_fkey" FOREIGN KEY ("institutionId", "approvedById") REFERENCES "users"("institutionId", "id") ON DELETE RESTRICT ON UPDATE CASCADE
 );
 
 CREATE UNIQUE INDEX "hr_requisitions_institutionId_id_key" ON "hr_requisitions"("institutionId", "id");
@@ -61,7 +64,7 @@ CREATE TABLE "hr_applicant_events" (
   CONSTRAINT "hr_applicant_events_pkey" PRIMARY KEY ("id"),
   CONSTRAINT "hr_applicant_events_institutionId_fkey" FOREIGN KEY ("institutionId") REFERENCES "institutions"("id") ON DELETE CASCADE ON UPDATE CASCADE,
   CONSTRAINT "hr_applicant_events_applicantTenant_fkey" FOREIGN KEY ("institutionId", "applicantId") REFERENCES "hr_applicants"("institutionId", "id") ON DELETE CASCADE ON UPDATE CASCADE,
-  CONSTRAINT "hr_applicant_events_changedById_fkey" FOREIGN KEY ("changedById") REFERENCES "users"("id") ON DELETE RESTRICT ON UPDATE CASCADE
+  CONSTRAINT "hr_applicant_events_changedByTenant_fkey" FOREIGN KEY ("institutionId", "changedById") REFERENCES "users"("institutionId", "id") ON DELETE RESTRICT ON UPDATE CASCADE
 );
 
 CREATE INDEX "hr_applicant_events_institutionId_applicantId_createdAt_idx" ON "hr_applicant_events"("institutionId", "applicantId", "createdAt");
