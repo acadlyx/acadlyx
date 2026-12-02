@@ -347,3 +347,25 @@ export async function scholarshipDisbursementUtilization(institutionId:string,ac
  const totals=stats.reduce((acc,item)=>({count:acc.count+item.count,amount:acc.amount+item.amount}),{count:0,amount:0});
  return {schemes:schemes.map(item=>({id:item.id,code:item.code,name:item.name,budget:Number(item.totalBudget),awarded:Number(item.awardedAmount),utilizationPercent:Number(item.totalBudget)>0?Number((Number(item.awardedAmount)/Number(item.totalBudget)*100).toFixed(2)):0})),disbursements:stats,totalDisbursed:totals};
 }
+
+export async function reconcileBankAccount(institutionId:string,actor:AuthenticatedUser,id:string,meta:Meta) {
+ requireCustomPermission(actor,"accounting.reconcile");
+ await assertFeature(institutionId,"accounting");
+ const reconciliation=await prisma.bankReconciliation.findFirst({where:{id,institutionId}});
+ if(!reconciliation) throw new AppError("Bank reconciliation not found",404);
+ const [lines,matches]=await Promise.all([
+  prisma.bankStatementLine.findMany({where:{institutionId,bankAccountId:reconciliation.bankAccountId,transactionDate:{gte:reconciliation.periodStart,lte:reconciliation.periodEnd}}}),
+  prisma.bankReconciliationMatch.findMany({where:{institutionId,reconciliationId:id}})
+ ]);
+ const matchedIds=new Set(matches.map(item=>item.statementLineId));
+ const unmatched=lines.filter(line=>!matchedIds.has(line.id)).length;
+ const difference=Number(reconciliation.statementBalance)-Number(reconciliation.ledgerBalance);
+ const ready=unmatched===0&&Math.abs(difference)<0.01;
+ const updated=await prisma.bankReconciliation.update({where:{id},data:{
+  difference,status:ready?"RECONCILED":"IN_REVIEW",
+  completedAt:ready?new Date():null,completedById:ready?actor.id:null,
+  reviewNote:lines.length+" statement rows; "+matches.length+" matched; "+unmatched+" unmatched; difference "+difference.toFixed(2)
+ }});
+ await recordAuditLog({institutionId,userId:actor.id,action:"enterprise.bank-reconciliation.checked",entityType:"BankReconciliation",entityId:id,metadata:{statementLines:lines.length,matches:matches.length,unmatched,difference},...meta});
+ return {reconciliation:updated,statementLines:lines.length,matched:matches.length,unmatched,difference};
+}
