@@ -9,6 +9,7 @@ const unifiedCss = read("src/app/acadlyx-unified-design.css");
 const phase1 = read("src/components/phase1/Phase1ModulePage.tsx");
 const phase2 = read("src/components/phase2/Phase2ModulePage.tsx");
 const student = read("src/app/student/page.tsx");
+const studentCalendar = read("src/app/student/calendar/page.tsx");
 const parent = read("src/app/parent/page.tsx");
 const faculty = read("src/app/faculty/page.tsx");
 const intelligence = read("src/app/intelligence/page.tsx");
@@ -37,6 +38,7 @@ for (const [name, source] of [["Phase 1", phase1], ["Phase 2", phase2]]) {
 assert.match(student, /LoadingState/, "student loading must use the shared loading component");
 assert.match(student, /SharedErrorState/, "student errors must use the shared error component");
 assert.doesNotMatch(student, /function DashboardSkeleton|bg-blue-600/, "student page must not retain custom blue loading or CTA styles");
+assert.doesNotMatch(studentCalendar, /indigo-/, "student calendar must use the shared brand selection and event colours");
 
 assert.match(parent, /DashboardPageHeader/, "parent portal must use the shared page header");
 assert.match(parent, /LoadingState/, "parent portal must use the shared loading component");
