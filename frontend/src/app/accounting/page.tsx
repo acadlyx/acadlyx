@@ -62,15 +62,17 @@ export default function AccountingPage() {
       if(!grants.includes("accounting.read")&&!grants.includes("accounting.accounts.manage")&&!grants.includes("accounting.journals.manage")) {
         setAccounts([]);setJournals([]);setTrial(null);return;
       }
-      const [accountRows,journalRows,balance] = await Promise.all([
+      const [accountRows,journalRows,balance,statementRows] = await Promise.all([
         grants.includes("accounting.read")||grants.includes("accounting.accounts.manage")
           ? listAccountingAccounts({activeOnly:false}) : Promise.resolve([] as AccountingAccount[]),
         grants.includes("accounting.read")||grants.includes("accounting.journals.manage")
           ? listAccountingJournals({status:statusFilter||undefined}) : Promise.resolve({items:[] as AccountingJournal[]}),
         grants.includes("accounting.read")
           ? getAccountingTrialBalance({dateFrom:dateFrom||undefined,dateTo:dateTo||undefined}) : Promise.resolve(null),
+        grants.includes("accounting.read")
+          ? getFinancialStatements({dateFrom:dateFrom||undefined,dateTo:dateTo||undefined}) : Promise.resolve(null),
       ]);
-      setAccounts(accountRows);setJournals(journalRows.items);setTrial(balance);
+      setAccounts(accountRows);setJournals(journalRows.items);setTrial(balance);setStatements(statementRows);
     } catch(err) {
       setError(err instanceof Error?err.message:"Unable to load accounting records");
     } finally {setLoading(false);}
