@@ -917,7 +917,9 @@ export async function createPlacementDrive(institutionId: string, actor: Authent
       throw new AppError("Drive eligibility batches must be part of the selected placement season cohort.", 422);
     }
   }
-  const effectiveEligibleBatches = input.eligibleBatches ?? (seasonBatchIds.length ? seasonBatchIds : undefined);
+  const effectiveEligibleBatches = input.seasonId
+    ? (input.eligibleBatches?.length ? input.eligibleBatches : seasonBatchIds)
+    : input.eligibleBatches;
   if (activeWorkspace(actor) === "DIRECTOR") {
     const assignedCampusIds = await getDirectorCampusIds(institutionId, actor.id);
     if (!input.campusId || !assignedCampusIds.includes(input.campusId)) {
@@ -1014,9 +1016,12 @@ export async function updatePlacementDrive(institutionId: string, actor: Authent
     });
     if (!season) throw new AppError("Select an open placement season belonging to this institution.", 422);
     seasonBatchIds = season.batchLinks.map((link) => link.batchId);
-    const requestedBatches = input.eligibleBatches ?? (input.seasonId !== undefined
-      ? seasonBatchIds
-      : (Array.isArray(current.eligibleBatches) ? current.eligibleBatches.filter((value): value is string => typeof value === "string") : []));
+    const existingEligibleBatches = Array.isArray(current.eligibleBatches)
+      ? current.eligibleBatches.filter((value): value is string => typeof value === "string")
+      : [];
+    const requestedBatches = input.eligibleBatches?.length
+      ? input.eligibleBatches
+      : input.seasonId !== undefined ? seasonBatchIds : existingEligibleBatches;
     if (requestedBatches.some((batchId) => !seasonBatchIds.includes(batchId))) {
       throw new AppError("Drive eligibility batches must be part of the selected placement season cohort.", 422);
     }
@@ -1056,6 +1061,9 @@ export async function updatePlacementDrive(institutionId: string, actor: Authent
       if (found.length !== check.values.length) throw new AppError("Eligibility criteria must reference active records in this institution.", 422);
     }
   }
+  const effectiveUpdatedEligibleBatches = input.eligibleBatches !== undefined
+    ? (input.seasonId && input.eligibleBatches.length === 0 ? seasonBatchIds ?? [] : input.eligibleBatches)
+    : input.seasonId !== undefined ? seasonBatchIds ?? [] : undefined;
   const previousRules = current.academicRequirements && typeof current.academicRequirements === "object" && !Array.isArray(current.academicRequirements)
     ? current.academicRequirements as Record<string, unknown> : {};
   const rules = input.academicRequirements === undefined ? undefined : { ...previousRules, ...input.academicRequirements };
@@ -1077,7 +1085,7 @@ export async function updatePlacementDrive(institutionId: string, actor: Authent
         vacancies: input.vacancies,
         eligiblePrograms: input.eligiblePrograms as Prisma.InputJsonValue | undefined,
         eligibleDepartments: input.eligibleDepartments as Prisma.InputJsonValue | undefined,
-        eligibleBatches: input.eligibleBatches as Prisma.InputJsonValue | undefined,
+        eligibleBatches: effectiveUpdatedEligibleBatches as Prisma.InputJsonValue | undefined,
         eligibleSemesters: input.eligibleSemesters as Prisma.InputJsonValue | undefined,
         requiredSkills: input.requiredSkills as Prisma.InputJsonValue | undefined,
         academicRequirements: rules as Prisma.InputJsonValue | undefined,
