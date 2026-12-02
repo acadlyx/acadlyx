@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { DashboardCard } from "@/components/dashboard/DashboardCard";
 import { DashboardPageHeader } from "@/components/dashboard/DashboardPageHeader";
+import { ErrorState as SharedErrorState, LoadingState } from "@/components/ui/AcadlyxDesignSystem";
 import { StatusBadge } from "@/components/dashboard/StatusBadge";
 import { AttendanceMarkingSheet } from "@/components/faculty/AttendanceMarkingSheet";
 import { AuthRequiredError, isAuthenticated } from "@/lib/auth";
@@ -185,27 +186,20 @@ export default function TakeAttendancePage() {
   }
 
   if (state === "loading") {
-    return (
-      <main className="flex min-h-screen items-center justify-center bg-slate-50">
-        <p className="text-sm text-slate-400">Loading attendance roster…</p>
-      </main>
-    );
+    return <LoadingState label="Loading attendance roster" />;
   }
 
   if (state === "error" || !session) {
     return (
-      <main className="flex min-h-screen flex-col items-center justify-center gap-3 bg-slate-50 px-4 text-center">
-        <p className="text-sm font-medium text-red-600">
-          Couldn&apos;t load attendance
-        </p>
-        <p className="max-w-lg text-sm text-slate-500">{errorMessage}</p>
-        <Link
-          href="/faculty"
-          className="text-sm text-acadlyx-primary underline"
-        >
-          Back to dashboard
-        </Link>
-      </main>
+      <SharedErrorState
+        title="Couldn’t load attendance"
+        description={errorMessage}
+        action={
+          <Link href="/faculty" className="acadlyx-button acadlyx-button-secondary">
+            Back to dashboard
+          </Link>
+        }
+      />
     );
   }
 
