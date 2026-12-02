@@ -310,7 +310,7 @@ export default function StudentAttendancePage() {
       subtitle="Your class-by-class attendance record"
       allowedRoles={["STUDENT"]}
     >
-      <div className="acadlyx-content-standard space-y-5">
+      <div className="acadlyx-content-standard acadlyx-attendance-workspace space-y-5">
         <DashboardPageHeader
           title="Attendance"
           breadcrumbs={[
@@ -319,10 +319,10 @@ export default function StudentAttendancePage() {
           ]}
           actions={
             <div className="flex flex-wrap gap-2">
-              <button type="button" onClick={exportCsv} disabled={!filteredItems.length} className="acadlyx-button acadlyx-button-secondary">
+              <button type="button" onClick={exportCsv} disabled={!filteredItems.length} className="acadlyx-button acadlyx-button-secondary print:hidden">
                 Export CSV
               </button>
-              <button type="button" onClick={() => window.print()} className="acadlyx-button acadlyx-button-secondary">
+              <button type="button" onClick={() => window.print()} className="acadlyx-button acadlyx-button-secondary print:hidden">
                 Print
               </button>
             </div>
@@ -357,7 +357,7 @@ export default function StudentAttendancePage() {
               <StatTile label="Class suspended" value={counts.suspended} detail="Grey · Not counted as absent" tone="grey" />
             </section>
 
-            <DashboardCard className="p-4 sm:p-5">
+            <DashboardCard className="attendance-controls p-4 sm:p-5">
               <div className="flex flex-col gap-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
@@ -458,7 +458,7 @@ export default function StudentAttendancePage() {
 
             {view === "calendar" ? (
               <DashboardCard className="p-3 sm:p-5">
-                <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+                <div className="mb-4 flex flex-wrap items-center justify-between gap-3 print:hidden">
                   <div>
                     <h2 className="text-lg font-semibold text-slate-900">{monthLabel}</h2>
                     <p className="mt-1 text-xs text-slate-500">{filteredItems.length} sessions match your filters</p>
