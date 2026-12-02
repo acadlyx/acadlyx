@@ -27,7 +27,7 @@ router.get("/", authorize("compliance.read"), validateQuery(complianceListQuery)
     category: typeof req.query.category === "string" ? req.query.category : undefined,
     riskLevel: typeof req.query.riskLevel === "string" ? req.query.riskLevel : undefined,
     ownerId: typeof req.query.ownerId === "string" ? req.query.ownerId : undefined,
-    overdueOnly: req.query.overdueOnly === true || req.query.overdueOnly === "true",
+    overdueOnly: req.query.overdueOnly === "true",
     search: typeof req.query.search === "string" ? req.query.search : undefined,
   });
   sendPage(res, result.items, result.total, pagination);
