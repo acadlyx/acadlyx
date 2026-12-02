@@ -5446,8 +5446,7 @@ export async function reviewPlacementSeasonRegistration(
 ) {
   assertInstitution(actor, institutionId);
   await assertPlacementEntitlement(institutionId);
-  if (!isPlacementManager(actor)) throw new AppError("Placement season registration review authority is required.", 403);
-  const season = await assertPlacementSeasonManager(institutionId, actor, seasonId);
+  const season = await assertPlacementSeasonVisible(institutionId, actor, seasonId);
   if (!["REGISTRATION_OPEN", "ACTIVE"].includes(season.status)) {
     throw new AppError("Registrations can only be reviewed while the season is open or active.", 409);
   }
@@ -5460,6 +5459,25 @@ export async function reviewPlacementSeasonRegistration(
     select: { id: true, status: true, updatedAt: true },
   });
   if (!registration) throw new AppError("Placement season registration not found.", 404);
+  if (!isPlacementManager(actor)) {
+    const assignment = await prisma.placementSeasonCoordinator.findFirst({
+      where: { institutionId, seasonId, userId: actor.id },
+      select: { id: true, campusId: true, departmentId: true, role: true },
+    });
+    if (!assignment) throw new AppError("Only the TPO or an assigned season coordinator may review this registration.", 403);
+    const enrollment = await prisma.studentEnrollment.findFirst({
+      where: { institutionId, userId: studentId, status: "ACTIVE" },
+      orderBy: { enrolledAt: "desc" },
+      select: { program: { select: { departmentId: true, department: { select: { campusId: true } } } } },
+    });
+    if (!enrollment) throw new AppError("Student is outside the coordinator's authorised academic scope.", 404);
+    if (assignment.departmentId && enrollment.program.departmentId !== assignment.departmentId) {
+      throw new AppError("Student is outside the assigned department coordinator scope.", 403);
+    }
+    if (assignment.campusId && enrollment.program.department.campusId !== assignment.campusId) {
+      throw new AppError("Student is outside the assigned campus coordinator scope.", 403);
+    }
+  }
   await assertCanViewStudent(institutionId, actor, studentId);
   if (registration.status !== "PENDING") {
     throw new AppError("Only pending placement season registrations can be reviewed. Rejected students must resubmit first.", 409);
