@@ -81,11 +81,12 @@ function StatTile({
   label: string;
   value: string | number;
   detail: string;
-  tone?: "green" | "red" | "grey" | "neutral";
+  tone?: "green" | "red" | "amber" | "grey" | "neutral";
 }) {
   const tones = {
     green: "text-emerald-700",
     red: "text-red-700",
+    amber: "text-amber-700",
     grey: "text-slate-700",
     neutral: "text-slate-900",
   };
@@ -292,6 +293,7 @@ export default function StudentAttendancePage() {
   }
 
   function changeMonth(offset: number) {
+    setDatePreset("all");
     setMonthCursor((current) =>
       new Date(current.getFullYear(), current.getMonth() + offset, 1)
     );
@@ -342,15 +344,16 @@ export default function StudentAttendancePage() {
 
         {!loading && !error && summary && history ? (
           <>
-            <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
               <StatTile
-                label="Overall attendance"
-                value={`${summary.overallPercentage}%`}
-                detail={`${summary.totalPresent} present out of ${summary.totalSessions} marked classes`}
+                label="Attendance rate"
+                value={`${filteredPercentage}%`}
+                detail={`${counts.present} present of ${recordedCount} marked · All-time ${summary.overallPercentage}%`}
                 tone="green"
               />
               <StatTile label="Present" value={counts.present} detail="Green · Attended" tone="green" />
               <StatTile label="Absent" value={counts.absent} detail="Red · Missed class" tone="red" />
+              <StatTile label="Late" value={counts.late} detail="Amber · Arrived late" tone="amber" />
               <StatTile label="Class suspended" value={counts.suspended} detail="Grey · Not counted as absent" tone="grey" />
             </section>
 
@@ -462,7 +465,7 @@ export default function StudentAttendancePage() {
                   </div>
                   <div className="flex gap-2">
                     <button type="button" onClick={() => changeMonth(-1)} className="acadlyx-button acadlyx-button-secondary px-3" aria-label="Previous month">‹</button>
-                    <button type="button" onClick={() => setMonthCursor(new Date(new Date().getFullYear(), new Date().getMonth(), 1))} className="acadlyx-button acadlyx-button-secondary">Today</button>
+                    <button type="button" onClick={() => { setDatePreset("all"); setMonthCursor(new Date(new Date().getFullYear(), new Date().getMonth(), 1)); }} className="acadlyx-button acadlyx-button-secondary">Today</button>
                     <button type="button" onClick={() => changeMonth(1)} className="acadlyx-button acadlyx-button-secondary px-3" aria-label="Next month">›</button>
                   </div>
                 </div>
