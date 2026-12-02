@@ -73,7 +73,10 @@ export default function StudentPlacementProfilePage() {
     setError("");
     const tab = window.open("about:blank", "_blank");
     try {
-      const url = resume.fileAssetId ? await getFileUrl(resume.fileAssetId) : resume.url;
+      if (!resume.fileAssetId) {
+        throw new Error("This is a legacy resume reference. Re-upload it as a private PDF or DOCX to view it securely.");
+      }
+      const url = await getFileUrl(resume.fileAssetId);
       if (tab) {
         tab.location.href = url;
         tab.opener = null;
