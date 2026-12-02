@@ -45,7 +45,7 @@ export default function StudentCalendarPage() {
   const chosenEvents = selected ? eventsByDate[selected] || [] : [];
 
   return <DashboardShell title="Academic Calendar" subtitle="Published examinations and academic dates" allowedRoles={["STUDENT"]}>
-    <main className="acadlyx-content-standard space-y-5">
+    <div className="acadlyx-content-standard space-y-5">
       <DashboardPageHeader title="Calendar" breadcrumbs={[{ label: "Student dashboard", href: "/student" }, { label: "Calendar" }]} />
       {loading && <div className="h-96 animate-pulse rounded-lg bg-slate-200" />}
       {error && <div role="alert" className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">{error}<button onClick={load} className="ml-3 font-semibold underline">Retry</button></div>}
@@ -56,6 +56,6 @@ export default function StudentCalendarPage() {
       </section>}
       {!loading && !error && selected && <section className="rounded-lg border border-slate-200 bg-white p-5"><h2 className="font-semibold text-slate-900">{new Date(`${selected}T00:00:00`).toLocaleDateString("en-IN", { weekday: "long", day: "2-digit", month: "long" })}</h2>{chosenEvents.length ? <div className="mt-3 space-y-2">{chosenEvents.map((event) => <article key={event.id} className="rounded-md border border-slate-100 p-3"><p className="font-medium">{event.title}</p><p className="text-sm text-slate-500">{event.whenLabel}</p></article>)}</div> : <p className="mt-2 text-sm text-slate-500">No published academic event for this date.</p>}</section>}
       {!loading && !error && !events.length && <p className="rounded-lg border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-500">No upcoming academic dates have been published.</p>}
-    </main>
+    </div>
   </DashboardShell>;
 }
