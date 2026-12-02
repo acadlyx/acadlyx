@@ -32,13 +32,27 @@ export interface OutboxDrainResult {
   failed: number;
 }
 
-async function claimOutboxEvent() {
+/**
+ * Optional claim constraints for focused retries and integration tests.
+ * Omitting eventIds preserves the normal worker behavior of draining the
+ * shared outbox; passing an empty list deliberately claims no events.
+ */
+export interface OutboxDrainOptions {
+  eventIds?: string[];
+}
+
+async function claimOutboxEvent(options: OutboxDrainOptions = {}) {
   const hasWildcardHandler = handlers.has("*");
   const supportedNames = [...handlers.keys()].filter((name) => name !== "*");
   if (!hasWildcardHandler && supportedNames.length === 0) return null;
   const supportedEventFilter = hasWildcardHandler
     ? Prisma.empty
     : Prisma.sql`AND "name" IN (${Prisma.join(supportedNames)})`;
+  const eventIdFilter = options.eventIds === undefined
+    ? Prisma.empty
+    : options.eventIds.length
+      ? Prisma.sql`AND "id" IN (${Prisma.join(options.eventIds)})`
+      : Prisma.sql`AND FALSE`;
 
   const lockToken = randomUUID();
   const rows = await prisma.$queryRaw<Array<{
@@ -65,6 +79,7 @@ async function claimOutboxEvent() {
         AND ("nextAttemptAt" IS NULL OR "nextAttemptAt" <= CURRENT_TIMESTAMP)
         AND ("lockedAt" IS NULL OR "lockedAt" < CURRENT_TIMESTAMP - INTERVAL '15 minutes')
         ${supportedEventFilter}
+        ${eventIdFilter}
       ORDER BY "nextAttemptAt" NULLS FIRST, "createdAt" ASC
       FOR UPDATE SKIP LOCKED
       LIMIT 1
@@ -84,14 +99,14 @@ export async function dispatchDomainEvent(event: DomainEvent): Promise<void> {
   }
 }
 
-export async function drainDomainEventOutbox(limit = 25): Promise<OutboxDrainResult> {
+export async function drainDomainEventOutbox(limit = 25, options: OutboxDrainOptions = {}): Promise<OutboxDrainResult> {
   const safeLimit = Math.max(1, Math.min(Math.floor(limit), 100));
   let claimed = 0;
   let processed = 0;
   let failed = 0;
 
   for (let i = 0; i < safeLimit; i += 1) {
-    const row = await claimOutboxEvent();
+    const row = await claimOutboxEvent(options);
     if (!row) break;
     claimed += 1;
 
