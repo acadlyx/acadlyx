@@ -154,6 +154,7 @@ assert.doesNotMatch(studentEnrollment, /<h1\b|uppercase tracking-\[0\.16em\]/, "
 assert.doesNotMatch(studentTimetable, /<h1\b|My weekly timetable/, "student timetable must not render its own competing title panel");
 assert.doesNotMatch(studentAssignmentDetail, /<h1\b|uppercase tracking-\[0\.18em\].*Assignment/, "assignment details must use the shared route header");
 assert.doesNotMatch(obePage, /Academic outcomes|OBE workspace|<h1\b/, "OBE must not retain the bespoke hero heading and eyebrow");
+assert.match(obePage, /LoadingState/, "OBE must use the shared loading state");
 assert.doesNotMatch(lmsPage, /<h1\b|acadlyx-page-title/, "LMS route title must be rendered only by the shared route header");
 assert.doesNotMatch(studentRecord, /<h1\b/, "student record subviews must not introduce nested page-level H1 elements");
 assert.doesNotMatch(studentNotificationsPage, /<h1\b/, "notifications inbox title must remain a section heading");
