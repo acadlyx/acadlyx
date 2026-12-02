@@ -14,13 +14,13 @@ const dateOnly = (value: string) => new Date(value + "T00:00:00.000Z");
 function validateDate(value?: string) {
   if (value && !parseDateKey(value)) throw new AppError("Due date must be a valid YYYY-MM-DD date", 422);
 }
-async function assertPrivateEvidence(institutionId: string, fileAssetId?: string) {
+async function assertPrivateEvidence(institutionId: string, fileAssetId: string | undefined, itemId: string) {
   if (!fileAssetId) return;
   const file = await prisma.fileAsset.findFirst({
-    where: { id: fileAssetId, institutionId, module: "compliance", visibility: "private" },
+    where: { id: fileAssetId, institutionId, module: "compliance", referenceId: itemId, visibility: "private" },
     select: { id: true },
   });
-  if (!file) throw new AppError("Evidence must be a privately stored compliance file belonging to this institution", 404);
+  if (!file) throw new AppError("Evidence must be a private file uploaded for this exact compliance obligation", 404);
 }
 async function findItem(institutionId: string, id: string) {
   const item = await prisma.complianceRegisterItem.findFirst({ where: { id, institutionId } });
@@ -125,7 +125,7 @@ export async function createComplianceItem(
     where: { id: input.ownerId, institutionId, isActive: true, deletedAt: null },
     select: { id: true },
   })) throw new AppError("Compliance owner must be an active user in this institution", 422);
-  await assertPrivateEvidence(institutionId, input.evidenceFileAssetId);
+  if (input.evidenceFileAssetId) throw new AppError("Create the obligation first, then upload evidence against its reference", 422);
   try {
     const item = await prisma.$transaction(async (tx) => {
       const created = await tx.complianceRegisterItem.create({
@@ -181,7 +181,7 @@ export async function updateComplianceItem(
   if (input.ownerId && !await prisma.user.findFirst({
     where: { id: input.ownerId, institutionId, isActive: true, deletedAt: null }, select: { id: true },
   })) throw new AppError("Compliance owner must be an active user in this institution", 422);
-  if (input.evidenceFileAssetId) await assertPrivateEvidence(institutionId, input.evidenceFileAssetId);
+  if (input.evidenceFileAssetId) await assertPrivateEvidence(institutionId, input.evidenceFileAssetId, id);
   const updated = await prisma.complianceRegisterItem.updateMany({
     where: { id, institutionId, status: existing.status, updatedAt: existing.updatedAt },
     data: {
@@ -279,7 +279,7 @@ export async function attestComplianceItem(
   const fileAssetId = input.evidenceFileAssetId ?? existing.evidenceFileAssetId ?? undefined;
   const evidenceReference = input.evidenceReference ?? existing.evidenceReference ?? undefined;
   if (!fileAssetId && !evidenceReference) throw new AppError("Final compliance attestation requires evidence", 422);
-  await assertPrivateEvidence(institutionId, fileAssetId);
+  await assertPrivateEvidence(institutionId, fileAssetId, id);
   const updated = await prisma.$transaction(async (tx) => {
     const changed = await tx.complianceRegisterItem.updateMany({
       where: { id, institutionId, status: "APPROVED", updatedAt: existing.updatedAt },
