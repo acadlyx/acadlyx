@@ -90,7 +90,7 @@ export async function prepareFinalSettlement(institutionId:string,actor:Authenti
  const existing=await prisma.employeeExitCase.findFirst({where:{id,institutionId},include:{checklist:true}});
  if(!existing)throw new AppError("Exit case not found",404);
  if(existing.status!=="CLEARANCE_PENDING")throw new AppError("Case must be in clearance stage before settlement",409);
- if(!allRequiredClearanceComplete(existing.checklist))throw new AppError("All required exit clearances must be completed or waived before settlement",409);
+ if(!existing.checklist.some(item=>item.isRequired)||!allRequiredClearanceComplete(existing.checklist))throw new AppError("At least one required clearance item must exist, and every required clearance must be completed or waived before settlement",409);
  if(!/^[A-Z]{3}$/.test(input.currency))throw new AppError("Settlement currency must be a three-letter code",422);
  let totals:{grossSettlement:number;netSettlement:number};
  try{totals=calculateFinalSettlement(input);}catch(error){throw new AppError(error instanceof Error?error.message:"Invalid settlement components",422);}
