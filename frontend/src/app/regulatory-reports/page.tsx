@@ -5,7 +5,7 @@ import {DashboardShell} from "@/components/dashboard/DashboardShell";
 import {Button,Card,EmptyState,ErrorState,LoadingState,PageContainer,PageHeader} from "@/components/ui/AcadlyxDesignSystem";
 import {getCurrentUser} from "@/lib/auth";
 import {
- attachRegulatoryFile,createRegulatoryReport,getRegulatoryFile,listRegulatoryAttachments,listRegulatoryEvents,listRegulatoryReports,RegulatoryAttachment,RegulatoryReport,ReportEvent,uploadRegulatoryFile,
+ attachRegulatoryFile,createRegulatoryReport,getRegulatoryFile,listRegulatoryAttachments,listRegulatoryEvents,listRegulatoryReports,RegulatoryAttachment,RegulatoryReport,ReportEvent,uploadRegulatoryFile,downloadRegulatoryReportWorkbook,
  reviseRegulatoryReport,confirmRegulatoryTemplate,validateRegulatoryReport,updateRegulatorySubmission,
 } from "@/lib/regulatoryReportApi";
 const tone:Record<string,string>={DRAFT:"bg-slate-100 text-slate-700",VALIDATION_PENDING:"bg-amber-50 text-amber-700",READY:"bg-blue-50 text-blue-700",SUBMITTED:"bg-violet-50 text-violet-700",ACKNOWLEDGED:"bg-emerald-50 text-emerald-700",RETURNED:"bg-rose-50 text-rose-700",ARCHIVED:"bg-slate-100 text-slate-500"};
@@ -88,6 +88,16 @@ export default function RegulatoryReportsPage(){
   }catch(err){setError(err instanceof Error?err.message:"Unable to attach supporting document");}
   finally{setSaving(false);}
  }
+ async function downloadWorkbook(){
+  if(!selected)return;
+  try{
+   const result=await downloadRegulatoryReportWorkbook(selected.id);
+   const url=URL.createObjectURL(result.blob);
+   const link=document.createElement("a");
+   link.href=url;link.download=result.filename;link.click();
+   URL.revokeObjectURL(url);
+  }catch(err){setError(err instanceof Error?err.message:"Unable to download regulatory preparation workbook");}
+ }
  async function openAttachment(fileId:string){
   try{const file=await getRegulatoryFile(fileId);window.location.assign(file.url);}
   catch(err){setError(err instanceof Error?err.message:"Unable to open supporting document");}
@@ -112,7 +122,7 @@ export default function RegulatoryReportsPage(){
   <Card title="Historical report versions">
    {reports.length?<div className="divide-y divide-slate-100">{reports.map(row=><div key={row.id} className="flex flex-wrap items-center justify-between gap-3 py-3"><div><p className="font-semibold">{row.reportType} · {row.reportingPeriod} · v{row.version}</p><p className="text-xs text-slate-500">{row.title} · Captured {new Date(row.createdAt).toLocaleString()}</p></div><div className="flex items-center gap-2"><span className={"rounded-full px-2 py-1 text-xs "+tone[row.status]}>{row.status.replaceAll("_"," ")}</span><Button type="button" variant="secondary" className="px-3 py-1.5 text-xs" onClick={()=>setSelectedId(row.id)}>Open</Button></div></div>)}</div>:<EmptyState title="No reports prepared" description="Create an AISHE or NIRF snapshot from actual institutional records."/>}
   </Card>
-  {selected?<Card title={selected.reportType+" · "+selected.reportingPeriod+" · version "+selected.version} action={<Button type="button" variant="ghost" onClick={()=>setSelectedId("")}>Close</Button>}>
+  {selected?<Card title={selected.reportType+" · "+selected.reportingPeriod+" · version "+selected.version} action={<div className="flex flex-wrap items-center gap-2"><Button type="button" variant="secondary" onClick={()=>void downloadWorkbook()}>Export preparation workbook</Button><Button type="button" variant="ghost" onClick={()=>setSelectedId("")}>Close</Button></div>}>
    <p className="text-sm text-slate-600">{selected.title} · {selected.status}</p>
    {sourceSnapshot?.capturedAt?<p className="mt-2 text-xs text-slate-500">Source snapshot captured {new Date(sourceSnapshot.capturedAt).toLocaleString()}</p>:null}
    <div className="mt-4 border-t border-slate-100 pt-4">
