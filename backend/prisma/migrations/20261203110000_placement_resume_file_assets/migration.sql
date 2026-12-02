@@ -29,3 +29,24 @@ WHERE resume."id" = ranked."id"
 CREATE UNIQUE INDEX "placement_resumes_one_current_per_student"
 ON "placement_resumes"("institutionId", "studentId")
 WHERE "isCurrent" = TRUE;
+
+-- Retain all historical contacts while reconciling any legacy duplicate
+-- primary markers to the most recently updated contact per company.
+WITH ranked_primary_contacts AS (
+  SELECT "id",
+         ROW_NUMBER() OVER (
+           PARTITION BY "institutionId", "companyId"
+           ORDER BY "updatedAt" DESC, "createdAt" DESC, "id" DESC
+         ) AS position
+  FROM "placement_company_contacts"
+  WHERE "isPrimary" = TRUE
+)
+UPDATE "placement_company_contacts" AS contact
+SET "isPrimary" = FALSE
+FROM ranked_primary_contacts AS ranked
+WHERE contact."id" = ranked."id"
+  AND ranked.position > 1;
+
+CREATE UNIQUE INDEX "placement_company_contacts_one_primary_per_company"
+ON "placement_company_contacts"("institutionId", "companyId")
+WHERE "isPrimary" = TRUE;
