@@ -35,6 +35,14 @@ export async function listTrainingPrograms(institutionId:string){
     orderBy:[{startDate:"desc"},{title:"asc"}],
   });
 }
+export async function listAvailableTrainingPrograms(institutionId:string){
+  const today=dateOnly(new Date().toISOString().slice(0,10));
+  return prisma.employeeTrainingProgram.findMany({
+    where:{institutionId,status:"PUBLISHED",startDate:{gte:today}},
+    include:{_count:{select:{enrollments:true}}},
+    orderBy:[{startDate:"asc"},{title:"asc"}],
+  });
+}
 export async function createTrainingProgram(
   institutionId:string,actor:AuthenticatedUser,
   input:{code:string;title:string;programType:string;provider?:string;description?:string;deliveryMode:string;venue?:string;startDate:string;endDate:string;durationHours:number;capacity?:number},
