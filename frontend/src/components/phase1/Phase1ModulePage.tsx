@@ -391,4 +391,4 @@ export default function Phase1ModulePage({
       </DashboardCard>
     </main>
   );
-}}
+}
