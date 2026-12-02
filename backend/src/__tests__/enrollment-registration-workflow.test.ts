@@ -111,14 +111,6 @@ test("registration transition matrix rejects silent reactivation and invalid dec
 });
 
 
-test("administrative drop overrides are explicit and cannot reopen terminal registrations", () => {
-  assert.equal(canAdministrativeOverrideRegistrationDrop("REQUESTED"), true);
-  assert.equal(canAdministrativeOverrideRegistrationDrop("APPROVED"), true);
-  assert.equal(canAdministrativeOverrideRegistrationDrop("NEEDS_CORRECTION"), false);
-  assert.equal(canAdministrativeOverrideRegistrationDrop("REJECTED"), false);
-  assert.equal(canAdministrativeOverrideRegistrationDrop("DROPPED"), false);
-  assert.equal(canAdministrativeOverrideRegistrationDrop("WITHDRAWN"), false);
-});
 test("withdrawal permissions stay separate from ordinary registration permissions", () => {
   assert.ok(ROLE_PERMISSIONS.STUDENT.includes("registration.withdrawal.request"));
   assert.ok(!ROLE_PERMISSIONS.STUDENT.includes("registration.withdrawal.approve"));
@@ -158,9 +150,12 @@ test("student cancellation windows fail closed without configured close policy",
   }, true), false);
 });
 
-test("only authorised staff may use the explicit administrative withdrawal transition", () => {
-  assert.equal(canTransitionRegistrationState("APPROVED", "DROPPED"), true);
-  assert.equal(canTransitionRegistrationState("DROPPED", "REQUESTED"), false);
-  assert.equal(canTransitionRegistrationState("REJECTED", "REQUESTED"), false);
-  assert.equal(canTransitionRegistrationState("WITHDRAWN", "REQUESTED"), false);
+test("only authorised staff may use the explicit administrative withdrawal override", () => {
+  assert.equal(canTransitionRegistrationState("APPROVED", "DROPPED"), false);
+  assert.equal(canAdministrativeOverrideRegistrationDrop("REQUESTED"), true);
+  assert.equal(canAdministrativeOverrideRegistrationDrop("APPROVED"), true);
+  assert.equal(canAdministrativeOverrideRegistrationDrop("NEEDS_CORRECTION"), false);
+  assert.equal(canAdministrativeOverrideRegistrationDrop("DROPPED"), false);
+  assert.equal(canAdministrativeOverrideRegistrationDrop("REJECTED"), false);
+  assert.equal(canAdministrativeOverrideRegistrationDrop("WITHDRAWN"), false);
 });
