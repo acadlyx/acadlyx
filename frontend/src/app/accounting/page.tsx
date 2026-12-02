@@ -7,7 +7,7 @@ import {
   AccountingAccount, AccountingJournal, createAccountingAccount, createAccountingJournal,
   getAccountingTrialBalance, listAccountingAccounts, listAccountingJournals,
   approveAccountingJournal, postAccountingJournal, reverseAccountingJournal,
-  submitAccountingJournal, TrialBalance,
+  submitAccountingJournal, TrialBalance, getFinancialStatements, FinancialStatements,
 } from "@/lib/accountingApi";
 
 type Tab = "journals" | "accounts" | "trial" | "statements";
@@ -29,6 +29,7 @@ export default function AccountingPage() {
   const [accounts,setAccounts] = useState<AccountingAccount[]>([]);
   const [journals,setJournals] = useState<AccountingJournal[]>([]);
   const [trial,setTrial] = useState<TrialBalance|null>(null);
+  const [statements,setStatements] = useState<FinancialStatements|null>(null);
   const [statusFilter,setStatusFilter] = useState("");
   const [dateFrom,setDateFrom] = useState("");
   const [dateTo,setDateTo] = useState("");
