@@ -36,6 +36,7 @@ interface EnvConfig {
   twilioSmsFrom: string | undefined;
   twilioWhatsAppFrom: string | undefined;
   communicationWebhookToken: string | undefined;
+  communicationWebhookBaseUrl: string | undefined;
   frontendUrl: string;
 
   paymentProvider: string;
@@ -144,6 +145,7 @@ export const env: EnvConfig = {
   twilioSmsFrom: process.env.TWILIO_SMS_FROM,
   twilioWhatsAppFrom: process.env.TWILIO_WHATSAPP_FROM,
   communicationWebhookToken: process.env.COMMUNICATION_WEBHOOK_TOKEN,
+  communicationWebhookBaseUrl: process.env.COMMUNICATION_WEBHOOK_BASE_URL?.replace(/\\/+$/, ""),
   frontendUrl: (process.env.FRONTEND_URL || corsOrigins[0] || "http://localhost:3000").replace(/\/+$/, ""),
 
   paymentProvider: (process.env.PAYMENT_PROVIDER || "manual").toLowerCase(),
@@ -238,6 +240,10 @@ export function assertAuthEnv(): void {
     !env.twilioAccountSid || !env.twilioAuthToken || !env.twilioSmsFrom || !env.twilioWhatsAppFrom
   )) {
     throw new Error("Twilio communications require TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, TWILIO_SMS_FROM and TWILIO_WHATSAPP_FROM.");
+  }
+
+  if (isProduction && env.smsProvider === "twilio" && !env.communicationWebhookBaseUrl) {
+    throw new Error("COMMUNICATION_WEBHOOK_BASE_URL must point to the public ACADLYX communications webhook endpoint when Twilio is enabled.");
   }
 
   if (isProduction && (env.emailProvider !== "disabled" || env.smsProvider !== "disabled") && !env.communicationWebhookToken) {
