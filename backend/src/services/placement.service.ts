@@ -4342,7 +4342,7 @@ export async function createPlacementSeason(
   const tpoUserId = await validateSeasonTpo(institutionId, input.tpoUserId);
   const batchIds = await validateSeasonBatches(institutionId, input.batchIds);
   const dates = validatePlacementSeasonDates(input);
-  const policy = await validatePlacementSeasonPolicy(prisma, institutionId, input.policy ?? {});
+  const policy = await validatePlacementSeasonPolicy(prisma, institutionId, input.policy ?? {}) as Prisma.InputJsonValue;
   let season;
   try {
     season = await prisma.$transaction(async (tx) => {
