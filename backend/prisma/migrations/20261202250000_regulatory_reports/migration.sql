@@ -42,3 +42,25 @@ CREATE INDEX "regulatory_reports_type_period_status_idx"
   ON "regulatory_reports"("institutionId", "reportType", "reportingPeriod", "status");
 CREATE INDEX "regulatory_reports_status_updated_idx"
   ON "regulatory_reports"("institutionId", "status", "updatedAt");
+
+CREATE TABLE "regulatory_report_events" (
+  "id" TEXT NOT NULL,
+  "institutionId" TEXT NOT NULL,
+  "reportId" TEXT NOT NULL,
+  "fromStatus" TEXT,
+  "toStatus" TEXT NOT NULL,
+  "changedById" TEXT NOT NULL,
+  "note" TEXT,
+  "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT "regulatory_report_events_pkey" PRIMARY KEY ("id"),
+  CONSTRAINT "regulatory_report_events_institution_fkey"
+    FOREIGN KEY ("institutionId") REFERENCES "institutions"("id") ON DELETE CASCADE ON UPDATE CASCADE,
+  CONSTRAINT "regulatory_report_events_report_tenant_fkey"
+    FOREIGN KEY ("institutionId", "reportId") REFERENCES "regulatory_reports"("institutionId", "id") ON DELETE CASCADE ON UPDATE CASCADE,
+  CONSTRAINT "regulatory_report_events_actor_tenant_fkey"
+    FOREIGN KEY ("institutionId", "changedById") REFERENCES "users"("institutionId", "id") ON DELETE RESTRICT ON UPDATE CASCADE
+);
+CREATE UNIQUE INDEX "regulatory_report_events_institution_id_key"
+  ON "regulatory_report_events"("institutionId", "id");
+CREATE INDEX "regulatory_report_events_report_created_idx"
+  ON "regulatory_report_events"("institutionId", "reportId", "createdAt");
