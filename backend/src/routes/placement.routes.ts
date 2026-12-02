@@ -448,6 +448,7 @@ router.get("/interviews", authorize("placements.read"), asyncHandler(async (req,
   const data=await placement.listPlacementInterviews(requireInstitution(req),requireAuthenticatedUser(req),{
     studentId:typeof req.query.studentId==="string"?req.query.studentId:undefined,
     driveId:typeof req.query.driveId==="string"?req.query.driveId:undefined,
+    seasonId:typeof req.query.seasonId==="string"?z.string().uuid().parse(req.query.seasonId):undefined,
   });
   res.json({success:true,data});
 }));
@@ -536,6 +537,7 @@ router.get("/tests", authorize("placements.read"), asyncHandler(async (req,res) 
   const data = await placement.listPlacementTests(requireInstitution(req), requireAuthenticatedUser(req), {
     studentId: typeof req.query.studentId === "string" ? req.query.studentId : undefined,
     driveId: typeof req.query.driveId === "string" ? req.query.driveId : undefined,
+    seasonId: typeof req.query.seasonId === "string" ? z.string().uuid().parse(req.query.seasonId) : undefined,
   });
   res.json({success:true,data});
 }));
