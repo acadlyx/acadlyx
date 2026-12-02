@@ -4,6 +4,7 @@ import { AppError } from "../middleware/errorHandler";
 import { AuthenticatedUser } from "../types/auth";
 import { PaginationParams } from "../utils/pagination";
 import { recordAuditLog } from "./audit.service";
+import { canTransitionComplianceStatus, isComplianceStatusTerminal, isIndependentComplianceAttester, isIndependentComplianceReviewer } from "./complianceRegister.domain";
 import { parseDateKey } from "./hrTimekeeping.domain";
 
 type Meta = { ipAddress?: string; userAgent?: string };
@@ -43,7 +44,7 @@ async function appendEvent(
 }
 function isOverdue(item: { dueDate: Date | null; status: string }, now = new Date()) {
   return Boolean(item.dueDate && item.dueDate < new Date(now.toISOString().slice(0, 10) + "T00:00:00.000Z")
-    && !TERMINAL_STATUSES.includes(item.status as ComplianceStatus));
+    && !isComplianceStatusTerminal(item.status));
 }
 
 export async function listComplianceItems(
@@ -204,7 +205,7 @@ export async function updateComplianceItem(
 
 export async function openComplianceItem(institutionId: string, actor: AuthenticatedUser, id: string, meta: Meta) {
   const existing = await findItem(institutionId, id);
-  if (existing.status !== "DRAFT") throw new AppError("Only draft items can be opened", 409);
+  if (!canTransitionComplianceStatus(existing.status, "OPEN")) throw new AppError("Only draft items can be opened", 409);
   const changed = await prisma.$transaction(async (tx) => {
     const updated = await tx.complianceRegisterItem.updateMany({
       where: { id, institutionId, status: "DRAFT", updatedAt: existing.updatedAt },
@@ -220,7 +221,7 @@ export async function openComplianceItem(institutionId: string, actor: Authentic
 
 export async function submitComplianceItem(institutionId: string, actor: AuthenticatedUser, id: string, note: string, meta: Meta) {
   const existing = await findItem(institutionId, id);
-  if (!["OPEN", "RETURNED"].includes(existing.status)) throw new AppError("Only open or returned items can be submitted for review", 409);
+  if (!canTransitionComplianceStatus(existing.status, "IN_REVIEW")) throw new AppError("Only open or returned items can be submitted for review", 409);
   if (existing.ownerId !== actor.id && !actor.permissions.includes("compliance.manage")) throw new AppError("Only the assigned owner or compliance manager can submit this item", 403);
   if (!existing.evidenceFileAssetId && !existing.evidenceReference) throw new AppError("Attach private evidence or an external evidence reference before review", 422);
   const changed = await prisma.$transaction(async (tx) => {
@@ -241,8 +242,8 @@ export async function reviewComplianceItem(
   input: { decision: "APPROVED" | "RETURNED"; note: string }, meta: Meta,
 ) {
   const existing = await findItem(institutionId, id);
-  if (existing.status !== "IN_REVIEW") throw new AppError("Only items in review can be approved or returned", 409);
-  if (actor.id === existing.createdById || actor.id === existing.ownerId) {
+  if (!canTransitionComplianceStatus(existing.status, input.decision)) throw new AppError("Only items in review can be approved or returned", 409);
+  if (!isIndependentComplianceReviewer(existing.createdById, existing.ownerId, actor.id)) {
     throw new AppError("The compliance creator and assigned owner cannot review their own item", 403);
   }
   if (!input.note.trim()) throw new AppError("A review note is required", 422);
@@ -271,9 +272,9 @@ export async function attestComplianceItem(
   input: { note: string; evidenceFileAssetId?: string; evidenceReference?: string }, meta: Meta,
 ) {
   const existing = await findItem(institutionId, id);
-  if (existing.status !== "APPROVED") throw new AppError("Only approved obligations can be attested as compliant", 409);
+  if (!canTransitionComplianceStatus(existing.status, "COMPLIANT")) throw new AppError("Only approved obligations can be attested as compliant", 409);
   if (existing.ownerId !== actor.id && !actor.permissions.includes("compliance.manage")) throw new AppError("Only the assigned owner or compliance manager can attest this item", 403);
-  if (existing.approvedById === actor.id) throw new AppError("The approver cannot attest their own approval", 403);
+  if (!isIndependentComplianceAttester(existing.approvedById, actor.id)) throw new AppError("The approver cannot attest their own approval", 403);
   if (!input.note.trim()) throw new AppError("A compliance attestation note is required", 422);
   const fileAssetId = input.evidenceFileAssetId ?? existing.evidenceFileAssetId ?? undefined;
   const evidenceReference = input.evidenceReference ?? existing.evidenceReference ?? undefined;
@@ -296,7 +297,7 @@ export async function waiveComplianceItem(
   institutionId: string, actor: AuthenticatedUser, id: string, reason: string, meta: Meta,
 ) {
   const existing = await findItem(institutionId, id);
-  if (!["OPEN", "IN_REVIEW", "APPROVED", "RETURNED"].includes(existing.status)) throw new AppError("This compliance item cannot be waived from its current status", 409);
+  if (!canTransitionComplianceStatus(existing.status, "WAIVED")) throw new AppError("This compliance item cannot be waived from its current status", 409);
   if (actor.id === existing.createdById || actor.id === existing.ownerId) throw new AppError("The creator and owner cannot approve their own waiver", 403);
   if (!reason.trim()) throw new AppError("A written waiver reason is required", 422);
   const updated = await prisma.$transaction(async (tx) => {
@@ -314,7 +315,7 @@ export async function waiveComplianceItem(
 
 export async function closeComplianceItem(institutionId: string, actor: AuthenticatedUser, id: string, note: string, meta: Meta) {
   const existing = await findItem(institutionId, id);
-  if (!["COMPLIANT", "WAIVED"].includes(existing.status)) throw new AppError("Only compliant or waived items can be closed", 409);
+  if (!canTransitionComplianceStatus(existing.status, "CLOSED")) throw new AppError("Only compliant or waived items can be closed", 409);
   if (!note.trim()) throw new AppError("A closure note is required", 422);
   const updated = await prisma.$transaction(async (tx) => {
     const changed = await tx.complianceRegisterItem.updateMany({
