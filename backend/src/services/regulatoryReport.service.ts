@@ -144,7 +144,7 @@ export async function reviseRegulatoryReport(institutionId:string,actor:Authenti
   data:{
    institutionId,reportType:existing.reportType,reportingPeriod:existing.reportingPeriod,title:existing.title,
    version:(latest?.version??existing.version)+1,status:"DRAFT",payload:nextPayload,
-   sourceSnapshot:existing.sourceSnapshot,createdById:actor.id,
+   sourceSnapshot: existing.sourceSnapshot === null ? Prisma.JsonNull : (existing.sourceSnapshot as Prisma.InputJsonValue),createdById:actor.id,
   },
  });
  await prisma.regulatoryReportEvent.create({data:{institutionId,reportId:row.id,fromStatus:null,toStatus:"DRAFT",changedById:actor.id,note:"Revision created from report version "+existing.version+": "+input.overrideReason.trim()}});
@@ -319,7 +319,7 @@ export async function buildRegulatoryReportWorkbook(institutionId: string, id: s
   ["Student gender breakdown", "Partial", JSON.stringify(studentGender)],
   ["Student nationality breakdown", "Partial", JSON.stringify(studentNationality)],
   ["Student status breakdown", "Available", JSON.stringify(studentStatus)],
-  ["Programme/year/status enrolment", "Partial", enrolments.length + " enrolment rows"],
+  ["Programme/year/status enrolment", "Partial", enrollments.length + " enrolment rows"],
   ["Total employee records", "Available", employees.length],
   ["Employee type breakdown", "Partial", JSON.stringify(employeeType)],
   ["Employee designation breakdown", "Partial", JSON.stringify(employeeDesignation)],
