@@ -906,3 +906,25 @@ a[href][class~="hover:bg-violet-700"]:hover {
 .acadlyx-ai-workspace :where(.border-red-400\/20) {
   border-color: #efc6c2 !important;
 }
+
+
+/* Public-site editorial headings keep their layout scale, but use the same
+   ACADLYX type family as authenticated workspaces and authentication screens. */
+.public-site h1,
+.public-site h2,
+.public-site h3,
+.public-site h4,
+.public-site h5,
+.public-site h6 {
+  font-family: var(--acadlyx-font-sans) !important;
+  font-style: normal !important;
+  letter-spacing: -0.025em;
+}
+.public-site :where(p, a, button, input, select, textarea, label, li, figcaption) {
+  font-family: var(--acadlyx-font-sans) !important;
+}
+.public-site :where(.public-button) {
+  border-radius: var(--acadlyx-ui-radius-control) !important;
+  font-family: var(--acadlyx-font-sans) !important;
+  font-weight: 650 !important;
+}
