@@ -60,3 +60,7 @@ export const payrollRunReviewSchema = z.object({
   reviewNote: optionalText(1500),
 });
 export const payrollListQuery = z.object({ ...pageQuery });
+
+export const payrollRunPaidSchema = z.object({
+  paymentReference: z.string().trim().min(3).max(160),
+});
