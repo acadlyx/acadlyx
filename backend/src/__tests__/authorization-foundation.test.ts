@@ -233,3 +233,11 @@ test("examination workspace has read-only campus context access", () => {
     false,
   );
 });
+
+test("role normalization accepts case and surrounding whitespace differences", () => {
+  assert.equal(normalizeRoleName(" faculty "), "FACULTY");
+  assert.equal(normalizeRoleName("Hr"), "HR");
+  assert.equal(normalizeRoleName(" management "), "MANAGEMENT");
+  assert.equal(normalizeRoleName(" STAFF "), null);
+});
+

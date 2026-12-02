@@ -351,16 +351,32 @@ export async function login(
   password: string,
   meta: RequestMeta
 ): Promise<LoginResult> {
-  const normalizedIdentifier = identifier.trim();
+  // Normalize Unicode compatibility characters and trim once, then use
+  // PostgreSQL's case-insensitive matching for legacy records whose stored
+  // email, employee ID or roll number was not normalized at creation time.
+  const normalizedIdentifier = identifier.trim().normalize("NFKC");
   const user = await prisma.user.findFirst({
     where: {
       OR: [
-        { email: normalizedIdentifier.toLowerCase() },
-        { idNumber: normalizedIdentifier.toUpperCase() },
+        {
+          email: {
+            equals: normalizedIdentifier,
+            mode: "insensitive",
+          },
+        },
+        {
+          idNumber: {
+            equals: normalizedIdentifier,
+            mode: "insensitive",
+          },
+        },
         {
           studentEnrollments: {
             some: {
-              rollNumber: normalizedIdentifier,
+              rollNumber: {
+                equals: normalizedIdentifier,
+                mode: "insensitive",
+              },
               status: "ACTIVE",
             },
           },

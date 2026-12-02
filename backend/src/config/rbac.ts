@@ -499,11 +499,12 @@ export const LEGACY_ROLE_ALIASES: Record<string, SystemRoleName> = {};
 export function normalizeRoleName(
   role: string
 ): SystemRoleName | null {
-  const canonicalAlias = LEGACY_ROLE_ALIASES[role];
+  const normalized = role.trim().toUpperCase();
+  const canonicalAlias = LEGACY_ROLE_ALIASES[normalized];
   if (canonicalAlias) return canonicalAlias;
 
-  if (SYSTEM_ROLE_NAMES.includes(role as SystemRoleName)) {
-    return role as SystemRoleName;
+  if (SYSTEM_ROLE_NAMES.includes(normalized as SystemRoleName)) {
+    return normalized as SystemRoleName;
   }
 
   return null;

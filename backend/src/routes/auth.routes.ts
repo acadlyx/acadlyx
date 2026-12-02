@@ -5,7 +5,9 @@ import * as authController from "../controllers/auth.controller";
 import { authenticate } from "../middleware/authenticate";
 
 import {
+  loginIpRateLimit,
   loginRateLimit,
+  mfaRateLimit,
   tokenRateLimit,
   passwordChangeRateLimit,
 } from "../middleware/rateLimit";
@@ -41,6 +43,7 @@ const router =
 
 router.post(
   "/login",
+  loginIpRateLimit,
   loginRateLimit,
   validateBody(
     loginSchema
@@ -50,7 +53,8 @@ router.post(
 
 router.post(
   "/mfa/verify",
-  loginRateLimit,
+  loginIpRateLimit,
+  mfaRateLimit,
   validateBody(
     verifyMfaSchema
   ),
