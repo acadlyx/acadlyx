@@ -30,6 +30,12 @@ interface EnvConfig {
   emailProvider: string;
   emailApiKey: string | undefined;
   emailFrom: string | undefined;
+  smsProvider: string;
+  twilioAccountSid: string | undefined;
+  twilioAuthToken: string | undefined;
+  twilioSmsFrom: string | undefined;
+  twilioWhatsAppFrom: string | undefined;
+  communicationWebhookToken: string | undefined;
   frontendUrl: string;
 
   paymentProvider: string;
@@ -132,6 +138,12 @@ export const env: EnvConfig = {
   emailProvider: (process.env.EMAIL_PROVIDER || "disabled").toLowerCase(),
   emailApiKey: process.env.EMAIL_API_KEY,
   emailFrom: process.env.EMAIL_FROM,
+  smsProvider: (process.env.SMS_PROVIDER || "disabled").toLowerCase(),
+  twilioAccountSid: process.env.TWILIO_ACCOUNT_SID,
+  twilioAuthToken: process.env.TWILIO_AUTH_TOKEN,
+  twilioSmsFrom: process.env.TWILIO_SMS_FROM,
+  twilioWhatsAppFrom: process.env.TWILIO_WHATSAPP_FROM,
+  communicationWebhookToken: process.env.COMMUNICATION_WEBHOOK_TOKEN,
   frontendUrl: (process.env.FRONTEND_URL || corsOrigins[0] || "http://localhost:3000").replace(/\/+$/, ""),
 
   paymentProvider: (process.env.PAYMENT_PROVIDER || "manual").toLowerCase(),
@@ -216,6 +228,20 @@ export function assertAuthEnv(): void {
     throw new Error(
       "CORS_ORIGIN cannot contain * in production."
     );
+  }
+
+  if (isProduction && env.smsProvider !== "disabled" && env.smsProvider !== "twilio") {
+    throw new Error(`Unsupported SMS provider: ${env.smsProvider}. Supported provider: twilio.`);
+  }
+
+  if (isProduction && env.smsProvider === "twilio" && (
+    !env.twilioAccountSid || !env.twilioAuthToken || !env.twilioSmsFrom || !env.twilioWhatsAppFrom
+  )) {
+    throw new Error("Twilio communications require TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, TWILIO_SMS_FROM and TWILIO_WHATSAPP_FROM.");
+  }
+
+  if (isProduction && (env.emailProvider !== "disabled" || env.smsProvider !== "disabled") && !env.communicationWebhookToken) {
+    throw new Error("COMMUNICATION_WEBHOOK_TOKEN must be configured to authenticate delivery status callbacks.");
   }
 
   if (isProduction && env.emailProvider !== "disabled" && (!env.emailApiKey || !env.emailFrom)) {
