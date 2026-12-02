@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { DashboardShell } from "@/components/dashboard/DashboardShell";
+import { DashboardPageHeader } from "@/components/dashboard/DashboardPageHeader";
 import { AuthRequiredError } from "@/lib/auth";
 import { getMyDashboard } from "@/lib/studentApi";
 import { UpcomingEventItem } from "@/types/dashboard";
@@ -44,11 +45,12 @@ export default function StudentCalendarPage() {
   const chosenEvents = selected ? eventsByDate[selected] || [] : [];
 
   return <DashboardShell title="Academic Calendar" subtitle="Published examinations and academic dates" allowedRoles={["STUDENT"]}>
-    <main className="acadlyx-page-container">
+    <main className="acadlyx-content-standard space-y-5">
+      <DashboardPageHeader title="Calendar" breadcrumbs={[{ label: "Student dashboard", href: "/student" }, { label: "Calendar" }]} />
       {loading && <div className="h-96 animate-pulse rounded-lg bg-slate-200" />}
       {error && <div role="alert" className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">{error}<button onClick={load} className="ml-3 font-semibold underline">Retry</button></div>}
       {!loading && !error && <section className="overflow-hidden rounded-lg border border-slate-200 bg-white">
-        <header className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 p-4"><div><h1 className="font-semibold text-slate-900">{month.toLocaleDateString("en-IN", { month: "long", year: "numeric" })}</h1><p className="text-sm text-slate-500">Select a date to view scheduled items.</p></div><div className="flex gap-2"><button onClick={() => setMonth(new Date(month.getFullYear(), month.getMonth() - 1, 1))} className="rounded-md border border-slate-200 px-3 py-2 text-sm">Previous</button><button onClick={() => { const today = new Date(); setMonth(new Date(today.getFullYear(), today.getMonth(), 1)); setSelected(dayKey(today)); }} className="rounded-md border border-[#c8dfcf] px-3 py-2 text-sm font-medium text-[#315c4a]">Today</button><button onClick={() => setMonth(new Date(month.getFullYear(), month.getMonth() + 1, 1))} className="rounded-md border border-slate-200 px-3 py-2 text-sm">Next</button></div></header>
+        <header className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 p-4"><div><h2 className="text-base font-semibold text-slate-900">{month.toLocaleDateString("en-IN", { month: "long", year: "numeric" })}</h2><p className="text-sm text-slate-500">Select a date to view scheduled items.</p></div><div className="flex gap-2"><button onClick={() => setMonth(new Date(month.getFullYear(), month.getMonth() - 1, 1))} className="rounded-md border border-slate-200 px-3 py-2 text-sm">Previous</button><button onClick={() => { const today = new Date(); setMonth(new Date(today.getFullYear(), today.getMonth(), 1)); setSelected(dayKey(today)); }} className="rounded-md border border-[#c8dfcf] px-3 py-2 text-sm font-medium text-[#315c4a]">Today</button><button onClick={() => setMonth(new Date(month.getFullYear(), month.getMonth() + 1, 1))} className="rounded-md border border-slate-200 px-3 py-2 text-sm">Next</button></div></header>
         <div className="grid grid-cols-7 border-b border-slate-100 bg-slate-50">{weekdays.map((weekday) => <div key={weekday} className="p-2 text-center text-xs font-semibold text-slate-500">{weekday}</div>)}</div>
         <div className="grid grid-cols-7">{days.map((day, index) => { if (!day) return <div key={`empty-${index}`} className="min-h-20 border-b border-r border-slate-100 bg-slate-50/50" />; const key = dayKey(day); const items = eventsByDate[key] || []; const active = selected === key; return <button key={key} onClick={() => setSelected(key)} className={`min-h-20 border-b border-r border-slate-100 p-2 text-left align-top transition ${active ? "bg-[#edf3ee] ring-1 ring-inset ring-[#8cb79b]" : "hover:bg-slate-50"}`}><span className={`inline-flex h-6 w-6 items-center justify-center rounded-full text-xs ${key === dayKey(new Date()) ? "bg-[#315c4a] text-white" : "text-slate-700"}`}>{day.getDate()}</span>{items.slice(0, 2).map((event) => <span key={event.id} className="mt-1 block truncate rounded bg-[#edf3ee] px-1 py-0.5 text-[10px] text-[#315c4a]">{event.title}</span>)}</button>; })}</div>
       </section>}
