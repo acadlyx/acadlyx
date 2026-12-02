@@ -2533,12 +2533,22 @@ export async function listPlacementTests(institutionId: string, actor: Authentic
   await assertPlacementEntitlement(institutionId);
   if (!actor.permissions.includes("placements.read")) throw new AppError("Placement access is not permitted.", 403);
   const workspace = activeWorkspace(actor);
-  const target = workspace === "STUDENT" ? actor.id : options.studentId;
-  if (target) await assertCanViewStudent(institutionId, actor, target);
-  const studentWhere = target ? { id: target } : await getPlacementStudentScope(institutionId, actor);
+  const targetStudentId = workspace === "STUDENT" ? actor.id : options.studentId;
+  if (targetStudentId) await assertCanViewStudent(institutionId, actor, targetStudentId);
+  const studentWhere = await getPlacementStudentScope(institutionId, actor);
+  const institutionWideWorkspaces = new Set([
+    "SUPER_ADMIN", "INSTITUTION_ADMIN", "CHAIRMAN", "MANAGEMENT", "REGISTRAR", "PLACEMENT",
+  ]);
+  const requiresStudentScope = !institutionWideWorkspaces.has(workspace);
+  const participantWhere = {
+    ...(targetStudentId ? { studentId: targetStudentId } : {}),
+    ...(requiresStudentScope ? { student: studentWhere } : {}),
+  };
+  const hasParticipantConstraint = Boolean(targetStudentId || requiresStudentScope);
   const directorScope = workspace === "DIRECTOR";
   const directorCampusIds = directorScope ? await getDirectorCampusIds(institutionId, actor.id) : [];
   if (directorScope && directorCampusIds.length === 0) throw new AppError("No campus scope is assigned to this director.", 403);
+
   return prisma.placementTest.findMany({
     where: {
       institutionId,
@@ -2546,14 +2556,16 @@ export async function listPlacementTests(institutionId: string, actor: Authentic
       ...(directorScope ? { drive: { campusId: { in: directorCampusIds } } } : {}),
       ...(workspace === "STUDENT" ? {
         status: { notIn: ["CANCELLED", "DRAFT"] },
-        participants: { some: { studentId: actor.id } },
         drive: { status: { in: ["PUBLISHED", "APPLICATION_OPEN", "APPLICATION_CLOSED", "SHORTLISTING", "TEST", "INTERVIEW", "OFFERED", "ACCEPTED", "JOINED"] } },
       } : {}),
-      ...(!["SUPER_ADMIN","INSTITUTION_ADMIN","CHAIRMAN","MANAGEMENT","REGISTRAR","PLACEMENT"].includes(activeWorkspace(actor)) ? { participants: { some: { student: studentWhere } } } : {}),
+      ...(hasParticipantConstraint ? { participants: { some: participantWhere } } : {}),
     },
     include: {
       drive: { select: { id: true, title: true, company: { select: { id: true, name: true } } } },
-      participants: { where: target ? { studentId: target } : undefined, select: { studentId: true, attendanceStatus: true, resultStatus: true, score: true, feedback: true } },
+      participants: {
+        where: hasParticipantConstraint ? participantWhere : undefined,
+        select: { studentId: true, attendanceStatus: true, resultStatus: true, score: true, feedback: true },
+      },
     },
     orderBy: { scheduledAt: "asc" },
     take: 100,
