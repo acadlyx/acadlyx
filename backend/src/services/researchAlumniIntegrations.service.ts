@@ -107,9 +107,20 @@ export async function applyForInternship(institutionId:string,actor:Authenticate
  ]);
  if(!student)throw new AppError("Only students of this institution can apply",403);
  if(!opportunity)throw new AppError("Published internship opportunity not found",404);
- const count=await prisma.internshipApplication.count({where:{institutionId,opportunityId:opportunity.id}});
- if(count>=opportunity.slots)throw new AppError("Internship opportunity has reached its application slot limit",409);
- const row=await prisma.internshipApplication.create({data:{institutionId,opportunityId:opportunity.id,studentId:actor.id,applicationNumber:input.applicationNumber.trim().toUpperCase(),coverNote:input.coverNote?.trim()||null,status:"SUBMITTED"}});
+ let row;
+ try{
+  row=await prisma.$transaction(async tx=>{
+   const current=await tx.internshipOpportunity.findFirst({where:{id:input.opportunityId,institutionId,status:"PUBLISHED"}});
+   if(!current)throw new AppError("Internship opportunity is no longer published",409);
+   const count=await tx.internshipApplication.count({where:{institutionId,opportunityId:current.id}});
+   if(count>=current.slots)throw new AppError("Internship opportunity has reached its application slot limit",409);
+   return tx.internshipApplication.create({data:{institutionId,opportunityId:current.id,studentId:actor.id,applicationNumber:input.applicationNumber.trim().toUpperCase(),coverNote:input.coverNote?.trim()||null,status:"SUBMITTED"}});
+  },{isolationLevel:Prisma.TransactionIsolationLevel.Serializable});
+ }catch(error){
+  if(error instanceof Prisma.PrismaClientKnownRequestError&&error.code==="P2002")throw new AppError("You have already applied to this internship or the application number is already used",409);
+  if(error instanceof Prisma.PrismaClientKnownRequestError&&error.code==="P2034")throw new AppError("Application capacity changed while submitting; refresh and retry",409);
+  throw error;
+ }
  await recordAuditLog({institutionId,userId:actor.id,action:"internships.application.submitted",entityType:"InternshipApplication",entityId:row.id,metadata:{opportunityId:opportunity.id},...meta});
  return row;
 }
@@ -120,6 +131,7 @@ export async function reviewInternshipApplication(institutionId:string,actor:Aut
  const row=await prisma.internshipApplication.findFirst({where:{id,institutionId}});
  if(!row)throw new AppError("Internship application not found",404);
  if(row.status!=="SUBMITTED")throw new AppError("Only submitted internship applications can be reviewed",409);
+ if(!note.trim())throw new AppError("Review note is required",422);
  if(row.studentId===actor.id)throw new AppError("Student cannot review their own internship application",403);
  const changed=await prisma.internshipApplication.updateMany({where:{id,institutionId,status:"SUBMITTED",updatedAt:row.updatedAt},data:{status:decision,reviewedById:actor.id,reviewedAt:new Date(),reviewNote:note.trim()}});
  if(changed.count!==1)throw new AppError("Internship application changed concurrently",409);
