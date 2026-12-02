@@ -132,7 +132,6 @@ export default function FacultyDashboardPage() {
   }
 
   const {
-    faculty,
     todaysClassCount,
     todaysClasses,
     attendanceOverview,
