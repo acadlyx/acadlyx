@@ -2588,13 +2588,53 @@ export async function deletePlacementProject(institutionId: string, actor: Authe
   await recordAuditLog({ institutionId, userId: actor.id, action: "placements.project.deleted", entityType: "PlacementProject", entityId: id, metadata: {} });
 }
 
-export async function createPlacementResume(institutionId: string, actor: AuthenticatedUser, input: { url: string; fileName?: string }) {
+export async function createPlacementResume(institutionId: string, actor: AuthenticatedUser, input: { fileAssetId: string; fileName?: string }) {
   await assertPlacementStudentOwner(institutionId, actor, actor.id);
-  const row = await prisma.$transaction(async (tx) => {
-    await tx.placementResume.updateMany({ where: { institutionId, studentId: actor.id }, data: { isCurrent: false } });
-    return tx.placementResume.create({ data: { institutionId, studentId: actor.id, url: input.url, fileName: input.fileName?.trim() || null, isCurrent: true } });
+  const asset = await prisma.fileAsset.findFirst({
+    where: {
+      id: input.fileAssetId,
+      institutionId,
+      module: "placements",
+      ownerId: actor.id,
+      referenceId: actor.id,
+      visibility: "private",
+      mimeType: { in: ["application/pdf", "application/vnd.openxmlformats-officedocument.wordprocessingml.document"] },
+    },
+    select: { id: true, url: true, originalName: true },
   });
-  await recordAuditLog({ institutionId, userId: actor.id, action: "placements.resume.created", entityType: "PlacementResume", entityId: row.id, metadata: {} });
+  if (!asset) {
+    throw new AppError("Upload a private PDF or DOCX resume to your own placement profile before saving it.", 422);
+  }
+
+  let row;
+  try {
+    row = await prisma.$transaction(async (tx) => {
+      await tx.placementResume.updateMany({
+        where: { institutionId, studentId: actor.id },
+        data: { isCurrent: false },
+      });
+      return tx.placementResume.create({
+        data: {
+          institutionId,
+          studentId: actor.id,
+          fileAssetId: asset.id,
+          url: asset.url,
+          fileName: input.fileName?.trim() || asset.originalName,
+          isCurrent: true,
+        },
+      });
+    });
+  } catch (error) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
+      throw new AppError("This resume file is already linked to a placement profile, or another resume was selected as current. Refresh and try again.", 409);
+    }
+    throw error;
+  }
+  await recordAuditLog({
+    institutionId, userId: actor.id, action: "placements.resume.created",
+    entityType: "PlacementResume", entityId: row.id,
+    metadata: { fileAssetId: asset.id, fileName: row.fileName },
+  });
   return row;
 }
 
