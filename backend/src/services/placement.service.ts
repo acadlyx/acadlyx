@@ -549,11 +549,51 @@ export async function listApplications(
     },
     include: {
       opportunity: { select: { id: true, title: true, organization: true, deadline: true } },
+      placementDrive: { select: { id: true, title: true, company: { select: { id: true, name: true } } } },
+      placementOpening: { select: { id: true, role: true, company: { select: { id: true, name: true } } } },
+      placementResume: { select: { id: true, fileName: true, createdAt: true } },
       student: { select: { id: true, firstName: true, lastName: true, email: true, profile: { select: { admissionNumber: true } } } },
     },
     orderBy: { appliedAt: "desc" },
     take: 200,
   });
+}
+
+export async function listPlacementApplicationTimeline(
+  institutionId: string,
+  actor: AuthenticatedUser,
+  applicationId: string,
+) {
+  assertInstitution(actor, institutionId);
+  await assertPlacementEntitlement(institutionId);
+  if (!actor.permissions.includes("placements.read")) {
+    throw new AppError("Placement application timeline access is not permitted.", 403);
+  }
+  const application = await prisma.application.findFirst({
+    where: { id: applicationId, institutionId },
+    select: { id: true, studentId: true },
+  });
+  if (!application) throw new AppError("Placement application not found.", 404);
+  await assertCanViewStudent(institutionId, actor, application.studentId);
+  const studentView = activeWorkspace(actor) === "STUDENT";
+  const events = await prisma.placementApplicationEvent.findMany({
+    where: {
+      institutionId,
+      applicationId,
+      ...(studentView ? { visibility: "STUDENT" } : {}),
+    },
+    include: {
+      actor: { select: { id: true, firstName: true, lastName: true } },
+    },
+    orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+    take: 500,
+  });
+  // Student-facing timeline omits internal metadata so reviewer notes and
+  // decision context cannot leak through a response shape added for staff.
+  if (studentView) {
+    return events.map(({ metadata: _metadata, ...event }) => event);
+  }
+  return events;
 }
 
 export async function transitionApplication(
