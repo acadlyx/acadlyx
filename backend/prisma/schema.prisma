@@ -192,6 +192,7 @@ model Institution {
   purchaseOrders PurchaseOrder[]
   purchaseOrderLines PurchaseOrderLine[]
   goodsReceipts GoodsReceipt[]
+  goodsReceiptLines GoodsReceiptLine[]
   inventoryStores InventoryStore[]
   inventoryItems InventoryItem[]
   inventoryStocks InventoryStock[]
