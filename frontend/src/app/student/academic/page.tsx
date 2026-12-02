@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 
 import { DashboardCard } from "@/components/dashboard/DashboardCard";
 import { DashboardShell } from "@/components/dashboard/DashboardShell";
+import { DashboardPageHeader } from "@/components/dashboard/DashboardPageHeader";
 import { AuthRequiredError } from "@/lib/auth";
 import {
   getMyStudentPortal,
@@ -60,23 +61,16 @@ export default function StudentAcademicPage() {
       subtitle="Your current enrollment, subjects, assessment and academic progress"
       allowedRoles={["STUDENT"]}
     >
-      <main className="mx-auto w-full max-w-7xl space-y-6">
-        <div className="flex items-center justify-between gap-3">
-          <Link
-            href="/student"
-            className="text-sm font-bold text-slate-600 hover:text-slate-900"
-          >
-            ← Back to dashboard
-          </Link>
-          <button
-            type="button"
-            onClick={() => void load()}
-            disabled={loading}
-            className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
-          >
-            Refresh
-          </button>
-        </div>
+      <main className="acadlyx-content-standard space-y-6">
+        <DashboardPageHeader
+          title="Academic Record"
+          breadcrumbs={[{ label: "Student dashboard", href: "/student" }, { label: "Academic Record" }]}
+          actions={(
+            <button type="button" onClick={() => void load()} disabled={loading} className="acadlyx-button acadlyx-button-secondary">
+              Refresh
+            </button>
+          )}
+        />
 
         {loading ? (
           <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
@@ -104,9 +98,7 @@ export default function StudentAcademicPage() {
         ) : data ? (
           <>
             <section className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
-              <p className="text-xs font-black uppercase tracking-[0.16em] text-acadlyx-primary">
-                Current enrollment
-              </p>
+              <h2 className="text-lg font-semibold text-slate-950">Current enrollment</h2>
               <div className="mt-3 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
                 <Info label="Program" value={data.enrollment?.program.name || "Not assigned"} />
                 <Info label="Academic year" value={data.enrollment?.academicYear.name || "Not assigned"} />
