@@ -5,6 +5,7 @@ import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import { DashboardShell } from "@/components/dashboard/DashboardShell";
+import { DashboardPageHeader } from "@/components/dashboard/DashboardPageHeader";
 import { DashboardCard } from "@/components/dashboard/DashboardCard";
 import { StatusBadge } from "@/components/dashboard/StatusBadge";
 import { WorkflowStatus } from "@/components/workflow/WorkflowState";
@@ -185,6 +186,20 @@ export default function StudentAssignmentDetailPage() {
       subtitle="View assignment details and submit your work"
       allowedRoles={["STUDENT"]}
     >
+      <main className="acadlyx-content-standard space-y-5">
+        <DashboardPageHeader
+          title={assignment ? `${assignment.courseOffering.course.code} — ${assignment.title}` : "Assignment"}
+          breadcrumbs={[
+            { label: "Student dashboard", href: "/student" },
+            { label: "Assignments", href: "/student/assignments" },
+            { label: assignment?.title || "Assignment" },
+          ]}
+          actions={(
+            <Link href="/student/assignments" className="acadlyx-button acadlyx-button-secondary">
+              Back to assignments
+            </Link>
+          )}
+        />
       {state === "loading" ? (
         <LoadingState />
       ) : state === "error" ||
@@ -221,25 +236,7 @@ export default function StudentAssignmentDetailPage() {
         </div>
       ) : (
         <div className="mx-auto max-w-3xl">
-          <Link
-            href="/student/assignments"
-            className="inline-flex items-center text-xs font-bold text-slate-500 transition hover:text-slate-900"
-          >
-            ← Back to assignments
-          </Link>
-
-          <div className="mt-4 mb-6">
-            <p className="text-[10px] font-black uppercase tracking-[0.18em] text-acadlyx-primary">
-              Assignment
-            </p>
-
-            <h1 className="mt-2 text-2xl font-black tracking-tight text-slate-950 sm:text-3xl">
-              {assignment.courseOffering.course.code}
-              {" — "}
-              {assignment.title}
-            </h1>
-
-            <p className="mt-2 text-sm leading-6 text-slate-500">
+          <div className="mb-5 text-sm leading-6 text-slate-500">
               Due{" "}
               {new Date(
                 assignment.dueDate,
@@ -254,7 +251,6 @@ export default function StudentAssignmentDetailPage() {
               )}
               {" · "}
               {assignment.maxMarks} marks
-            </p>
           </div>
 
           {assignment.description ? (
@@ -418,6 +414,7 @@ export default function StudentAssignmentDetailPage() {
           </DashboardCard>
         </div>
       )}
+      </main>
     </DashboardShell>
   );
 }
