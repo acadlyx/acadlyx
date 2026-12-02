@@ -10,7 +10,7 @@ import {
   submitAccountingJournal, TrialBalance,
 } from "@/lib/accountingApi";
 
-type Tab = "journals" | "accounts" | "trial";
+type Tab = "journals" | "accounts" | "trial" | "statements";
 type EntryLineDraft = { accountId: string; description: string; debit: string; credit: string };
 const allowedRoles = ["INSTITUTION_ADMIN","CHAIRMAN","MANAGEMENT","DIRECTOR","DEAN","REGISTRAR","ACCOUNTS"];
 const statusClass: Record<string,string> = {
