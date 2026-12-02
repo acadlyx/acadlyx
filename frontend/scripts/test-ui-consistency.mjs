@@ -163,6 +163,7 @@ assert.doesNotMatch(studentAcademic, /<h1\b|uppercase tracking-\[0\.16em\].*Curr
 assert.doesNotMatch(studentAttendance, /<h1\b|My attendance/, "student attendance must not add a second custom title panel");
 assert.match(studentAttendance, /getMyAttendanceHistory/, "student attendance must load date-wise submitted session history");
 assert.match(studentAttendance, /"calendar"|"records"|"subjects"/, "student attendance must provide calendar, records and subject views");
+assert.match(studentAttendance, /Weekly timetable/, "student attendance must include a subject-by-date weekly timetable");
 assert.match(studentAttendance, /Show by subject/, "student attendance must filter by subject");
 assert.match(studentAttendance, /Show by date/, "student attendance must filter by date range");
 assert.match(studentAttendance, /Attendance status/, "student attendance must filter by status");
