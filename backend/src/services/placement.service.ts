@@ -479,12 +479,19 @@ export async function applyToOpportunity(
   if (opportunity.deadline && opportunity.deadline.getTime() < Date.now()) {
     throw new AppError("The placement application deadline has passed.", 409);
   }
+  const currentResume = await requireCurrentPrivatePlacementResume(institutionId, actor.id);
 
   try {
     const application = await prisma.$transaction(async (tx) => {
       const created = await tx.application.create({
-        data: { institutionId, studentId: actor.id, opportunityId },
+        data: { institutionId, studentId: actor.id, opportunityId, placementResumeId: currentResume.id },
         include: { opportunity: { select: { id: true, title: true, organization: true } } },
+      });
+      await recordPlacementApplicationEvent(tx, {
+        institutionId, applicationId: created.id, actorId: actor.id,
+        eventType: "APPLICATION_SUBMITTED", toStatus: created.status,
+        message: "Application submitted with " + (currentResume.fileName || "the current resume"),
+        metadata: { opportunityId, placementResumeId: currentResume.id },
       });
       await enqueuePlacementEvent(tx, institutionId, actor.id, "placement.application.created", {
         applicationId: created.id,
@@ -1506,6 +1513,7 @@ export async function applyToDrive(institutionId: string, actor: AuthenticatedUs
 
   const eligibility = await checkDriveEligibility(institutionId, actor, driveId);
   if (!eligibility.eligible) throw new AppError(eligibility.reasons.join(" "), 409);
+  const currentResume = await requireCurrentPrivatePlacementResume(institutionId, actor.id);
 
   const drive = await prisma.placementDrive.findFirst({
     where: { id: driveId, institutionId },
@@ -1563,11 +1571,18 @@ export async function applyToDrive(institutionId: string, actor: AuthenticatedUs
           opportunityId,
           placementDriveId: drive.id,
           placementOpeningId: drive.openingId,
+          placementResumeId: currentResume.id,
           status: "APPLICATION_SUBMITTED",
         },
         include: {
           opportunity: { select: { id: true, title: true, organization: true, deadline: true } },
         },
+      });
+      await recordPlacementApplicationEvent(tx, {
+        institutionId, applicationId: created.id, actorId: actor.id,
+        eventType: "APPLICATION_SUBMITTED", toStatus: created.status,
+        message: "Application submitted with " + (currentResume.fileName || "the current resume"),
+        metadata: { driveId: drive.id, openingId: drive.openingId, placementResumeId: currentResume.id },
       });
       await enqueuePlacementEvent(tx, institutionId, actor.id, "placement.application.created", {
         applicationId: created.id,
