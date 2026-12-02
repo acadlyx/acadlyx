@@ -8,6 +8,7 @@ import {
 } from "react";
 
 import { DashboardCard } from "@/components/dashboard/DashboardCard";
+import { DashboardPageHeader } from "@/components/dashboard/DashboardPageHeader";
 import { StatusBadge } from "@/components/dashboard/StatusBadge";
 import { DashboardShell } from "@/components/dashboard/DashboardShell";
 
@@ -110,26 +111,15 @@ export default function StudentAssignmentsPage() {
       ]}
     >
       <div className="space-y-6">
-        <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-          
-
-          <div className="mt-2 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-            <div>
-              <h1 className="text-3xl font-bold tracking-tight text-slate-950">
-                My assignments
-              </h1>
-
-              
-            </div>
-
-            <Link
-              href="/student"
-              className="text-sm font-bold text-blue-600 hover:text-blue-700"
-            >
-              ← Overview
+        <DashboardPageHeader
+          title="Assignments"
+          breadcrumbs={[{ label: "Student dashboard", href: "/student" }, { label: "Assignments" }]}
+          actions={(
+            <Link href="/student" className="acadlyx-button acadlyx-button-secondary">
+              Back to dashboard
             </Link>
-          </div>
-        </section>
+          )}
+        />
 
         {error && (
           <div className="rounded-2xl border border-red-200 bg-white p-5">
@@ -144,7 +134,7 @@ export default function StudentAssignmentsPage() {
             <button
               type="button"
               onClick={load}
-              className="mt-4 rounded-xl bg-blue-600 px-4 py-2 text-sm font-bold text-white hover:bg-blue-700"
+              className="mt-4 acadlyx-button acadlyx-button-primary"
             >
               Try again
             </button>
@@ -157,7 +147,7 @@ export default function StudentAssignmentsPage() {
           <DashboardCard>
             {assignments.length === 0 ? (
               <div className="py-10 text-center">
-                <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-50 text-blue-600">
+                <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[#edf3ee] text-[#315c4a]">
                   ✓
                 </div>
 
@@ -183,7 +173,7 @@ export default function StudentAssignmentsPage() {
                       <div className="min-w-0">
                         <Link
                           href={`/student/assignments/${assignment.id}`}
-                          className="font-semibold text-slate-900 hover:text-blue-600"
+                          className="font-semibold text-slate-900 hover:text-[#315c4a]"
                         >
                           {assignment.courseCode}
                           {" "}
