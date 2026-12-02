@@ -937,6 +937,15 @@ export const ROLE_NAVIGATION: NavigationItem[] = [
     group: "Workspace",
   },
   {
+    label: "Accounting",
+    href: "/accounting",
+    icon: "▤",
+    roles: ["INSTITUTION_ADMIN", "CHAIRMAN", "MANAGEMENT", "DIRECTOR", "DEAN", "REGISTRAR", "ACCOUNTS"],
+    permissions: ["accounting.read"],
+    group: "Finance",
+    activeMatch: "nested",
+  },
+  {
     label: "Fee Structures",
     href: "/accounts/fee-structures",
     icon: "▤",
