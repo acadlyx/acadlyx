@@ -79,7 +79,7 @@ function IntelligenceMetric({
           {metric.label}
         </p>
 
-        <span className="h-2 w-2 shrink-0 rounded-full bg-violet-500" />
+        <span className="h-2 w-2 shrink-0 rounded-full bg-[#315c4a]" />
       </div>
 
       <p className="mt-3 text-3xl font-black tracking-tight text-slate-950">
