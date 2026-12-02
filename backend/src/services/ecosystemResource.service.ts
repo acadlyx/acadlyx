@@ -307,14 +307,18 @@ export async function compareVendorQuotations(institutionId:string,actor:Authent
  if(!rfq) throw new AppError("RFQ not found",404);
  const quotations=await prisma.vendorQuotation.findMany({
   where:{institutionId,rfqId,status:{not:"REJECTED"}},
-  include:{vendor:{select:{id:true,name:true,verificationStatus:true,performanceScore:true}}},
   orderBy:[{totalAmount:"asc"},{deliveryDays:"asc"}]
  });
- return quotations.map((item,index)=>({
-  rank:index+1,quotation:item,
-  comparison:{totalAmount:Number(item.totalAmount),deliveryDays:item.deliveryDays??null,warrantyMonths:item.warrantyMonths??null,
-   vendorVerificationStatus:item.vendor.verificationStatus,performanceScore:item.vendor.performanceScore?Number(item.vendor.performanceScore):null}
- }));
+ const vendorIds=[...new Set(quotations.map(item=>item.vendorId))];
+ const vendors=await prisma.vendor.findMany({where:{institutionId,id:{in:vendorIds}},select:{id:true,name:true,verificationStatus:true,performanceScore:true}});
+ const vendorMap=new Map(vendors.map(vendor=>[vendor.id,vendor]));
+ return quotations.map((item,index)=>{
+  const vendor=vendorMap.get(item.vendorId);
+  return {rank:index+1,quotation:item,vendor,comparison:{
+   totalAmount:Number(item.totalAmount),deliveryDays:item.deliveryDays??null,warrantyMonths:item.warrantyMonths??null,
+   vendorVerificationStatus:vendor?.verificationStatus??"UNKNOWN",performanceScore:vendor?.performanceScore?Number(vendor.performanceScore):null
+  }};
+ });
 }
 export async function getLiveVehicleLocations(institutionId:string,actor:AuthenticatedUser) {
  requireCustomPermission(actor,"transport.tracking.read");
@@ -330,11 +334,19 @@ export async function listExpiringInventoryBatches(institutionId:string,actor:Au
  await assertFeature(institutionId,"inventory");
  if(!Number.isInteger(days)||days<1||days>730) throw new AppError("Expiry horizon must be between 1 and 730 days",422);
  const now=new Date(); const end=new Date(now.getTime()+days*86400000);
- return prisma.inventoryBatch.findMany({
+ const batches=await prisma.inventoryBatch.findMany({
   where:{institutionId,status:"ACTIVE",quantityOnHand:{gt:0},expiryDate:{not:null,lte:end}},
-  include:{item:{select:{id:true,sku:true,name:true,unit:true}},store:{select:{id:true,code:true,name:true}}},
   orderBy:[{expiryDate:"asc"},{itemId:"asc"}],
  });
+ const itemIds=[...new Set(batches.map(batch=>batch.itemId))];
+ const storeIds=[...new Set(batches.map(batch=>batch.storeId))];
+ const [items,stores]=await Promise.all([
+  prisma.inventoryItem.findMany({where:{institutionId,id:{in:itemIds}},select:{id:true,sku:true,name:true,unit:true}}),
+  prisma.inventoryStore.findMany({where:{institutionId,id:{in:storeIds}},select:{id:true,code:true,name:true}})
+ ]);
+ const itemMap=new Map(items.map(item=>[item.id,item]));
+ const storeMap=new Map(stores.map(store=>[store.id,store]));
+ return batches.map(batch=>({...batch,item:itemMap.get(batch.itemId)??null,store:storeMap.get(batch.storeId)??null}));
 }
 export async function scholarshipDisbursementUtilization(institutionId:string,actor:AuthenticatedUser) {
  requireCustomPermission(actor,"scholarships.read");
