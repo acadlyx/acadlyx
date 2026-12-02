@@ -9,6 +9,7 @@ import {
 import { useRouter } from "next/navigation";
 
 import { DashboardShell } from "@/components/dashboard/DashboardShell";
+import { DashboardPageHeader } from "@/components/dashboard/DashboardPageHeader";
 import {
   AuthRequiredError,
   authedFetch,
@@ -78,7 +79,7 @@ function IntelligenceMetric({
           {metric.label}
         </p>
 
-        <span className="h-2 w-2 shrink-0 rounded-full bg-violet-500" />
+        <span className="h-2 w-2 shrink-0 rounded-full bg-[#315c4a]" />
       </div>
 
       <p className="mt-3 text-3xl font-black tracking-tight text-slate-950">
@@ -280,12 +281,8 @@ function AskAcadlyx({
   ) => Promise<void>;
 }) {
   return (
-    <section className="rounded-2xl border border-slate-900 bg-slate-950 p-5 text-white shadow-sm">
+    <section className="acadlyx-ai-workspace rounded-2xl border border-slate-200 bg-white p-5 text-slate-900 shadow-sm">
       <div>
-        <p className="text-[10px] font-black uppercase tracking-[0.16em] text-violet-400">
-          AI workspace
-        </p>
-
         <h2 className="mt-1 text-lg font-black tracking-tight">
           Ask ACADLYX
         </h2>
@@ -316,7 +313,7 @@ function AskAcadlyx({
             )
           }
           rows={4}
-          className="w-full resize-none rounded-xl border border-white/10 bg-white/[0.06] px-4 py-3 text-sm text-white outline-none placeholder:text-slate-600 focus:border-violet-400/50 focus:ring-2 focus:ring-violet-500/20"
+          className="acadlyx-form-control w-full resize-none"
           placeholder="Ask about academic, operational, or career intelligence..."
         />
 
@@ -331,7 +328,7 @@ function AskAcadlyx({
               submitting ||
               !question.trim()
             }
-            className="rounded-xl bg-white px-4 py-2.5 text-xs font-black text-slate-950 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50"
+            className="acadlyx-button acadlyx-button-primary"
           >
             {submitting
               ? "Thinking…"
@@ -352,11 +349,10 @@ function AskAcadlyx({
                 )
               }
               className={[
-                "rounded-full border px-3 py-1.5 text-[10px] font-semibold transition",
-                question ===
-                suggestedQuestion
-                  ? "border-violet-400/40 bg-violet-400/10 text-violet-200"
-                  : "border-white/10 bg-white/[0.04] text-slate-400 hover:border-white/20 hover:bg-white/[0.08] hover:text-white",
+                "rounded-full border px-3 py-1.5 text-xs font-semibold transition",
+                question === suggestedQuestion
+                  ? "border-emerald-200 bg-emerald-50 text-emerald-800"
+                  : "border-slate-200 bg-slate-50 text-slate-600 hover:border-slate-300 hover:bg-slate-100",
               ].join(" ")}
             >
               {suggestedQuestion}
@@ -366,8 +362,8 @@ function AskAcadlyx({
       </div>
 
       {answer ? (
-        <div className="mt-5 rounded-xl border border-white/10 bg-white/[0.05] p-4">
-          <p className="text-[10px] font-black uppercase tracking-[0.16em] text-violet-300">
+        <div className="mt-5 rounded-xl border border-slate-200 bg-slate-50 p-4">
+          <p className="text-xs font-semibold text-slate-500">
             ACADLYX response
           </p>
 
@@ -377,7 +373,7 @@ function AskAcadlyx({
 
           {answer.actions.length >
           0 ? (
-            <div className="mt-4 border-t border-white/10 pt-4">
+            <div className="mt-4 border-t border-slate-200 pt-4">
               <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
                 Suggested actions
               </p>
@@ -439,7 +435,7 @@ function RecommendedActions({
                 key={`${action}-${index}`}
                 className="flex items-start gap-3 rounded-xl border border-slate-100 bg-slate-50 p-4"
               >
-                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-violet-50 text-xs font-black text-violet-600">
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-xs font-semibold text-emerald-700">
                   {index + 1}
                 </span>
 
@@ -657,30 +653,15 @@ export default function IntelligencePage() {
         {/* =====================================================
             INTRO
             ===================================================== */}
-        <section className="mb-7">
-          <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
-            <div>
-              <p className="text-[10px] font-black uppercase tracking-[0.18em] text-violet-500">
-                ACADLYX · Institutional intelligence
-              </p>
-
-              <h1 className="mt-2 text-2xl font-black tracking-tight text-slate-950 sm:text-3xl">
-                Academic, operational and career intelligence
-              </h1>
-
-              <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-500">
-                Monitor institutional signals, identify areas requiring
-                attention, and ask ACADLYX questions about the data
-                available to your role.
-              </p>
-            </div>
-
-            <span className="inline-flex w-fit items-center gap-2 rounded-full border border-violet-100 bg-violet-50 px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-violet-700">
-              <span className="h-1.5 w-1.5 rounded-full bg-violet-500" />
+        <DashboardPageHeader
+          title="Institutional Intelligence"
+          actions={
+            <span className="inline-flex w-fit items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-800">
+              <span className="h-1.5 w-1.5 rounded-full bg-emerald-600" />
               Intelligence connected
             </span>
-          </div>
-        </section>
+          }
+        />
 
         {/* =====================================================
             ERROR

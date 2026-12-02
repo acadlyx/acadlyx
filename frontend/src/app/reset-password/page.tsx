@@ -44,7 +44,7 @@ function ResetPasswordForm() {
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-slate-50 px-4">
+    <main className="acadlyx-auth-screen flex min-h-screen items-center justify-center px-4">
       <div className="w-full max-w-md rounded-3xl border border-slate-200 bg-white p-8 shadow-sm">
         <h1 className="text-2xl font-bold text-slate-900">Choose a new password</h1>
         {done ? (
@@ -85,5 +85,5 @@ function ResetPasswordForm() {
 }
 
 export default function ResetPasswordPage() {
-  return <Suspense fallback={<main className="grid min-h-screen place-items-center bg-slate-50 text-sm text-slate-500">Loading…</main>}><ResetPasswordForm /></Suspense>;
+  return <Suspense fallback={<main className="acadlyx-auth-screen text-sm text-slate-500">Loading…</main>}><ResetPasswordForm /></Suspense>;
 }

@@ -6,12 +6,9 @@ import { useEffect, useMemo, useState } from "react";
 
 import { DashboardCard } from "@/components/dashboard/DashboardCard";
 import { DashboardShell } from "@/components/dashboard/DashboardShell";
-import { InstitutionLogo } from "@/components/branding/InstitutionLogo";
-import {
-  AuthRequiredError,
-  isAuthenticated,
-  logout,
-} from "@/lib/auth";
+import { DashboardPageHeader } from "@/components/dashboard/DashboardPageHeader";
+import { ErrorState as SharedErrorState, LoadingState } from "@/components/ui/AcadlyxDesignSystem";
+import { AuthRequiredError, isAuthenticated } from "@/lib/auth";
 import {
   getParentDashboard,
   ParentDashboardData,
@@ -92,11 +89,6 @@ export default function ParentDashboardPage() {
     };
   }, [router]);
 
-  async function handleLogout() {
-    await logout();
-    router.replace("/login");
-  }
-
   const totals = useMemo(() => {
     if (!data) {
       return {
@@ -134,91 +126,39 @@ export default function ParentDashboardPage() {
   }, [data]);
 
   if (state === "loading") {
-    return (
-      <main className="flex min-h-screen items-center justify-center bg-slate-50">
-        <div className="text-center">
-          <div className="mx-auto h-8 w-8 animate-spin rounded-full border-2 border-slate-200 border-t-slate-700" />
-          <p className="mt-3 text-sm text-slate-500">
-            Loading parent portal…
-          </p>
-        </div>
-      </main>
-    );
+    return <LoadingState label="Loading parent workspace" />;
   }
 
   if (state === "error" || !data) {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-slate-50 px-4">
-        <div className="w-full max-w-lg rounded-2xl border border-red-200 bg-white p-6 text-center shadow-sm">
-          <p className="text-sm font-semibold text-red-600">
-            Parent portal could not be loaded
-          </p>
-
-          <p className="mt-2 text-sm text-slate-500">
-            {errorMessage}
-          </p>
-
+      <SharedErrorState
+        title="Parent workspace could not load"
+        description={errorMessage || "An unexpected error occurred while loading the parent workspace."}
+        action={
           <button
             type="button"
             onClick={() => window.location.reload()}
-            className="mt-5 rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800"
+            className="acadlyx-button acadlyx-button-primary"
           >
             Try again
           </button>
-        </div>
-      </main>
+        }
+      />
     );
   }
 
   return (
     <DashboardShell title="Parent Workspace" subtitle="Your child’s academic progress" allowedRoles={["PARENT"]}><div className="w-full pb-10">
-      <header className="border-b border-slate-200 bg-white">
-        <div className="acadlyx-content-standard flex items-center justify-between gap-4 py-4">
-          <div>
-            <h1 className="mt-1 text-lg font-bold text-slate-900">
-              Parent Portal
-            </h1>
-          </div>
-
-          <button
-            type="button"
-            onClick={handleLogout}
-            className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50"
-          >
-            Sign out
-          </button>
-        </div>
-      </header>
-
       <div className="acadlyx-content-dashboard space-y-6 py-6">
-        <section className="rounded-3xl bg-slate-950 p-6 text-white shadow-sm sm:p-8">
-          <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
-            <div>
-              <h2 className="mt-2 text-3xl font-bold tracking-tight">
-                {data.parent.firstName}{" "}
-                {data.parent.lastName}
-              </h2>
-
-              <p className="mt-2 text-sm text-slate-400">
-                Monitor your children&apos;s academic
-                progress, attendance, results, fees and
-                institutional communication.
-              </p>
-            </div>
-
-            <div className="rounded-2xl bg-white/10 px-5 py-4">
-              <p className="text-xs uppercase tracking-wider text-slate-400">
-                Linked children
-              </p>
-
-              <p className="mt-1 text-3xl font-bold">
-                {totals.children}
-              </p>
-            </div>
-          </div>
-        </section>
-
-        <section className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <DashboardPageHeader
+          title="Parent Portal"
+          actions={
+            <span className="rounded-full border border-slate-200 bg-white px-3 py-1.5 text-sm font-semibold text-slate-600">
+              {totals.children} linked {totals.children === 1 ? "child" : "children"}
+            </span>
+          }
+        />
+<section className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           <DashboardCard title="Children">
             <p className="text-3xl font-bold text-slate-900">
               {totals.children}
@@ -260,24 +200,14 @@ export default function ParentDashboardPage() {
           </DashboardCard>
         </section>
 
-        <div className="mt-8 flex items-center justify-between">
-          <div>
-            <p className="text-xs font-bold uppercase tracking-[0.18em] text-slate-400">
-              Family academic workspace
-            </p>
-
-            <h2 className="mt-1 text-2xl font-bold text-slate-900">
-              Your Children
-            </h2>
-          </div>
-
-          <Link
-            href="/"
-            className="hidden text-sm font-medium text-slate-500 hover:text-slate-900 sm:block"
-          >
-            ACADLYX Home →
-          </Link>
-        </div>
+        <DashboardPageHeader
+          title="Your Children"
+          actions={
+            <Link href="/" className="text-sm font-semibold text-slate-600 hover:text-slate-900">
+              ACADLYX Home
+            </Link>
+          }
+        />
 
         {data.children.length === 0 ? (
           <div className="mt-5 rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center">

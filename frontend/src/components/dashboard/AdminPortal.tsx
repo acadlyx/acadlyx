@@ -25,6 +25,12 @@ import {
 import Link from "next/link";
 import { SvgIcon } from "@/components/dashboard/UnifiedDashboardFrame";
 import { DashboardShell } from "@/components/dashboard/DashboardShell";
+import { DashboardCard } from "@/components/dashboard/DashboardCard";
+import { DashboardPageHeader } from "@/components/dashboard/DashboardPageHeader";
+import { ErrorState, LoadingState } from "@/components/ui/AcadlyxDesignSystem";
+import { DashboardCard } from "@/components/dashboard/DashboardCard";
+import { DashboardPageHeader } from "@/components/dashboard/DashboardPageHeader";
+import { ErrorState, LoadingState } from "@/components/ui/AcadlyxDesignSystem";
 
 const METRICS: [
   string,
@@ -130,142 +136,89 @@ export function AdminPortal() {
       subtitle="People, academic structure and institutional operations"
       allowedRoles={["INSTITUTION_ADMIN"]}
     >
-    <div className="acadlyx-content-dashboard space-y-5 pb-10">
-      <section className="relative overflow-hidden rounded-xl border border-[#315c4a] bg-[#244638] p-6 text-white shadow-none sm:p-8">
-        <div className="relative">
-          <h1 className="max-w-4xl text-2xl font-semibold tracking-tight sm:text-3xl">
-            Your institution workspace, organized by responsibility.
-          </h1>
+      <div className="acadlyx-content-dashboard space-y-5 pb-10">
+        <DashboardPageHeader
+          title="Institution Administration"
+          actions={
+            <Link
+              href="/imports"
+              className="acadlyx-button acadlyx-button-primary"
+            >
+              <SvgIcon name="download" className="h-4 w-4" />
+              Open data operations
+            </Link>
+          }
+        />
 
-          <div className="mt-6 flex flex-wrap gap-2.5">
-            <span className="rounded-2xl border border-white/10 bg-white/5 px-4 py-3 text-sm font-bold text-white/90">
-              Institution administration
-            </span>
-          </div>
-        </div>
-      </section>
-
-      {error ? (
-        <div className="rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm font-bold text-rose-700">
-          {error}
-
-          <button
-            type="button"
-            onClick={() =>
-              void load()
+        {error ? (
+          <ErrorState
+            title="Admin workspace could not load"
+            description={error}
+            action={
+              <button
+                type="button"
+                onClick={() => void load()}
+                className="acadlyx-button acadlyx-button-primary"
+              >
+                Retry
+              </button>
             }
-            className="ml-3 underline"
-          >
-            Retry
-          </button>
-        </div>
-      ) : null}
+          />
+        ) : null}
 
-      {loading && !data ? (
-        <>
-          <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            {[1, 2, 3, 4].map(
-              (item) => (
-                <div
-                  key={item}
-                  className="h-32 rounded-[26px] bg-white animate-pulse"
-                />
-              ),
-            )}
-          </section>
-
-          <section className="h-96 rounded-[30px] bg-white animate-pulse" />
-        </>
-      ) : (
-        <>
-          <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            {metrics.map(
-              ([label, key]) => (
-                <div
-                  key={key}
-                  className="relative overflow-hidden rounded-[26px] border border-slate-200 bg-white p-5 shadow-sm"
-                >
-                  <p className="text-[9px] font-black uppercase tracking-[0.2em] text-slate-400">
-                    {label}
-                  </p>
-
-                  <p className="mt-3 text-3xl font-black tracking-[-0.04em]">
-                    {typeof data?.stats[key] === "number" && Number.isFinite(data.stats[key])
+        {loading && !data ? (
+          <LoadingState label="Loading institution administration" />
+        ) : data ? (
+          <>
+            <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4" aria-label="Institution overview">
+              {metrics.map(([label, key]) => (
+                <DashboardCard key={key} title={label} className="acadlyx-metric-card">
+                  <p className="acadlyx-metric-value">
+                    {typeof data.stats[key] === "number" && Number.isFinite(data.stats[key])
                       ? data.stats[key].toLocaleString("en-IN")
                       : "—"}
                   </p>
-
-                  <p className="mt-1 text-xs text-slate-500">
-                    {typeof data?.stats[key] === "number" && Number.isFinite(data.stats[key])
+                  <p className="acadlyx-metric-caption">
+                    {typeof data.stats[key] === "number" && Number.isFinite(data.stats[key])
                       ? "Institution-scoped records"
                       : "Not reported"}
                   </p>
-                </div>
-              ),
-            )}
-          </section>
+                </DashboardCard>
+              ))}
+            </section>
 
-          <section className="rounded-[30px] border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
-            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-              <div>
-                <p className="text-[10px] font-black uppercase tracking-[0.2em] text-[#315c4a]">
-                  Data operations
-                </p>
-                <h2 className="mt-1 text-2xl font-black tracking-[-0.035em] text-slate-900">Import & export</h2>
-                <p className="mt-1 max-w-2xl text-xs leading-5 text-slate-500">
-                  Import or export institutional records from one dedicated data workspace.
-                </p>
-              </div>
-              <Link
-                href="/imports"
-                className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-[#315c4a] px-4 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-[#244638]"
-              >
-                <SvgIcon name="download" className="h-4 w-4" />
-                Open data operations
-              </Link>
-            </div>
-          </section>
+            <DashboardCard title="Import & export">
+              <p className="max-w-2xl text-sm text-slate-600">
+                Import or export institutional records from one dedicated data workspace.
+              </p>
+            </DashboardCard>
 
-          <section className="rounded-[30px] border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
-            <p className="text-[10px] font-black uppercase tracking-[0.2em] text-blue-600">
-              Authorized workspaces
-            </p>
-
-            <h2 className="mt-1 text-2xl font-black tracking-[-0.035em]">
-              Operate by domain
-            </h2>
-
-            <div className="mt-5 grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-              {navigation.map(
-                (item) => (
+            <DashboardCard title="Operate by domain">
+              <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+                {navigation.map((item) => (
                   <Link
                     key={item.href}
                     href={item.href}
-                    className="group rounded-[22px] border border-slate-200 bg-slate-50/70 p-4 hover:border-blue-200 hover:bg-white hover:shadow-lg"
+                    className="group flex min-w-0 items-start gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4 transition hover:border-slate-300 hover:bg-slate-100"
                   >
-                    <div className="flex gap-3">
-                      <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-white text-lg font-black text-blue-600">
-                        <SvgIcon name={item.icon} className="h-5 w-5" />
+                    <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#edf3ee] text-[#315c4a]">
+                      <SvgIcon name={item.icon} className="h-5 w-5" />
+                    </span>
+                    <span className="min-w-0">
+                      <span className="block text-sm font-semibold text-slate-900">
+                        {item.label}
                       </span>
-
-                      <div>
-                        <h3 className="font-black">
-                          {item.label}
-                        </h3>
-
-                        <p className="mt-1 text-xs leading-5 text-slate-500">
-                          {item.description}
-                        </p>
-                      </div>
-                    </div>
+                      <span className="mt-1 block text-xs leading-5 text-slate-500">
+                        {item.description}
+                      </span>
+                    </span>
                   </Link>
-                ),
-              )}
-            </div>
-          </section>
-        </>
-      )}
-    </div>
+                ))}
+              </div>
+            </DashboardCard>
+          </>
+        ) : null}
+      </div>
     </DashboardShell>
   );
 }
