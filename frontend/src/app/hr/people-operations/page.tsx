@@ -125,7 +125,7 @@ export default function HrPeopleOperationsPage() {
 
   async function changeTask(task: OnboardingTaskRecord, status: OnboardingTaskRecord["status"]) {
     const completionNote = status === "WAIVED" ? window.prompt("Reason for waiving this task") || "" : undefined;
-    if (status === "WAIVED" && !completionNote.trim()) return;
+    if (status === "WAIVED" && !(completionNote ?? "").trim()) return;
     setError("");
     try {
       await updateOnboardingTask(task.id, { status, completionNote });
@@ -147,7 +147,7 @@ export default function HrPeopleOperationsPage() {
 
   async function verifyDocument(document: EmployeeDocumentRecord, status: "VERIFIED" | "REJECTED") {
     const note = status === "REJECTED" ? window.prompt("Reason for rejecting this document") || "" : undefined;
-    if (status === "REJECTED" && !note.trim()) return;
+    if (status === "REJECTED" && !(note ?? "").trim()) return;
     setError("");
     try {
       await updateEmployeeDocumentStatus(document.id, status, note);

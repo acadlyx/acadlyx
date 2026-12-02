@@ -230,7 +230,7 @@ export async function updateOnboardingTask(
   if (status === "WAIVED" && !input.completionNote?.trim()) {
     throw new AppError("A reason is required when waiving an onboarding task", 422);
   }
-  if (status === "COMPLETED" && input.completionNote !== undefined && !input.completionNote.trim()) {
+  if (status === "COMPLETED" && input.completionNote != null && !input.completionNote.trim()) {
     throw new AppError("Completion note cannot be empty", 422);
   }
   const changed = await prisma.employeeOnboardingTask.updateMany({
