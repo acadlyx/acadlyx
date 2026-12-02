@@ -27,3 +27,15 @@ export async function setMyCommunicationConsent(input: {
 export async function listCommunicationDeliveries() {
   return (await authedFetch<PageEnvelope<CommunicationDelivery>>("/communications/deliveries?page=1&pageSize=100")).data;
 }
+
+export async function sendCommunication(input: {
+  userId: string;
+  channel: "EMAIL"|"SMS"|"WHATSAPP";
+  purpose: string;
+  subject?: string;
+  body: string;
+}) {
+  return (await authedFetch<Envelope<CommunicationDelivery>>("/communications/send", {
+    method: "POST", body: JSON.stringify(input),
+  })).data;
+}
