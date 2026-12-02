@@ -156,6 +156,54 @@ async function enqueuePlacementEvent(
   });
 }
 
+async function recordPlacementApplicationEvent(
+  tx: Prisma.TransactionClient,
+  input: {
+    institutionId: string;
+    applicationId: string;
+    actorId?: string | null;
+    eventType: string;
+    fromStatus?: string | null;
+    toStatus?: string | null;
+    visibility?: "STUDENT" | "INTERNAL";
+    message?: string | null;
+    metadata?: Record<string, unknown>;
+  },
+) {
+  return tx.placementApplicationEvent.create({
+    data: {
+      institutionId: input.institutionId,
+      applicationId: input.applicationId,
+      actorId: input.actorId ?? null,
+      eventType: input.eventType,
+      fromStatus: input.fromStatus ?? null,
+      toStatus: input.toStatus ?? null,
+      visibility: input.visibility ?? "STUDENT",
+      message: input.message ?? null,
+      metadata: input.metadata ? input.metadata as Prisma.InputJsonValue : undefined,
+    },
+  });
+}
+
+async function requireCurrentPrivatePlacementResume(institutionId: string, studentId: string) {
+  const resume = await prisma.placementResume.findFirst({
+    where: { institutionId, studentId, isCurrent: true },
+    include: { fileAsset: true },
+    orderBy: { createdAt: "desc" },
+  });
+  const asset = resume?.fileAsset;
+  if (!resume || !asset ||
+      asset.institutionId !== institutionId ||
+      asset.ownerId !== studentId ||
+      asset.referenceId !== studentId ||
+      asset.module !== "placements" ||
+      asset.visibility !== "private" ||
+      !["application/pdf", "application/vnd.openxmlformats-officedocument.wordprocessingml.document"].includes(asset.mimeType)) {
+    throw new AppError("Upload a private PDF or DOCX resume to your placement profile before applying.", 409);
+  }
+  return resume;
+}
+
 async function advanceApplicationsForScheduledRound(
   tx: Prisma.TransactionClient,
   institutionId: string,
