@@ -129,7 +129,7 @@ test(
         tpoUserId: tpo.id,
         registrationDeadline,
         applicationDeadline,
-        policy: { minCgpa: 6.5 },
+        policy: { minCgpa: 6.5, requirePlacementUndertaking: true },
       });
       assert.equal(season.batchLinks.length, 1);
       const initialPolicies = await listPlacementSeasonPolicies(institution.id, tpoActor, season.id);
@@ -167,6 +167,34 @@ test(
 
       const openedSeason = await transitionPlacementSeason(institution.id, tpoActor, season.id, "REGISTRATION_OPEN");
       assert.equal(openedSeason?.status, "REGISTRATION_OPEN");
+
+      const openForStudent = await listOpenPlacementSeasonsForStudent(institution.id, candidateActor);
+      assert.equal(openForStudent.length, 1);
+      assert.equal(openForStudent[0]?.requiresUndertaking, true);
+      await assert.rejects(
+        registerStudentForPlacementSeason(institution.id, candidateActor, season.id, { consentAccepted: false }),
+        /consent/i,
+      );
+      await assert.rejects(
+        registerStudentForPlacementSeason(institution.id, candidateActor, season.id, { consentAccepted: true }),
+        /undertaking/i,
+      );
+      const studentRegistration = await registerStudentForPlacementSeason(
+        institution.id, candidateActor, season.id,
+        { consentAccepted: true, undertakingAccepted: true },
+      );
+      assert.equal(studentRegistration.status, "PENDING");
+      const studentRegistrationHistory = await listMyPlacementSeasonRegistrations(institution.id, candidateActor);
+      assert.equal(studentRegistrationHistory.length, 1);
+      assert.equal(studentRegistrationHistory[0]?.seasonId, season.id);
+      assert.ok(studentRegistrationHistory[0]?.profileSnapshot);
+      const reviewedRegistration = await reviewPlacementSeasonRegistration(
+        institution.id, tpoActor, season.id, candidate.id,
+        { status: "VERIFIED", reason: "Student identity, academic cohort and placement undertaking were reviewed." },
+      );
+      assert.equal(reviewedRegistration?.status, "VERIFIED");
+      const verifiedRegistrationHistory = await listMyPlacementSeasonRegistrations(institution.id, candidateActor);
+      assert.equal(verifiedRegistrationHistory[0]?.status, "VERIFIED");
       await assert.rejects(
         transitionPlacementSeason(institution.id, tpoActor, hiddenSeason.id, "REGISTRATION_OPEN"),
         /Assign a TPO|at least one eligible batch|registration deadline/i,
