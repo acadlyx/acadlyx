@@ -173,6 +173,7 @@ model Institution {
   qualityIndicators InstitutionQualityIndicator[]
   accreditationSubmissions AccreditationSubmission[]
   regulatoryReports RegulatoryReport[]
+  regulatoryReportEvents RegulatoryReportEvent[]
   hrRequisitions HrRequisition[]
   hrApplicants HrApplicant[]
   hrApplicantEvents HrApplicantEvent[]
@@ -397,6 +398,7 @@ model User {
   regulatoryReportsCreated RegulatoryReport[] @relation("RegulatoryReportCreator")
   regulatoryReportsMappingConfirmed RegulatoryReport[] @relation("RegulatoryReportMappingConfirmer")
   regulatoryReportsSubmitted RegulatoryReport[] @relation("RegulatoryReportSubmitter")
+  regulatoryReportEventsChanged RegulatoryReportEvent[] @relation("RegulatoryReportEventChanger")
   hrRequisitionsCreated HrRequisition[] @relation("HrRequisitionCreatedBy")
   hrRequisitionsApproved HrRequisition[] @relation("HrRequisitionApprovedBy")
   hrApplicantEvents HrApplicantEvent[] @relation("HrApplicantEventChangedBy")
@@ -3341,12 +3343,31 @@ model RegulatoryReport {
   createdBy             User        @relation("RegulatoryReportCreator", fields: [institutionId, createdById], references: [institutionId, id], onDelete: Restrict)
   createdAt             DateTime    @default(now())
   updatedAt             DateTime    @updatedAt
+  events                RegulatoryReportEvent[]
 
   @@unique([institutionId, id])
   @@unique([institutionId, reportType, reportingPeriod, version])
   @@index([institutionId, reportType, reportingPeriod, status])
   @@index([institutionId, status, updatedAt])
   @@map("regulatory_reports")
+}
+
+model RegulatoryReportEvent {
+  id            String          @id @default(uuid())
+  institutionId String
+  institution   Institution     @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  reportId      String
+  report        RegulatoryReport @relation(fields: [institutionId, reportId], references: [institutionId, id], onDelete: Cascade)
+  fromStatus    String?
+  toStatus      String
+  changedById  String
+  changedBy     User            @relation("RegulatoryReportEventChanger", fields: [institutionId, changedById], references: [institutionId, id], onDelete: Restrict)
+  note          String?
+  createdAt     DateTime        @default(now())
+
+  @@unique([institutionId, id])
+  @@index([institutionId, reportId, createdAt])
+  @@map("regulatory_report_events")
 }
 
 model HrRequisition {
