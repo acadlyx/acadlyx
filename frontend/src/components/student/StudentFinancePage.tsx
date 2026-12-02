@@ -48,7 +48,7 @@ export default function StudentFinancePage() {
       subtitle="Your invoices, payments and receipts"
       allowedRoles={["STUDENT"]}
     >
-      <main className="acadlyx-content-standard min-w-0 space-y-5">
+      <div className="acadlyx-content-standard min-w-0 space-y-5">
         <DashboardPageHeader
           title="Fees & Payments"
           breadcrumbs={[{ label: "Student dashboard", href: "/student" }, { label: "Fees & Payments" }]}
@@ -144,7 +144,7 @@ export default function StudentFinancePage() {
             </section>
           </>
         ) : null}
-      </main>
+      </div>
     </DashboardShell>
   );
 }
