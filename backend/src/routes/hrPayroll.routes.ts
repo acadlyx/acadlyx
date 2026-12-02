@@ -9,6 +9,7 @@ import { parsePagination } from "../utils/pagination";
 import { requireAuthenticatedUser, requireInstitution } from "../utils/requireInstitution";
 import { idParams } from "../validators/common";
 import * as service from "../services/hrPayroll.service";
+import * as accountingService from "../services/hrPayrollAccounting.service";
 import {
   payrollComponentCreateSchema, payrollListQuery, payrollRunCreateSchema,
   payrollRunReviewSchema, payrollRunPaidSchema, payrollStructureCreateSchema, payrollStructureStatusSchema,
@@ -62,6 +63,9 @@ router.get("/runs", authorize("hr.payroll.read"), validateQuery(payrollListQuery
 }));
 router.post("/runs", authorize("hr.payroll.manage"), validateBody(payrollRunCreateSchema), asyncHandler(async (req, res) =>
   sendOk(res, await service.createPayrollRun(requireInstitution(req), requireAuthenticatedUser(req), req.body, auditMeta(req)), 201),
+));
+router.post("/runs/:id/post-to-ledger", authorize("hr.payroll.accounting.post"), validateParams(idParams), asyncHandler(async (req, res) =>
+  sendOk(res, await accountingService.postApprovedPayrollRunToLedger(requireInstitution(req), requireAuthenticatedUser(req), req.params.id, auditMeta(req)))
 ));
 router.get("/runs/:id/payslips", authorize("hr.payroll.read"), validateParams(idParams), validateQuery(payrollListQuery), asyncHandler(async (req, res) => {
   const pagination = parsePagination(req);
