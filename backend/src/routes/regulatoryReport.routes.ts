@@ -22,5 +22,11 @@ router.post("/:id/revise",authorize("regulatory.manage"),validateParams(idParams
 router.post("/:id/confirm-template",authorize("regulatory.validate"),validateParams(idParams),validateBody(regulatoryTemplateSchema),asyncHandler(async(req,res)=>sendOk(res,await service.confirmRegulatoryTemplate(requireInstitution(req),requireAuthenticatedUser(req),req.params.id,req.body,auditMeta(req)))));
 router.post("/:id/validate",authorize("regulatory.validate"),validateParams(idParams),asyncHandler(async(req,res)=>sendOk(res,await service.validateRegulatoryReport(requireInstitution(req),requireAuthenticatedUser(req),req.params.id,auditMeta(req)))));
 router.patch("/:id/submission",authorize("regulatory.submit"),validateParams(idParams),validateBody(regulatorySubmissionSchema),asyncHandler(async(req,res)=>sendOk(res,await service.updateRegulatorySubmission(requireInstitution(req),requireAuthenticatedUser(req),req.params.id,req.body,auditMeta(req)))));
+router.get("/:id/export.xlsx",authorize("regulatory.read"),validateParams(idParams),asyncHandler(async(req,res)=>{
+ const report=await service.buildRegulatoryReportWorkbook(requireInstitution(req),req.params.id);
+ res.setHeader("Content-Type","application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+ res.setHeader("Content-Disposition", 'attachment; filename="'+report.filename+'"');
+ res.status(200).send(report.buffer);
+}));
 router.get("/:id/events",authorize("regulatory.read"),validateParams(idParams),validateQuery(regulatoryListQuery),asyncHandler(async(req,res)=>{const p=parsePagination(req);const r=await service.listRegulatoryEvents(requireInstitution(req),req.params.id,p);sendPage(res,r.items,r.total,p);}));
 export default router;
