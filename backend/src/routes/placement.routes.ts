@@ -218,7 +218,7 @@ router.get("/seasons/:id/registrations", authorize("placements.read"), asyncHand
   );
   res.json({ success: true, data });
 }));
-router.post("/seasons/:id/registrations/:studentId/review", authorize("placements.manage"), asyncHandler(async (req, res) => {
+router.post("/seasons/:id/registrations/:studentId/review", authorize("placements.read"), asyncHandler(async (req, res) => {
   const { id, studentId } = z.object({ id: z.string().uuid(), studentId: z.string().uuid() }).parse(req.params);
   const data = await placement.reviewPlacementSeasonRegistration(
     requireInstitution(req), requireAuthenticatedUser(req), id, studentId, seasonRegistrationReview.parse(req.body),
