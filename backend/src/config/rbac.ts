@@ -318,6 +318,8 @@ export const PERMISSIONS = [
   { key: "compliance.review", module: "compliance", description: "Review submitted compliance obligations" },
   { key: "compliance.approve", module: "compliance", description: "Approve, waive and close compliance obligations" },
   { key: "compliance.submit", module: "compliance", description: "Submit assigned compliance obligations and attest completion" },
+  { key: "communication.read", module: "communications", description: "View consent records and communication delivery history" },
+  { key: "communication.send", module: "communications", description: "Send consent-checked institutional communications" },
 
   { key: "leave.apply", module: "leave", description: "Apply for leave" },
   { key: "leave.read", module: "leave", description: "View leave requests within scope" },
@@ -746,6 +748,8 @@ export const ROLE_PERMISSIONS: Record<
     "compliance.review",
     "compliance.approve",
     "compliance.submit",
+    "communication.read",
+    "communication.send",
   ],
 
   CHAIRMAN: [
@@ -792,6 +796,7 @@ export const ROLE_PERMISSIONS: Record<
     "accreditation.reports.manage",
     "regulatory.read",
     "compliance.read",
+    "communication.read",
   ],
 
   MANAGEMENT: [
@@ -830,6 +835,7 @@ export const ROLE_PERMISSIONS: Record<
     "accreditation.reports.manage",
     "regulatory.read",
     "compliance.read",
+    "communication.read",
   ],
 
   DIRECTOR: [
@@ -897,6 +903,8 @@ export const ROLE_PERMISSIONS: Record<
     "compliance.review",
     "compliance.approve",
     "compliance.submit",
+    "communication.read",
+    "communication.send",
   ],
 
   DEAN: [
@@ -971,6 +979,7 @@ export const ROLE_PERMISSIONS: Record<
     "compliance.read",
     "compliance.review",
     "compliance.submit",
+    "communication.read",
   ],
 
 
@@ -1060,6 +1069,8 @@ export const ROLE_PERMISSIONS: Record<
     "compliance.manage",
     "compliance.review",
     "compliance.submit",
+    "communication.read",
+    "communication.send",
   ],
 
   HOD: [
@@ -1338,6 +1349,8 @@ export const ROLE_PERMISSIONS: Record<
     "compliance.manage",
     "compliance.review",
     "compliance.submit",
+    "communication.read",
+    "communication.send",
   ],
 
   ADMISSIONS: [
@@ -1518,6 +1531,8 @@ export const ROLE_PERMISSIONS: Record<
     "hr.exit.self",
     "compliance.read",
     "compliance.review",
+    "communication.read",
+    "communication.send",
   ],
 
   CMS: [
