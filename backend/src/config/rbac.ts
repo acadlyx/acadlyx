@@ -262,6 +262,11 @@ export const PERMISSIONS = [
   { key: "hr.documents.manage", module: "hr", description: "Upload and verify employee personnel files" },
   { key: "hr.onboarding.read", module: "hr", description: "View employee onboarding tasks" },
   { key: "hr.onboarding.manage", module: "hr", description: "Manage employee onboarding tasks" },
+  { key: "hr.attendance.read", module: "hr", description: "View employee attendance records" },
+  { key: "hr.attendance.manage", module: "hr", description: "Manage shifts, assignments and attendance review" },
+  { key: "hr.shifts.manage", module: "hr", description: "Create and manage employee work shifts" },
+  { key: "hr.overtime.read", module: "hr", description: "View employee overtime requests" },
+  { key: "hr.overtime.approve", module: "hr", description: "Approve or reject employee overtime" },
 
   { key: "leave.apply", module: "leave", description: "Apply for leave" },
   { key: "leave.read", module: "leave", description: "View leave requests within scope" },
@@ -1021,6 +1026,11 @@ export const ROLE_PERMISSIONS: Record<
     "hr.documents.manage",
     "hr.onboarding.read",
     "hr.onboarding.manage",
+    "hr.attendance.read",
+    "hr.attendance.manage",
+    "hr.shifts.manage",
+    "hr.overtime.read",
+    "hr.overtime.approve",
 
     "leave.read",
     "leave.approve",

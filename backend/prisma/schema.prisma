@@ -137,6 +137,11 @@ model Institution {
   employeeProfiles EmployeeProfile[]
   employeeDocuments EmployeeDocument[]
   employeeOnboardingTasks EmployeeOnboardingTask[]
+  workShifts WorkShift[]
+  employeeShiftAssignments EmployeeShiftAssignment[]
+  employeeAttendanceEvents EmployeeAttendanceEvent[]
+  employeeAttendanceDays EmployeeAttendanceDay[]
+  employeeOvertimeRequests EmployeeOvertimeRequest[]
   hrRequisitions HrRequisition[]
   hrApplicants HrApplicant[]
   hrApplicantEvents HrApplicantEvent[]
@@ -321,6 +326,10 @@ model User {
   createdOnboardingTasks EmployeeOnboardingTask[] @relation("HrOnboardingTaskCreator")
   assignedOnboardingTasks EmployeeOnboardingTask[] @relation("HrOnboardingTaskAssignee")
   completedOnboardingTasks EmployeeOnboardingTask[] @relation("HrOnboardingTaskCompleter")
+  employeeShiftsAssigned EmployeeShiftAssignment[] @relation("HrShiftAssignedBy")
+  employeeAttendanceRecorded EmployeeAttendanceEvent[] @relation("HrAttendanceRecordedBy")
+  employeeAttendanceReviewed EmployeeAttendanceDay[] @relation("HrAttendanceReviewedBy")
+  employeeOvertimeReviewed EmployeeOvertimeRequest[] @relation("HrOvertimeReviewedBy")
   hrRequisitionsCreated HrRequisition[] @relation("HrRequisitionCreatedBy")
   hrRequisitionsApproved HrRequisition[] @relation("HrRequisitionApprovedBy")
   hrApplicantEvents HrApplicantEvent[] @relation("HrApplicantEventChangedBy")
@@ -2261,6 +2270,10 @@ model EmployeeProfile {
   emergencyContactPhone String?
   documents             EmployeeDocument[]
   onboardingTasks       EmployeeOnboardingTask[]
+  shiftAssignments      EmployeeShiftAssignment[]
+  attendanceEvents      EmployeeAttendanceEvent[]
+  attendanceDays        EmployeeAttendanceDay[]
+  overtimeRequests      EmployeeOvertimeRequest[]
   createdAt             DateTime    @default(now())
   updatedAt             DateTime    @updatedAt
 
@@ -2326,6 +2339,132 @@ model EmployeeOnboardingTask {
   @@index([institutionId, employeeProfileId, status, dueDate])
   @@index([institutionId, assignedToId, status, dueDate])
   @@map("employee_onboarding_tasks")
+}
+
+model WorkShift {
+  id              String      @id @default(uuid())
+  institutionId   String
+  institution     Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  name            String
+  code            String
+  startTime       String
+  endTime         String
+  timeZone        String      @default("Asia/Kolkata")
+  graceMinutes    Int         @default(0)
+  breakMinutes    Int         @default(0)
+  weeklyOffDays   Int[]       @default([])
+  isActive        Boolean     @default(true)
+  assignments    EmployeeShiftAssignment[]
+  attendanceDays EmployeeAttendanceDay[]
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+
+  @@unique([institutionId, code])
+  @@unique([institutionId, id])
+  @@index([institutionId, isActive])
+  @@map("work_shifts")
+}
+
+model EmployeeShiftAssignment {
+  id                String          @id @default(uuid())
+  institutionId     String
+  institution       Institution     @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  employeeProfileId String
+  employeeProfile   EmployeeProfile @relation(fields: [institutionId, employeeProfileId], references: [institutionId, id], onDelete: Cascade)
+  shiftId           String
+  shift             WorkShift       @relation(fields: [institutionId, shiftId], references: [institutionId, id], onDelete: Restrict)
+  effectiveFrom     DateTime        @db.Date
+  effectiveTo       DateTime?       @db.Date
+  isActive          Boolean         @default(true)
+  assignedById      String
+  assignedBy        User            @relation("HrShiftAssignedBy", fields: [institutionId, assignedById], references: [institutionId, id], onDelete: Restrict)
+  createdAt         DateTime        @default(now())
+
+  @@unique([institutionId, id])
+  @@index([institutionId, employeeProfileId, effectiveFrom, effectiveTo])
+  @@index([institutionId, shiftId, effectiveFrom])
+  @@map("employee_shift_assignments")
+}
+
+model EmployeeAttendanceEvent {
+  id                String          @id @default(uuid())
+  institutionId     String
+  institution       Institution     @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  employeeProfileId String
+  employeeProfile   EmployeeProfile @relation(fields: [institutionId, employeeProfileId], references: [institutionId, id], onDelete: Cascade)
+  workDate          DateTime        @db.Date
+  eventType         String
+  source            String          @default("MANUAL")
+  recordedAt        DateTime        @default(now())
+  recordedById      String
+  recordedBy        User            @relation("HrAttendanceRecordedBy", fields: [institutionId, recordedById], references: [institutionId, id], onDelete: Restrict)
+  idempotencyKey    String?
+  externalEventId   String?
+  deviceIdentifier  String?
+  note              String?
+
+  @@unique([institutionId, idempotencyKey])
+  @@unique([institutionId, source, externalEventId])
+  @@index([institutionId, employeeProfileId, workDate, recordedAt])
+  @@index([institutionId, workDate, eventType])
+  @@map("employee_attendance_events")
+}
+
+model EmployeeAttendanceDay {
+  id                String          @id @default(uuid())
+  institutionId     String
+  institution       Institution     @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  employeeProfileId String
+  employeeProfile   EmployeeProfile @relation(fields: [institutionId, employeeProfileId], references: [institutionId, id], onDelete: Cascade)
+  shiftId           String
+  shift             WorkShift       @relation(fields: [institutionId, shiftId], references: [institutionId, id], onDelete: Restrict)
+  workDate          DateTime        @db.Date
+  firstIn           DateTime?
+  lastOut           DateTime?
+  totalWorkMinutes  Int             @default(0)
+  breakMinutes      Int             @default(0)
+  lateMinutes       Int             @default(0)
+  earlyLeaveMinutes Int             @default(0)
+  overtimeMinutes   Int             @default(0)
+  status            String          @default("INCOMPLETE")
+  reviewedById      String?
+  reviewedBy        User?           @relation("HrAttendanceReviewedBy", fields: [institutionId, reviewedById], references: [institutionId, id], onDelete: Restrict)
+  reviewedAt        DateTime?
+  reviewNote        String?
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+
+  overtimeRequests EmployeeOvertimeRequest[]
+  @@unique([institutionId, id])
+  @@unique([institutionId, employeeProfileId, workDate])
+  @@index([institutionId, workDate, status])
+  @@index([institutionId, employeeProfileId, workDate])
+  @@map("employee_attendance_days")
+}
+
+model EmployeeOvertimeRequest {
+  id                String              @id @default(uuid())
+  institutionId     String
+  institution       Institution         @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  employeeProfileId String
+  employeeProfile   EmployeeProfile     @relation(fields: [institutionId, employeeProfileId], references: [institutionId, id], onDelete: Cascade)
+  attendanceDayId   String
+  attendanceDay     EmployeeAttendanceDay @relation(fields: [institutionId, attendanceDayId], references: [institutionId, id], onDelete: Restrict)
+  requestedMinutes  Int
+  approvedMinutes   Int?
+  reason            String
+  status            String              @default("PENDING")
+  requestedAt       DateTime            @default(now())
+  reviewedById      String?
+  reviewedBy        User?               @relation("HrOvertimeReviewedBy", fields: [institutionId, reviewedById], references: [institutionId, id], onDelete: Restrict)
+  reviewedAt        DateTime?
+  reviewNote        String?
+
+  @@unique([institutionId, id])
+  @@unique([institutionId, employeeProfileId, attendanceDayId])
+  @@index([institutionId, status, requestedAt])
+  @@index([institutionId, employeeProfileId, requestedAt])
+  @@map("employee_overtime_requests")
 }
 
 model HrRequisition {
