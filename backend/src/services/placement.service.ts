@@ -4583,7 +4583,7 @@ async function assertPlacementSeasonVisible(
           department: { select: { id: true, name: true } },
         },
       },
-      _count: { select: { drives: true, policyRevisions: true } },
+      _count: { select: { drives: true, policyRevisions: true, registrations: true } },
     },
   });
   if (!season) throw new AppError("Placement season not found in your authorised scope.", 404);
@@ -5106,10 +5106,24 @@ export async function listOpenPlacementSeasonsForStudent(
         select: { id: true, status: true, submittedAt: true, reviewedAt: true, reviewReason: true },
         take: 1,
       },
+      policyRevisions: {
+        where: { effectiveAt: { lte: now } },
+        orderBy: { version: "desc" },
+        take: 1,
+        select: { policy: true },
+      },
     },
     orderBy: [{ registrationDeadline: "asc" }, { name: "asc" }],
     take: 100,
-  });
+  }).then((seasons) => seasons.map((season) => ({
+    ...season,
+    requiresUndertaking: Boolean(
+      season.policyRevisions[0]?.policy &&
+      typeof season.policyRevisions[0].policy === "object" &&
+      !Array.isArray(season.policyRevisions[0].policy) &&
+      (season.policyRevisions[0].policy as Record<string, unknown>).requirePlacementUndertaking === true
+    ),
+  })));
 }
 
 export async function listMyPlacementSeasonRegistrations(
@@ -5288,7 +5302,7 @@ export async function listPlacementSeasonRegistrations(
   if (!actor.permissions.includes("placements.read")) {
     throw new AppError("Placement season registration access is not permitted.", 403);
   }
-  const season = await assertPlacementSeasonVisible(institutionId, actor, seasonId);
+  await assertPlacementSeasonVisible(institutionId, actor, seasonId);
   const studentScope = await getPlacementStudentScope(institutionId, actor);
   return prisma.placementSeasonRegistration.findMany({
     where: {
@@ -5343,6 +5357,10 @@ export async function reviewPlacementSeasonRegistration(
   assertInstitution(actor, institutionId);
   await assertPlacementEntitlement(institutionId);
   if (!isPlacementManager(actor)) throw new AppError("Placement season registration review authority is required.", 403);
+  const season = await assertPlacementSeasonManager(institutionId, actor, seasonId);
+  if (!["REGISTRATION_OPEN", "ACTIVE"].includes(season.status)) {
+    throw new AppError("Registrations can only be reviewed while the season is open or active.", 409);
+  }
   const reason = input.reason.trim();
   if (reason.length < 10 || reason.length > 2000) {
     throw new AppError("A review reason between 10 and 2,000 characters is required.", 422);
