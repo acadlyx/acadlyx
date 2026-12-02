@@ -17,6 +17,7 @@ import {
   placementProfile,
   transitionPlacementOffer,
   verifyPlacementJoining,
+  withdrawOwnPlacementApplication,
 } from "../services/placement.service";
 
 async function createActiveEnrollment(institutionId: string, userId: string, suffix: string) {
@@ -186,6 +187,13 @@ test(
       ]);
       assert.equal(listedApplication.find((item) => item.id === submittedApplication.id)?.placementResume?.id, resume.id);
       assert.ok(submissionTimeline.some((event) => event.eventType === "APPLICATION_SUBMITTED"));
+      const withdrawnApplication = await withdrawOwnPlacementApplication(
+        institution.id, candidateActor, submittedApplication.id,
+        "I accepted another opportunity and no longer wish to continue this application.",
+      );
+      assert.equal(withdrawnApplication?.status, "WITHDRAWN");
+      const withdrawnTimeline = await listPlacementApplicationTimeline(institution.id, candidateActor, submittedApplication.id);
+      assert.ok(withdrawnTimeline.some((event) => event.eventType === "STUDENT_WITHDRAWAL"));
 
       const offer = await createPlacementOffer(institution.id, staffActor, {
         applicationId: application.id,
