@@ -7,6 +7,7 @@ import { useEffect, useMemo, useState } from "react";
 import { DashboardCard } from "@/components/dashboard/DashboardCard";
 import { DashboardShell } from "@/components/dashboard/DashboardShell";
 import { DashboardPageHeader } from "@/components/dashboard/DashboardPageHeader";
+import { SectionHeader } from "@/components/dashboard/SectionHeader";
 import { ErrorState as SharedErrorState, LoadingState } from "@/components/ui/AcadlyxDesignSystem";
 import { AuthRequiredError, isAuthenticated } from "@/lib/auth";
 import {
@@ -200,9 +201,9 @@ export default function ParentDashboardPage() {
           </DashboardCard>
         </section>
 
-        <DashboardPageHeader
+        <SectionHeader
           title="Your Children"
-          actions={
+          action={
             <Link href="/" className="text-sm font-semibold text-slate-600 hover:text-slate-900">
               ACADLYX Home
             </Link>
