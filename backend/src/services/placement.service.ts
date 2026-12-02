@@ -1441,11 +1441,23 @@ export async function updatePlacementOpening(institutionId: string, actor: Authe
   return updated;
 }
 
+function assertOfferCompensation(totalCtc?: number | null, fixedCtc?: number | null, variableCtc?: number | null, bonus?: number | null) {
+  if (totalCtc == null) return;
+  const components = [fixedCtc, variableCtc, bonus].filter((value): value is number => value != null);
+  if (components.some((value) => value > totalCtc + 0.01)) {
+    throw new AppError("A compensation component cannot exceed the total CTC.", 422);
+  }
+  if (components.length && components.reduce((sum, value) => sum + value, 0) > totalCtc + 0.01) {
+    throw new AppError("Fixed, variable and bonus components cannot exceed total CTC.", 422);
+  }
+}
+
 export async function createPlacementOffer(institutionId: string, actor: AuthenticatedUser, input: {
   applicationId: string; role: string; offerDate: string; responseDeadline?: string; joiningDate?: string; totalCtc?: number; fixedCtc?: number; variableCtc?: number; bonus?: number; currency?: string; offerDocumentUrl?: string;
 }) {
   assertInstitution(actor, institutionId);
   if (!isPlacementManager(actor)) throw new AppError("Placement management authority is required.", 403);
+  assertOfferCompensation(input.totalCtc, input.fixedCtc, input.variableCtc, input.bonus);
   const parsedOfferDate = new Date(input.offerDate);
   const parsedResponseDeadline = input.responseDeadline ? new Date(input.responseDeadline) : null;
   const parsedJoiningDate = input.joiningDate ? new Date(input.joiningDate) : null;
@@ -1574,6 +1586,7 @@ export async function updatePlacementOffer(institutionId: string, actor: Authent
     select: {
       id: true, studentId: true, status: true, updatedAt: true, offerDate: true,
       responseDeadline: true, joiningDate: true, applicationId: true,
+      totalCtc: true, fixedCtc: true, variableCtc: true, bonus: true,
     },
   });
   if (!existing) throw new AppError("Placement offer not found.", 404);
@@ -1582,6 +1595,12 @@ export async function updatePlacementOffer(institutionId: string, actor: Authent
     throw new AppError("Only an offer awaiting the student's response can be revised. Preserve accepted or declined offer history.", 409);
   }
 
+  assertOfferCompensation(
+    input.totalCtc === undefined ? (existing.totalCtc == null ? null : Number(existing.totalCtc)) : input.totalCtc,
+    input.fixedCtc === undefined ? (existing.fixedCtc == null ? null : Number(existing.fixedCtc)) : input.fixedCtc,
+    input.variableCtc === undefined ? (existing.variableCtc == null ? null : Number(existing.variableCtc)) : input.variableCtc,
+    input.bonus === undefined ? (existing.bonus == null ? null : Number(existing.bonus)) : input.bonus,
+  );
   const offerDate = input.offerDate === undefined ? existing.offerDate : new Date(input.offerDate);
   const responseDeadline = input.responseDeadline === undefined
     ? existing.responseDeadline
@@ -1714,7 +1733,7 @@ export async function verifyPlacementJoining(
   const offer = await prisma.placementOffer.findFirst({
     where: { id: offerId, institutionId },
     select: {
-      id: true, studentId: true, companyId: true, joiningDate: true, applicationId: true,
+      id: true, studentId: true, companyId: true, offerDate: true, joiningDate: true, applicationId: true,
       status: true, joiningStatus: true, updatedAt: true,
     },
   });
@@ -1723,6 +1742,12 @@ export async function verifyPlacementJoining(
   const actualJoiningDate = input.actualJoiningDate ? new Date(input.actualJoiningDate) : null;
   if (actualJoiningDate && Number.isNaN(actualJoiningDate.getTime())) {
     throw new AppError("The actual joining date is invalid.", 422);
+  }
+  if (actualJoiningDate && actualJoiningDate.getTime() > Date.now()) {
+    throw new AppError("The actual joining date cannot be in the future.", 422);
+  }
+  if (actualJoiningDate && actualJoiningDate < offer.offerDate) {
+    throw new AppError("The actual joining date cannot precede the offer date.", 422);
   }
   if (!["ACCEPTED", "JOINING_PENDING", "JOINED"].includes(offer.status)) {
     throw new AppError("Joining evidence can only be reviewed after the candidate has accepted the offer.", 409);
