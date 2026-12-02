@@ -135,10 +135,16 @@ const interviewCreate = z.object({
   onlineLink: z.string().url().optional(),
   interviewer: z.string().max(200).optional(),
   status: z.enum(["DRAFT", "SCHEDULED"]).optional(),
+  evaluationCriteria: roundRubric,
   studentIds: z.array(z.string().uuid()).max(10000).optional(),
   targeting: placementCohortTargeting.optional(),
 });
 const interviewParticipant = z.object({ studentId: z.string().uuid() });
+const roundRubric = z.array(z.object({
+  criterion: z.string().trim().min(2).max(120),
+  maxScore: z.number().positive(),
+  description: z.string().max(1000).optional(),
+})).max(50).optional();
 const scorecardCriteria = z.array(z.object({
   criterion: z.string().trim().min(2).max(120),
   score: z.number().nonnegative(),
@@ -158,7 +164,7 @@ const certificationCreate = z.object({ name: z.string().trim().min(2).max(200), 
 const projectCreate = z.object({ title: z.string().trim().min(2).max(200), description: z.string().max(5000).optional(), technologies: z.array(z.string().trim().min(1).max(80)).max(50).optional(), projectUrl: z.string().url().optional() });
 const resumeCreate = z.object({ fileAssetId: z.string().uuid(), fileName: z.string().trim().max(255).optional() });
 const skillUpdate = z.object({ proficiency: z.number().int().min(0).max(100), evidence: z.string().max(2000).nullable().optional() });
-const testCreate = z.object({ driveId: z.string().uuid(), title: z.string().trim().min(2).max(200), mode: z.string().max(40).optional(), scheduledAt: z.string().datetime(), durationMinutes: z.number().int().positive().max(1440).optional(), maxScore: z.number().positive().optional(), testLink: z.string().url().optional(), instructions: z.string().max(5000).optional(), status: z.enum(["DRAFT", "SCHEDULED"]).optional(), studentIds: z.array(z.string().uuid()).max(10000).optional(), targeting: placementCohortTargeting.optional() });
+const testCreate = z.object({ driveId: z.string().uuid(), title: z.string().trim().min(2).max(200), mode: z.string().max(40).optional(), scheduledAt: z.string().datetime(), durationMinutes: z.number().int().positive().max(1440).optional(), maxScore: z.number().positive().optional(), evaluationCriteria: roundRubric, testLink: z.string().url().optional(), instructions: z.string().max(5000).optional(), status: z.enum(["DRAFT", "SCHEDULED"]).optional(), studentIds: z.array(z.string().uuid()).max(10000).optional(), targeting: placementCohortTargeting.optional() });
 const testParticipantUpdate = z.object({
   attendanceStatus: z.enum(["PENDING", "PRESENT", "ABSENT", "LATE", "EXCUSED"]).optional(),
   resultStatus: z.enum(["PENDING", "PASS", "FAIL", "WAITLISTED"]).optional(),
@@ -167,6 +173,7 @@ const testParticipantUpdate = z.object({
   feedback: z.string().max(5000).nullable().optional(),
 });
 const interviewUpdate = z.object({
+  evaluationCriteria: roundRubric,
   startsAt: z.string().datetime().optional(),
   endsAt: z.string().datetime().nullable().optional(),
   venue: z.string().max(300).nullable().optional(),
@@ -175,6 +182,7 @@ const interviewUpdate = z.object({
 });
 const testUpdate = z.object({
   scheduledAt: z.string().datetime().optional(),
+  evaluationCriteria: roundRubric,
   testLink: z.string().url().nullable().optional(),
   instructions: z.string().max(5000).nullable().optional(),
   status: z.enum(["DRAFT", "SCHEDULED", "CANCELLED"]).optional(),
