@@ -703,7 +703,7 @@ allowedRoles={[
 
 export default function ERPPage() {
 return (
-<Suspense fallback={<main className="min-h-screen bg-slate-50" />}>
+<Suspense fallback={<div className="min-h-screen bg-slate-50" />}>
 <ERPPageContent />
 </Suspense>
 );
