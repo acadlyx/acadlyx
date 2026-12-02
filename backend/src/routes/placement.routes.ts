@@ -65,6 +65,12 @@ const seasonPolicyCreate = z.object({
   changeReason: z.string().trim().min(8).max(2000),
   effectiveAt: z.string().datetime().optional(),
 });
+const eligibilityOverrideCreate = z.object({
+  reason: z.string().trim().min(10).max(2000),
+});
+const eligibilityOverrideRevoke = z.object({
+  reason: z.string().trim().min(10).max(2000),
+});
 const joiningVerification = z.object({ actualJoiningDate:z.string().datetime().optional(), status:z.enum(["VERIFIED","REJECTED"]), proofUrl:z.string().url().optional(), notes:z.string().max(3000).optional() });
 const offerCreate = z.object({ applicationId:z.string().uuid(), role:z.string().trim().min(2).max(200), offerDate:z.string().datetime(), responseDeadline:z.string().datetime().optional(), joiningDate:z.string().datetime().optional(), totalCtc:z.number().nonnegative().optional(), fixedCtc:z.number().nonnegative().optional(), variableCtc:z.number().nonnegative().optional(), bonus:z.number().nonnegative().optional(), currency:z.string().regex(/^[A-Za-z]{3}$/).optional(), offerDocumentUrl:z.string().url().optional() });
 const offerUpdate = z.object({
@@ -421,6 +427,30 @@ router.get("/drives/:id/eligibility", authorize("placements.read"), asyncHandler
   const data=await placement.checkDriveEligibility(requireInstitution(req),requireAuthenticatedUser(req),id,typeof req.query.studentId==="string"?req.query.studentId:undefined);
   res.json({success:true,data});
 }));
+router.get("/drives/:id/eligibility/:studentId/history", authorize("placements.read"), asyncHandler(async (req,res) => {
+  const { id, studentId } = z.object({ id: z.string().uuid(), studentId: z.string().uuid() }).parse(req.params);
+  const data = await placement.listPlacementEligibilityDecisions(
+    requireInstitution(req), requireAuthenticatedUser(req), id, studentId,
+  );
+  res.json({ success: true, data });
+}));
+router.post("/drives/:id/eligibility/:studentId/override", authorize("placements.manage"), asyncHandler(async (req,res) => {
+  const { id, studentId } = z.object({ id: z.string().uuid(), studentId: z.string().uuid() }).parse(req.params);
+  const body = eligibilityOverrideCreate.parse(req.body);
+  const data = await placement.createPlacementEligibilityOverride(
+    requireInstitution(req), requireAuthenticatedUser(req), id, studentId, body.reason,
+  );
+  res.status(201).json({ success: true, data });
+}));
+router.post("/eligibility-overrides/:id/revoke", authorize("placements.manage"), asyncHandler(async (req,res) => {
+  const { id } = idParams.parse(req.params);
+  const body = eligibilityOverrideRevoke.parse(req.body);
+  const data = await placement.revokePlacementEligibilityOverride(
+    requireInstitution(req), requireAuthenticatedUser(req), id, body.reason,
+  );
+  res.json({ success: true, data });
+}));
+
 router.post("/drives/:id/apply", authorize("placements.apply"), asyncHandler(async (req,res) => {
   const {id}=idParams.parse(req.params);
   const item=await placement.applyToDrive(requireInstitution(req),requireAuthenticatedUser(req),id);
