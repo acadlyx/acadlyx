@@ -134,6 +134,25 @@ export default function StudentPlacementsPage() {
     }
   }
 
+  async function withdrawApplication(application: Application) {
+    const reason = window.prompt("Why are you withdrawing this placement application?");
+    if (!reason?.trim()) return;
+    setBusy("withdraw:" + application.id);
+    setError("");
+    try {
+      await authedFetch("/placements/applications/" + application.id + "/withdraw", {
+        method: "POST",
+        body: JSON.stringify({ reason }),
+      });
+      await load();
+    } catch (cause) {
+      if (cause instanceof AuthRequiredError) router.replace("/login");
+      else setError(cause instanceof HttpRequestError ? cause.message : "Unable to withdraw the application.");
+    } finally {
+      setBusy(null);
+    }
+  }
+
   async function apply(id: string) {
     setBusy(id);
     setError("");
@@ -253,6 +272,20 @@ export default function StudentPlacementsPage() {
               </div>)}
             </div>
           </div>}
+        </section>
+
+        <section className="rounded-3xl border bg-white p-6">
+          <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="text-xl font-black text-slate-950">My placement applications</h2><span className="text-xs text-slate-500">{applications.length} application(s)</span></div>
+          <div className="mt-4 space-y-3">
+            {applications.map((application) => <article key={application.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border p-4">
+              <div className="min-w-0"><p className="text-sm font-bold text-slate-900">{application.opportunity.title}</p><p className="text-xs text-slate-500">{application.opportunity.organization} · Applied {new Date(application.appliedAt).toLocaleDateString("en-IN")}</p></div>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-bold text-slate-700">{application.status.replaceAll("_", " ")}</span>
+                {["APPLICATION_SUBMITTED", "SHORTLISTED", "TEST", "INTERVIEW"].includes(application.status) && <button type="button" onClick={() => void withdrawApplication(application)} disabled={busy === "withdraw:" + application.id} className="rounded-lg border border-red-200 px-3 py-2 text-xs font-bold text-red-700 disabled:opacity-50">{busy === "withdraw:" + application.id ? "Withdrawing…" : "Withdraw"}</button>}
+              </div>
+            </article>)}
+            {!loading && applications.length === 0 && <p className="rounded-xl border border-dashed p-6 text-center text-sm text-slate-500">You have not submitted any placement applications.</p>}
+          </div>
         </section>
 
         <section className="rounded-3xl border bg-white p-6">
