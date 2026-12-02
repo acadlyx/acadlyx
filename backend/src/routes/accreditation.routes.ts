@@ -35,6 +35,13 @@ router.get("/indicators",authorize("accreditation.read"),validateQuery(accredita
 router.post("/indicators",authorize("accreditation.manage"),validateBody(indicatorCreateSchema),asyncHandler(async(req,res)=>sendOk(res,await service.createIndicator(requireInstitution(req),requireAuthenticatedUser(req),req.body,auditMeta(req)),201)));
 router.patch("/indicators/:id/status",authorize("accreditation.review"),validateParams(idParams),validateBody(indicatorStatusSchema),asyncHandler(async(req,res)=>sendOk(res,await service.verifyIndicator(requireInstitution(req),requireAuthenticatedUser(req),req.params.id,req.body.status,auditMeta(req)))));
 router.get("/submissions",authorize("accreditation.reports.manage"),validateQuery(accreditationListQuery),asyncHandler(async(req,res)=>{const p=parsePagination(req);const r=await service.listSubmissions(requireInstitution(req),p);sendPage(res,r.items,r.total,p);}));
+router.get("/submissions/:id/export",authorize("accreditation.reports.manage"),validateParams(idParams),asyncHandler(async(req,res)=>{
+ const report=await service.buildSubmissionExport(requireInstitution(req),req.params.id);
+ res.setHeader("Content-Type","application/json; charset=utf-8");
+ res.setHeader("Content-Disposition",`attachment; filename="accreditation-${req.params.id}.json"`);
+ res.status(200).json(report);
+}));
+
 router.post("/submissions",authorize("accreditation.reports.manage"),validateBody(submissionCreateSchema),asyncHandler(async(req,res)=>sendOk(res,await service.createSubmission(requireInstitution(req),requireAuthenticatedUser(req),req.body,auditMeta(req)),201)));
 router.patch("/submissions/:id",authorize("accreditation.reports.manage"),validateParams(idParams),validateBody(submissionUpdateSchema),asyncHandler(async(req,res)=>sendOk(res,await service.updateSubmission(requireInstitution(req),requireAuthenticatedUser(req),req.params.id,req.body,auditMeta(req)))));
 export default router;
