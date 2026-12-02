@@ -9,8 +9,8 @@ import { DashboardPageHeader } from "@/components/dashboard/DashboardPageHeader"
 
 type Metrics = {
   companies?: number; drives?: number; openDrives?: number; applications?: number; offers?: number;
-  acceptedOffers?: number; joinedOffers?: number; eligibleStudents?: number; unplacedStudents?: number;
-  placementRate?: number; averagePackage?: number; highestPackage?: number; joiningRate?: number;
+  acceptedOffers?: number; joinedOffers?: number; placedStudents?: number; activeStudents?: number; unplacedStudents?: number;
+  placementDenominator?: string; placementRate?: number; averagePackage?: number; medianPackage?: number; highestPackage?: number; joiningRate?: number;
   status?: Record<string, number>;
 };
 type Company = { id: string; name: string; industry?: string | null; relationshipStatus?: string };
@@ -243,6 +243,10 @@ export default function PlacementTeamWorkspace() {
     ["Unpublished drafts", String(draftCount), "Require publication or cleanup"],
     ["Awaiting candidate response", String(responsePending), "Applications offered / accepted"],
     ["Automation failures", String(failures.length), "Retryable placement events"],
+    ["Verified placements", String(metrics?.placedStudents ?? 0), "Students with verified joining evidence"],
+    ["Placement rate", metrics ? String(metrics.placementRate ?? 0) + "%" : "—", "Verified joinings / active enrolled students"],
+    ["Average verified package", metrics ? "INR " + Number(metrics.averagePackage ?? 0).toLocaleString("en-IN") : "—", "Verified joining records only"],
+    ["Median verified package", metrics ? "INR " + Number(metrics.medianPackage ?? 0).toLocaleString("en-IN") : "—", "Verified joining records only"],
   ];
 
   return (
