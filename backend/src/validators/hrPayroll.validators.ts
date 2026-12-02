@@ -40,6 +40,13 @@ export const statutoryRuleCreateSchema = z.object({
   referenceUrl: z.string().url().max(1000).optional(),
   effectiveFrom: dateKey,
   effectiveTo: dateKey.optional(),
+}).superRefine((value, context) => {
+  if (value.isApplicable && value.fixedAmount !== undefined && value.ratePercent > 0) {
+    context.addIssue({ code: "custom", path: ["fixedAmount"], message: "Use either a fixed amount or a percentage, not both" });
+  }
+  if (value.isApplicable && value.fixedAmount === undefined && value.ratePercent === 0) {
+    context.addIssue({ code: "custom", path: ["ratePercent"], message: "Applicable rules require a positive rate or a fixed amount" });
+  }
 });
 export const statutoryRuleVerifySchema = z.object({
   verificationNote: z.string().trim().min(10).max(1500),
