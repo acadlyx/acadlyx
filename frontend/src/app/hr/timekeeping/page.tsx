@@ -138,7 +138,7 @@ export default function HrTimekeepingPage() {
 
   async function reviewOvertime(item: OvertimeRequest, status: "APPROVED" | "REJECTED") {
     const note = status === "REJECTED" ? window.prompt("Reason for rejection") || "" : undefined;
-    if (status === "REJECTED" && !note.trim()) return;
+    if (status === "REJECTED" && !(note ?? "").trim()) return;
     setError("");
     try {
       await reviewOvertimeRequest(item.id, { status, approvedMinutes: status === "APPROVED" ? item.requestedMinutes : 0, reviewNote: note });
