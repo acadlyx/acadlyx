@@ -40,6 +40,15 @@ const obePage = read("src/app/obe/page.tsx");
 const lmsPage = read("src/app/lms/page.tsx");
 const certificatePage = read("src/app/certificates/page.tsx");
 const noticesPage = read("src/app/notices/page.tsx");
+const directorDashboard = read("src/components/dashboard/DirectorDashboard.tsx");
+const chairmanDashboard = read("src/components/dashboard/ChairmanDashboard.tsx");
+const deanDashboard = read("src/components/dashboard/DeanDashboard.tsx");
+const importsPage = read("src/app/imports/page.tsx");
+const placementsPage = read("src/app/placements/page.tsx");
+const superadminPage = read("src/app/superadmin/page.tsx");
+const erpPage = read("src/app/erp/page.tsx");
+const siteContentPage = read("src/app/site-content/page.tsx");
+const workspaceProfilePage = read("src/components/profile/WorkspaceProfilePage.tsx");
 
 assert.ok(
   layout.indexOf('import "./acadlyx-unified-design.css";') >
@@ -144,4 +153,26 @@ assert.doesNotMatch(lmsPage, /<h1\b|acadlyx-page-title/, "LMS route title must b
 assert.doesNotMatch(studentRecord, /<h1\b/, "student record subviews must not introduce nested page-level H1 elements");
 assert.doesNotMatch(studentNotificationsPage, /<h1\b/, "notifications inbox title must remain a section heading");
 assert.doesNotMatch(studentFinance, /<h1\b/, "finance content must not repeat the route title in loading, error and success states");
+for (const [name, source] of [
+  ["Director dashboard", directorDashboard],
+  ["Chairman dashboard", chairmanDashboard],
+  ["Dean dashboard", deanDashboard],
+  ["Data import/export", importsPage],
+  ["Placement command center", placementsPage],
+  ["Super Admin", superadminPage],
+  ["ERP Operations", erpPage],
+  ["Website CMS", siteContentPage],
+  ["Faculty/Parent profile", workspaceProfilePage],
+]) {
+  assert.match(source, /DashboardPageHeader/, `${name} must use the shared route title component`);
+}
+assert.doesNotMatch(directorDashboard, /<h1\\b/, "Director dashboard must use the shared page H1");
+assert.doesNotMatch(chairmanDashboard, /<h1\\b/, "Chairman dashboard must use the shared page H1");
+assert.doesNotMatch(deanDashboard, /<h1\\b/, "Dean dashboard must use the shared page H1");
+assert.doesNotMatch(importsPage, /<h1\\b|Excel \\/ CSV Data Center/, "Data Import must not retain its custom title panel");
+assert.doesNotMatch(placementsPage, /<h1\\b|rounded-3xl border bg-white p-6 shadow-sm/, "Placement Command Center must not retain its bespoke title card");
+assert.doesNotMatch(superadminPage, /<h1\\b|Super Admin<\\/h1>/, "Super Admin must use the shared route title");
+assert.doesNotMatch(erpPage, /<h1\\b|Operations Center<\\/h1>/, "ERP Operations must use the shared route title");
+assert.doesNotMatch(siteContentPage, /<h1\\b|Public website content<\\/h1>/, "Website CMS must use the shared route title");
+assert.doesNotMatch(workspaceProfilePage, /<h1\\b/, "Faculty and Parent profiles must not repeat a page-level heading within the profile card");
 process.stdout.write("Frontend design consistency source checks passed.\n");
