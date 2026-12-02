@@ -2626,6 +2626,7 @@ model PayrollRun {
 model PayrollLine {
   id                   String                @id @default(uuid())
   institutionId        String
+  institution          Institution           @relation(fields: [institutionId], references: [id], onDelete: Cascade)
   payrollRunId         String
   payrollRun           PayrollRun            @relation(fields: [institutionId, payrollRunId], references: [institutionId, id], onDelete: Cascade)
   employeeProfileId    String
@@ -2652,6 +2653,7 @@ model PayrollLine {
 model PayrollLineItem {
   id             String      @id @default(uuid())
   institutionId  String
+  institution    Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
   payrollLineId  String
   payrollLine    PayrollLine @relation(fields: [institutionId, payrollLineId], references: [institutionId, id], onDelete: Cascade)
   code           String

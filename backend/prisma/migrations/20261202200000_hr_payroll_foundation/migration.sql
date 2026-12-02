@@ -158,6 +158,7 @@ CREATE TABLE "payroll_lines" (
   "status" TEXT NOT NULL DEFAULT 'GENERATED',
   "generatedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "payroll_lines_pkey" PRIMARY KEY ("id"),
+  CONSTRAINT "payroll_lines_institutionId_fkey" FOREIGN KEY ("institutionId") REFERENCES "institutions"("id") ON DELETE CASCADE ON UPDATE CASCADE,
   CONSTRAINT "payroll_lines_run_tenant_fkey" FOREIGN KEY ("institutionId","payrollRunId") REFERENCES "payroll_runs"("institutionId","id") ON DELETE CASCADE ON UPDATE CASCADE,
   CONSTRAINT "payroll_lines_employee_tenant_fkey" FOREIGN KEY ("institutionId","employeeProfileId") REFERENCES "employee_profiles"("institutionId","id") ON DELETE RESTRICT ON UPDATE CASCADE,
   CONSTRAINT "payroll_lines_structure_tenant_fkey" FOREIGN KEY ("institutionId","salaryStructureId") REFERENCES "payroll_salary_structures"("institutionId","id") ON DELETE RESTRICT ON UPDATE CASCADE
@@ -178,6 +179,7 @@ CREATE TABLE "payroll_line_items" (
   "sourceType" TEXT NOT NULL,
   "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "payroll_line_items_pkey" PRIMARY KEY ("id"),
+  CONSTRAINT "payroll_line_items_institutionId_fkey" FOREIGN KEY ("institutionId") REFERENCES "institutions"("id") ON DELETE CASCADE ON UPDATE CASCADE,
   CONSTRAINT "payroll_line_items_line_tenant_fkey" FOREIGN KEY ("institutionId","payrollLineId") REFERENCES "payroll_lines"("institutionId","id") ON DELETE CASCADE ON UPDATE CASCADE,
   CONSTRAINT "payroll_line_items_category_check" CHECK ("category" IN ('EARNING','DEDUCTION','EMPLOYER_CONTRIBUTION'))
 );
