@@ -5,6 +5,7 @@ export type DashboardPageBreadcrumb = { label: string; href?: string };
 
 export function DashboardPageHeader({
   title,
+  description,
   breadcrumbs = [],
   actions,
 }: {
@@ -33,6 +34,7 @@ export function DashboardPageHeader({
       <div className="acadlyx-route-header-main">
         <div className="min-w-0">
           <h1 className="acadlyx-route-title">{title}</h1>
+          {description ? <p className="acadlyx-route-description">{description}</p> : null}
         </div>
         {actions ? <div className="acadlyx-route-actions">{actions}</div> : null}
       </div>
