@@ -265,6 +265,7 @@ router.get(
     const items = await placement.listApplications(requireInstitution(req), actor, {
       opportunityId: typeof req.query.opportunityId === "string" ? req.query.opportunityId : undefined,
       studentId: typeof req.query.studentId === "string" ? req.query.studentId : undefined,
+      seasonId: typeof req.query.seasonId === "string" ? z.string().uuid().parse(req.query.seasonId) : undefined,
     });
     res.json({ success: true, data: items });
   }),
