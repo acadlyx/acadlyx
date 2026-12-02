@@ -29,7 +29,7 @@ async function getJournal(institutionId: string, id: string) {
   const row = await prisma.accountingJournalEntry.findFirst({
     where: { institutionId, id },
     include: {
-      lines: { include: { account: { select: { id: true, code: true, name: true, accountType: true, normalBalance: true } }, orderBy: { lineNumber: "asc" } },
+      lines: { include: { account: { select: { id: true, code: true, name: true, accountType: true, normalBalance: true } } }, orderBy: { lineNumber: "asc" } },
       createdBy: { select: { id: true, firstName: true, lastName: true } },
       submittedBy: { select: { id: true, firstName: true, lastName: true } },
       approvedBy: { select: { id: true, firstName: true, lastName: true } },
