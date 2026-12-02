@@ -169,12 +169,14 @@ model Institution {
   accreditationFrameworks AccreditationFramework[]
   accreditationCriteria AccreditationCriterion[]
   accreditationEvidence AccreditationEvidence[]
+  regulatoryReportAttachments RegulatoryReportAttachment[]
   accreditationActionReports AccreditationActionTakenReport[]
   accreditationDeadlines AccreditationDeadline[]
   qualityIndicators InstitutionQualityIndicator[]
   accreditationSubmissions AccreditationSubmission[]
   regulatoryReports RegulatoryReport[]
   regulatoryReportEvents RegulatoryReportEvent[]
+  regulatoryReportAttachments RegulatoryReportAttachment[]
   complianceRegisterItems ComplianceRegisterItem[]
   complianceRegisterEvents ComplianceRegisterEvent[]
   communicationConsents CommunicationConsent[]
@@ -414,6 +416,7 @@ model User {
   regulatoryReportsMappingConfirmed RegulatoryReport[] @relation("RegulatoryReportMappingConfirmer")
   regulatoryReportsSubmitted RegulatoryReport[] @relation("RegulatoryReportSubmitter")
   regulatoryReportEventsChanged RegulatoryReportEvent[] @relation("RegulatoryReportEventChanger")
+  regulatoryReportAttachmentsUploaded RegulatoryReportAttachment[] @relation("RegulatoryReportAttachmentUploader")
   complianceItemsOwned ComplianceRegisterItem[] @relation("ComplianceItemOwner")
   complianceItemsCreated ComplianceRegisterItem[] @relation("ComplianceItemCreator")
   complianceItemsReviewed ComplianceRegisterItem[] @relation("ComplianceItemReviewer")
@@ -3405,6 +3408,7 @@ model RegulatoryReport {
   createdAt             DateTime    @default(now())
   updatedAt             DateTime    @updatedAt
   events                RegulatoryReportEvent[]
+  attachments           RegulatoryReportAttachment[]
 
   @@unique([institutionId, id])
   @@unique([institutionId, reportType, reportingPeriod, version])
@@ -3589,6 +3593,24 @@ model CommunicationDeliveryEvent {
   @@unique([providerEventId])
   @@index([institutionId, deliveryId, createdAt])
   @@map("communication_delivery_events")
+}
+
+
+model RegulatoryReportAttachment {
+  id            String          @id @default(uuid())
+  institutionId String
+  reportId      String
+  report        RegulatoryReport @relation(fields: [institutionId, reportId], references: [institutionId, id], onDelete: Cascade)
+  fileAssetId   String          @unique
+  fileAsset     FileAsset       @relation(fields: [fileAssetId], references: [id], onDelete: Restrict)
+  title         String
+  uploadedById  String
+  uploadedBy    User            @relation("RegulatoryReportAttachmentUploader", fields: [institutionId, uploadedById], references: [institutionId, id], onDelete: Restrict)
+  createdAt     DateTime        @default(now())
+
+  @@unique([institutionId, id])
+  @@index([institutionId, reportId, createdAt])
+  @@map("regulatory_report_attachments")
 }
 
 model AccountingAccount {
