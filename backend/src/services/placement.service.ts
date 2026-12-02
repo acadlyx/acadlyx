@@ -4116,6 +4116,63 @@ async function validateSeasonBatches(institutionId: string, batchIds: string[]) 
   return unique;
 }
 
+const PLACEMENT_SEASON_POLICY_KEYS = new Set([
+  "minCgpa", "maxBacklogs", "requireNoBacklogs", "maxActiveApplications",
+  "academicStatus", "graduationEligible", "requiredSkillIds",
+  "min10thPercentage", "min12thPercentage", "requirePlacementUndertaking",
+]);
+
+async function validatePlacementSeasonPolicy(
+  institutionId: string,
+  input: Record<string, unknown>,
+  previous: Record<string, unknown> = {},
+) {
+  const unknownKeys = Object.keys(input).filter((key) => !PLACEMENT_SEASON_POLICY_KEYS.has(key));
+  if (unknownKeys.length) throw new AppError(`Unsupported placement policy fields: ${unknownKeys.join(", ")}.`, 422);
+  const merged: Record<string, unknown> = { ...previous, ...input };
+  for (const [key, value] of Object.entries(merged)) {
+    if (value === null) {
+      delete merged[key];
+      continue;
+    }
+    if (key === "minCgpa" && (typeof value !== "number" || !Number.isFinite(value) || value < 0 || value > 10)) {
+      throw new AppError("Minimum CGPA must be between 0 and 10.", 422);
+    }
+    if (key === "maxBacklogs" && (typeof value !== "number" || !Number.isSafeInteger(value) || value < 0)) {
+      throw new AppError("Maximum backlogs must be a non-negative integer.", 422);
+    }
+    if (key === "maxActiveApplications" && (typeof value !== "number" || !Number.isSafeInteger(value) || value < 0)) {
+      throw new AppError("Maximum active applications must be a non-negative integer.", 422);
+    }
+    if (["min10thPercentage", "min12thPercentage"].includes(key) &&
+        (typeof value !== "number" || !Number.isFinite(value) || value < 0 || value > 100)) {
+      throw new AppError(`${key} must be between 0 and 100.`, 422);
+    }
+    if (["requireNoBacklogs", "graduationEligible", "requirePlacementUndertaking"].includes(key) && typeof value !== "boolean") {
+      throw new AppError(`${key} must be a boolean value.`, 422);
+    }
+    if (key === "academicStatus" && (typeof value !== "string" || !value.trim() || value.length > 80)) {
+      throw new AppError("Academic status policy must be a non-empty value under 80 characters.", 422);
+    }
+    if (key === "requiredSkillIds") {
+      if (!Array.isArray(value) || value.some((skillId) => typeof skillId !== "string")) {
+        throw new AppError("Required skill IDs must be an array of skill IDs.", 422);
+      }
+      const ids = [...new Set(value as string[])];
+      if (ids.length !== value.length) throw new AppError("Required skill IDs must be unique.", 422);
+      if (ids.length) {
+        const skills = await prisma.skill.findMany({
+          where: { institutionId, isActive: true, id: { in: ids } },
+          select: { id: true },
+        });
+        if (skills.length !== ids.length) throw new AppError("Every required skill must be active in this institution.", 422);
+      }
+      merged[key] = ids;
+    }
+  }
+  return merged;
+}
+
 export async function listPlacementSeasons(
   institutionId: string,
   actor: AuthenticatedUser,
@@ -4182,7 +4239,7 @@ export async function createPlacementSeason(
   const tpoUserId = await validateSeasonTpo(institutionId, input.tpoUserId);
   const batchIds = await validateSeasonBatches(institutionId, input.batchIds);
   const dates = validatePlacementSeasonDates(input);
-  const policy = (input.policy ?? {}) as Prisma.InputJsonValue;
+  const policy = await validatePlacementSeasonPolicy(institutionId, input.policy ?? {});
   let season;
   try {
     season = await prisma.$transaction(async (tx) => {
@@ -4466,12 +4523,16 @@ export async function createPlacementSeasonPolicyRevision(
       const latest = await tx.placementSeasonPolicyRevision.findFirst({
         where: { institutionId, seasonId },
         orderBy: { version: "desc" },
-        select: { version: true },
+        select: { version: true, policy: true },
       });
+      const previousPolicy = latest?.policy && typeof latest.policy === "object" && !Array.isArray(latest.policy)
+        ? latest.policy as Record<string, unknown>
+        : {};
+      const policy = await validatePlacementSeasonPolicy(institutionId, input.policy, previousPolicy);
       return tx.placementSeasonPolicyRevision.create({
         data: {
           institutionId, seasonId, version: (latest?.version ?? 0) + 1,
-          policy: input.policy as Prisma.InputJsonValue,
+          policy: policy as Prisma.InputJsonValue,
           changeReason: reason,
           effectiveAt,
           createdById: actor.id,
