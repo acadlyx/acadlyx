@@ -28,6 +28,7 @@ const MODULE_MIME_ALLOWLIST: Record<string, readonly string[]> = {
   site: ["image/jpeg", "image/png", "image/webp", "image/gif", "image/avif"],
   "profile-photos": ["image/jpeg", "image/png", "image/webp", "image/gif"],
   students: ["application/pdf", "image/jpeg", "image/png", "image/webp", "text/plain"],
+  placements: ["application/pdf", "application/vnd.openxmlformats-officedocument.wordprocessingml.document"],
   faculty: ["application/pdf", "image/jpeg", "image/png", "image/webp", "text/plain"],
   hr: ["application/pdf", "image/jpeg", "image/png", "image/webp"],
   accreditation: ["application/pdf", "image/jpeg", "image/png", "image/webp", "text/csv", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"],
@@ -136,6 +137,7 @@ export function assertUploadContentMatchesMime(buffer: Buffer, mimeType: string)
       break;
     case "application/zip":
     case "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet":
+    case "application/vnd.openxmlformats-officedocument.wordprocessingml.document":
       matches = isZip;
       break;
     case "application/vnd.ms-excel":
