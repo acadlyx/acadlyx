@@ -240,6 +240,55 @@ export default function AccountingPage() {
             </div>:<p className="rounded-xl border border-slate-200 bg-white px-5 py-8 text-sm text-slate-500">Trial balance is unavailable for this account.</p>}
           </section>
         ):null}
+
+        {!loading&&tab==="statements"?(
+          <section className="space-y-4">
+            <div className="rounded-2xl border border-slate-200 bg-white p-5">
+              <h2 className="font-semibold text-slate-900">Financial statements</h2>
+              <p className="mt-1 text-sm text-slate-500">Period: {statements?.period.from} to {statements?.period.to}. Values are generated from posted general-ledger journals.</p>
+              {statements?<div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                <div className="rounded-xl bg-slate-50 p-3"><p className="text-xs text-slate-500">Income</p><p className="mt-1 text-lg font-semibold">{money(statements.incomeStatement.totalIncome)}</p></div>
+                <div className="rounded-xl bg-slate-50 p-3"><p className="text-xs text-slate-500">Expenses</p><p className="mt-1 text-lg font-semibold">{money(statements.incomeStatement.totalExpenses)}</p></div>
+                <div className="rounded-xl bg-slate-50 p-3"><p className="text-xs text-slate-500">{statements.incomeStatement.netResult}</p><p className="mt-1 text-lg font-semibold">{money(statements.incomeStatement.netSurplus)}</p></div>
+                <div className="rounded-xl bg-slate-50 p-3"><p className="text-xs text-slate-500">Closing cash and bank</p><p className="mt-1 text-lg font-semibold">{money(statements.cashMovementSummary.closingCashAndBank)}</p></div>
+              </div>:<p className="mt-4 text-sm text-slate-500">No financial statement data is available.</p>}
+            </div>
+            {statements?<div className="grid gap-4 xl:grid-cols-2">
+              <div className="rounded-2xl border border-slate-200 bg-white p-5">
+                <h3 className="font-semibold text-slate-900">Income statement</h3>
+                <p className="mt-1 text-xs text-slate-500">Period totals by ledger account</p>
+                <div className="mt-3 space-y-2">
+                  {statements.incomeStatement.income.map(row=><div key={row.code} className="flex justify-between gap-3 text-sm"><span>{row.code} · {row.name}</span><span>{money(row.balance)}</span></div>)}
+                  <div className="border-t border-slate-100 pt-2 text-sm font-semibold flex justify-between"><span>Total income</span><span>{money(statements.incomeStatement.totalIncome)}</span></div>
+                  {statements.incomeStatement.expenses.map(row=><div key={row.code} className="flex justify-between gap-3 text-sm"><span>{row.code} · {row.name}</span><span>{money(row.balance)}</span></div>)}
+                  <div className="border-t border-slate-100 pt-2 text-sm font-semibold flex justify-between"><span>Total expenses</span><span>{money(statements.incomeStatement.totalExpenses)}</span></div>
+                  <div className="rounded-lg bg-slate-50 p-3 text-sm font-semibold flex justify-between"><span>Net {statements.incomeStatement.netResult.toLowerCase()}</span><span>{money(statements.incomeStatement.netSurplus)}</span></div>
+                </div>
+              </div>
+              <div className="rounded-2xl border border-slate-200 bg-white p-5">
+                <h3 className="font-semibold text-slate-900">Balance sheet</h3>
+                <p className="mt-1 text-xs text-slate-500">As at {statements.balanceSheet.asOf}</p>
+                <p className={"mt-2 text-xs font-semibold "+(statements.balanceSheet.balanced?"text-emerald-700":"text-rose-700")}>{statements.balanceSheet.balanced?"Balances":"Out of balance"} · {money(statements.balanceSheet.difference)}</p>
+                <div className="mt-3 space-y-3">
+                  <div><p className="text-sm font-semibold">Assets</p>{statements.balanceSheet.assets.map(row=><div key={row.code} className="flex justify-between gap-3 py-1 text-sm"><span>{row.code} · {row.name}</span><span>{money(row.balance)}</span></div>)}</div>
+                  <div><p className="text-sm font-semibold">Liabilities</p>{statements.balanceSheet.liabilities.map(row=><div key={row.code} className="flex justify-between gap-3 py-1 text-sm"><span>{row.code} · {row.name}</span><span>{money(row.balance)}</span></div>)}</div>
+                  <div><p className="text-sm font-semibold">Equity</p>{statements.balanceSheet.equity.map(row=><div key={row.code} className="flex justify-between gap-3 py-1 text-sm"><span>{row.code} · {row.name}</span><span>{money(row.balance)}</span></div>)}</div>
+                  <div className="border-t border-slate-100 pt-2 text-sm font-semibold flex justify-between"><span>Total assets</span><span>{money(statements.balanceSheet.totalAssets)}</span></div>
+                </div>
+              </div>
+            </div>:null}
+            {statements?<div className="rounded-2xl border border-slate-200 bg-white p-5">
+              <h3 className="font-semibold text-slate-900">Cash and bank movement</h3>
+              <div className="mt-3 grid gap-3 sm:grid-cols-3">
+                <div><p className="text-xs text-slate-500">Opening</p><p className="font-semibold">{money(statements.cashMovementSummary.openingCashAndBank)}</p></div>
+                <div><p className="text-xs text-slate-500">Net movement</p><p className="font-semibold">{money(statements.cashMovementSummary.periodNetMovement)}</p></div>
+                <div><p className="text-xs text-slate-500">Closing</p><p className="font-semibold">{money(statements.cashMovementSummary.closingCashAndBank)}</p></div>
+              </div>
+              <p className="mt-3 text-xs leading-5 text-slate-500">{statements.cashMovementSummary.note}</p>
+              <p className="mt-2 text-xs leading-5 text-slate-500">{statements.completeness.note} {statements.completeness.postedJournalLineCount} posted lines included.</p>
+            </div>:null}
+          </section>
+        ):null}
       </main>
     </DashboardShell>
   );
