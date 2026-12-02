@@ -271,6 +271,18 @@ router.get(
   }),
 );
 
+router.get(
+  "/applications/:id/timeline",
+  authorize("placements.read"),
+  asyncHandler(async (req, res) => {
+    const { id } = idParams.parse(req.params);
+    const data = await placement.listPlacementApplicationTimeline(
+      requireInstitution(req), requireAuthenticatedUser(req), id,
+    );
+    res.json({ success: true, data });
+  }),
+);
+
 router.post(
   "/applications/:id/status",
   authorize("placements.manage"),
