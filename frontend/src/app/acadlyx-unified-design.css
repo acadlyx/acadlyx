@@ -1097,8 +1097,7 @@ a[href][class~="hover:bg-slate-900"]:hover,
 @media print {
   .acadlyx-dashboard-sidebar,
   .acadlyx-dashboard-header,
-  .acadlyx-attendance-workspace .attendance-controls,
-  .acadlyx-attendance-workspace .print\\:hidden {
+  .acadlyx-attendance-workspace .attendance-controls {
     display: none !important;
   }
 
