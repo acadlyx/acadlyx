@@ -43,7 +43,7 @@ export default function HrEmployeeExitPage(){
   catch(err){setError(err instanceof Error?err.message:"Unable to start exit review");}
  }
  async function approveExit(item:EmployeeExitCase,status:"CLEARANCE_PENDING"|"REJECTED"){
-  let reviewNote=window.prompt(status==="REJECTED"?"Reason for rejection":"Review note")||"";
+  const reviewNote=window.prompt(status==="REJECTED"?"Reason for rejection":"Review note")||"";
   if(status==="REJECTED"&&!reviewNote.trim())return;
   const approvedLastWorkingDate=status==="CLEARANCE_PENDING"?(window.prompt("Approved last working date (YYYY-MM-DD)",item.proposedLastWorkingDate)||item.proposedLastWorkingDate):undefined;
   try{await reviewExitCase(item.id,{status,approvedLastWorkingDate,reviewNote});await reload();}
