@@ -495,6 +495,8 @@ export const PERMISSIONS = [
   { key: "backup.manage", module: "audit", description: "Manage backup verification and restore tests" },
   { key: "security.access-review.manage", module: "audit", description: "Run periodic user access and permission reviews" },
 
+  { key: "hr.payroll.accounting.post", module: "accounting", description: "Post approved payroll runs to the general ledger" },
+
   // Typed capabilities granted by getRolePermissions() for scoped communications.
   { key: "notices.read", module: "notices", description: "View notices within the user's authorized scope" },
   { key: "notices.manage", module: "notices", description: "Create and manage notices within the user's authorized scope" },
@@ -1480,6 +1482,7 @@ export const ROLE_PERMISSIONS: Record<
   ],
 
   ACCOUNTS: [
+    "hr.payroll.accounting.post",
     ...ENTERPRISE_FINANCE_ADMIN,
     ...ENTERPRISE_PROCUREMENT_ADVANCED,
     ...ENTERPRISE_PROCUREMENT_ADMIN,
