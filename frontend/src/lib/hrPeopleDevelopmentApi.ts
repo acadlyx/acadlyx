@@ -126,6 +126,18 @@ export async function enrollOwnInTraining(id: string): Promise<TrainingEnrollmen
 export async function listOwnTrainingEnrollments(): Promise<PageResult<TrainingEnrollment>> {
   return pageResult(await authedFetch<PageEnvelope<TrainingEnrollment>>("/hr/people-development/training/me" + pageQuery));
 }
+export async function createAppraisalCycle(input: {
+  name: string; periodStart: string; periodEnd: string; dueDate?: string;
+}): Promise<AppraisalCycle> {
+  return (await authedFetch<Envelope<AppraisalCycle>>("/hr/people-development/appraisal-cycles", {
+    method: "POST", body: JSON.stringify(input),
+  })).data;
+}
+export async function changeAppraisalCycleStatus(id: string, status: "OPEN" | "CLOSED"): Promise<AppraisalCycle> {
+  return (await authedFetch<Envelope<AppraisalCycle>>("/hr/people-development/appraisal-cycles/" + id + "/status", {
+    method: "PATCH", body: JSON.stringify({ status }),
+  })).data;
+}
 export async function listAppraisalCycles(): Promise<AppraisalCycle[]> {
   return (await authedFetch<Envelope<AppraisalCycle[]>>("/hr/people-development/appraisal-cycles")).data;
 }
