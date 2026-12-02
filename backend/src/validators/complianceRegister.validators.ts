@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { optionalText, pageQuery } from "./common";
 
-const dateKey = z.string().regex(/^\\d{4}-\\d{2}-\\d{2}$/);
+const dateKey = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 const uuid = z.string().uuid();
 const evidenceUrl = z.string().url().max(500).optional();
 export const complianceCreateSchema = z.object({
