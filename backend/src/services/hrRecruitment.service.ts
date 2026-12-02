@@ -258,3 +258,16 @@ export async function changeApplicantStage(
   });
   return applicant;
 }
+
+export async function listApplicantHistory(institutionId: string, applicantId: string) {
+  const applicant = await prisma.hrApplicant.findFirst({
+    where: { id: applicantId, institutionId },
+    select: { id: true },
+  });
+  if (!applicant) throw new AppError("Applicant not found", 404);
+  return prisma.hrApplicantEvent.findMany({
+    where: { applicantId, institutionId },
+    include: { changedBy: { select: { id: true, firstName: true, lastName: true } } },
+    orderBy: { createdAt: "desc" },
+  });
+}

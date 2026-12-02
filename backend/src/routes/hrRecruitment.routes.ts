@@ -91,6 +91,16 @@ router.post(
   )),
 );
 
+router.get(
+  "/applicants/:id/history",
+  authorize("hr.recruitment.read"),
+  validateParams(idParams),
+  asyncHandler(async (req, res) => sendOk(
+    res,
+    await service.listApplicantHistory(requireInstitution(req), req.params.id),
+  )),
+);
+
 router.post(
   "/applicants/:id/stage",
   authorize("hr.recruitment.manage"),
