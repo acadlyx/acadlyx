@@ -28,7 +28,21 @@ type Season = {
     id: string; role: string; user: { id: string; firstName: string; lastName: string; email: string };
     campus: { id: string; name: string } | null; department: { id: string; name: string } | null;
   }>;
-  _count?: { drives: number; policyRevisions: number };
+  _count?: { drives: number; policyRevisions: number; registrations?: number };
+};
+type SeasonRegistration = {
+  id: string;
+  status: string;
+  submittedAt: string;
+  reviewReason: string | null;
+  student: {
+    id: string; firstName: string; lastName: string; email: string;
+    profile: { admissionNumber: string } | null;
+    studentEnrollments: Array<{
+      batch: { id: string; name: string; completionYear: number } | null;
+      program: { id: string; name: string; department: { id: string; name: string; campusId: string | null } };
+    }>;
+  };
 };
 type Options = {
   academicYears: AcademicYearOption[];
@@ -63,6 +77,8 @@ export default function PlacementSeasonsPage() {
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [registrationQueues, setRegistrationQueues] = useState<Record<string, SeasonRegistration[]>>({});
+  const [expandedRegistrationSeason, setExpandedRegistrationSeason] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -177,6 +193,55 @@ export default function PlacementSeasonsPage() {
     } catch (cause) {
       if (cause instanceof AuthRequiredError) router.replace("/login");
       else setError(cause instanceof HttpRequestError ? cause.message : "Unable to assign coordinator.");
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function toggleRegistrations(season: Season) {
+    if (expandedRegistrationSeason === season.id) {
+      setExpandedRegistrationSeason(null);
+      return;
+    }
+    setExpandedRegistrationSeason(season.id);
+    if (registrationQueues[season.id]) return;
+    setBusy("registrations:" + season.id);
+    setError("");
+    try {
+      const response = await authedFetch<{ data: SeasonRegistration[] }>(
+        "/placements/seasons/" + season.id + "/registrations",
+      );
+      setRegistrationQueues((current) => ({ ...current, [season.id]: response.data || [] }));
+    } catch (cause) {
+      if (cause instanceof AuthRequiredError) router.replace("/login");
+      else setError(cause instanceof HttpRequestError ? cause.message : "Unable to load season registrations.");
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function reviewRegistration(season: Season, registration: SeasonRegistration, status: "VERIFIED" | "REJECTED") {
+    const reason = window.prompt(status === "VERIFIED"
+      ? "Record the reason/evidence for verifying this student registration:"
+      : "Explain why this registration is being rejected:");
+    if (!reason?.trim()) return;
+    setBusy("review:" + registration.id);
+    setError("");
+    setNotice("");
+    try {
+      await authedFetch(
+        "/placements/seasons/" + season.id + "/registrations/" + registration.student.id + "/review",
+        { method: "POST", body: JSON.stringify({ status, reason }) },
+      );
+      const response = await authedFetch<{ data: SeasonRegistration[] }>(
+        "/placements/seasons/" + season.id + "/registrations",
+      );
+      setRegistrationQueues((current) => ({ ...current, [season.id]: response.data || [] }));
+      setNotice(status === "VERIFIED" ? "Student registration verified." : "Student registration rejected.");
+      await load();
+    } catch (cause) {
+      if (cause instanceof AuthRequiredError) router.replace("/login");
+      else setError(cause instanceof HttpRequestError ? cause.message : "Unable to review student registration.");
     } finally {
       setBusy(null);
     }
@@ -320,6 +385,33 @@ export default function PlacementSeasonsPage() {
                   <div className="rounded-xl bg-slate-50 p-3"><p className="text-xs text-slate-500">Drives / policy revisions</p><p className="mt-1 text-sm font-bold">{season._count?.drives ?? 0} / {season._count?.policyRevisions ?? 0}</p></div>
                 </div>
                 <div className="flex flex-wrap gap-2">{season.batchLinks.map((link) => <span key={link.batch.id} className="rounded-full border px-2.5 py-1 text-xs text-slate-600">{link.batch.name} · {link.batch.completionYear}</span>)}</div>
+                <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-3">
+                  <p className="text-xs text-slate-500">Student registrations: <strong className="text-slate-800">{season._count?.registrations ?? 0}</strong></p>
+                  <button type="button" onClick={() => void toggleRegistrations(season)} disabled={busy === "registrations:" + season.id} className="rounded-lg border px-3 py-2 text-xs font-bold text-slate-700 disabled:opacity-50">
+                    {busy === "registrations:" + season.id ? "Loading…" : expandedRegistrationSeason === season.id ? "Hide registrations" : "Review registrations"}
+                  </button>
+                </div>
+                {expandedRegistrationSeason === season.id && <section className="space-y-3 rounded-xl bg-slate-50 p-4">
+                  {(registrationQueues[season.id] || []).length === 0 && <p className="text-sm text-slate-500">No student registrations have been submitted for this season.</p>}
+                  {(registrationQueues[season.id] || []).map((registration) => {
+                    const enrollment = registration.student.studentEnrollments[0];
+                    return <article key={registration.id} className="flex flex-wrap items-start justify-between gap-3 rounded-xl border bg-white p-3">
+                      <div className="min-w-0">
+                        <p className="text-sm font-bold text-slate-900">{registration.student.firstName} {registration.student.lastName}</p>
+                        <p className="text-xs text-slate-500">{registration.student.profile?.admissionNumber || registration.student.email} · {enrollment?.program.department.name || "Department not set"} · {enrollment?.batch?.name || "Batch not set"}</p>
+                        <p className="mt-1 text-[11px] text-slate-500">Submitted {new Date(registration.submittedAt).toLocaleString("en-IN")}</p>
+                        {registration.reviewReason && <p className="mt-1 text-xs text-slate-600">Review: {registration.reviewReason}</p>}
+                      </div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-bold text-slate-700">{registration.status}</span>
+                        {registration.status === "PENDING" && <>
+                          <button type="button" onClick={() => void reviewRegistration(season, registration, "VERIFIED")} disabled={busy === "review:" + registration.id} className="rounded-lg bg-emerald-700 px-3 py-2 text-xs font-bold text-white disabled:opacity-50">Verify</button>
+                          <button type="button" onClick={() => void reviewRegistration(season, registration, "REJECTED")} disabled={busy === "review:" + registration.id} className="rounded-lg border border-red-200 px-3 py-2 text-xs font-bold text-red-700 disabled:opacity-50">Reject</button>
+                        </>}
+                      </div>
+                    </article>;
+                  })}
+                </section>}
                 {!!season.coordinators?.length && <div className="space-y-2"><h4 className="text-xs font-black uppercase tracking-wide text-slate-500">Assigned coordinators</h4><div className="flex flex-wrap gap-2">{season.coordinators.map((item) => <span key={item.id} className="rounded-lg border px-3 py-2 text-xs"><strong>{item.user.firstName} {item.user.lastName}</strong> · {item.department?.name || item.campus?.name || item.role}</span>)}</div></div>}
 
                 {!["CLOSED", "ARCHIVED", "CANCELLED"].includes(season.status) && (
