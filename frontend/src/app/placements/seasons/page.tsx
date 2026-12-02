@@ -285,7 +285,7 @@ export default function PlacementSeasonsPage() {
   );
 
   return (
-    <DashboardShell title="Placement Seasons" subtitle="Academic-year cohorts, institutional TPO assignment and versioned recruitment policy." allowedRoles={["PLACEMENT", "DIRECTOR", "DEAN", "HOD", "FACULTY"]}>
+    <DashboardShell title="Placement Seasons" subtitle="Academic-year cohorts, institutional TPO assignment and versioned recruitment policy." allowedRoles={["PLACEMENT", "INSTITUTION_ADMIN", "DIRECTOR", "DEAN", "HOD", "FACULTY"]}>
       <div className="acadlyx-content-standard space-y-6">
         <DashboardPageHeader
           title="Placement Seasons"
