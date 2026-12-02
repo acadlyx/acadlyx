@@ -21,7 +21,7 @@ test("calculates configured earnings and separates employee/employer statutory c
   assert.equal(result.employerContribution, 3600);
   assert.equal(result.netAmount, 38200);
   assert.equal(result.taxableGross, 42000);
-  assert.equal(result.items.length, 4);
+  assert.equal(result.items.length, 5);
 });
 
 test("blocks applicable statutory rules until institution verification", () => {
