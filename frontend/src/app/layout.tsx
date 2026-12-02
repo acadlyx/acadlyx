@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { headers } from "next/headers";
 import "./globals.css";
 import "./acadlyx-contrast.css";
 import "./acadlyx-responsive.css";
@@ -28,17 +27,27 @@ export const metadata: Metadata = {
   twitter: { card: "summary", title: siteConfig.title, description: siteConfig.description },
 };
 
-export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  const isPublicRoute = (await headers()).get("x-acadlyx-public-route") === "1";
+export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en">
       <head>
         <link rel="preconnect" href={API_BASE_URL} crossOrigin="anonymous" />
         <link rel="dns-prefetch" href={API_BASE_URL} />
-        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify([organizationSchema, websiteSchema, softwareSchema]).replace(/</g, "\\u003c") }} />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify([organizationSchema, websiteSchema, softwareSchema]).replace(/</g, "\\u003c"),
+          }}
+        />
       </head>
       <body className="min-h-screen antialiased">
-        {isPublicRoute ? children : <><ServiceWorkerRegistration /><ResponsiveNavigationGuard /><Suspense fallback={null}><ProtectedRouteBoundary><PersistentDashboardRoute>{children}</PersistentDashboardRoute></ProtectedRouteBoundary></Suspense></>}
+        <ServiceWorkerRegistration />
+        <ResponsiveNavigationGuard />
+        <Suspense fallback={null}>
+          <PersistentDashboardRoute>
+            <ProtectedRouteBoundary>{children}</ProtectedRouteBoundary>
+          </PersistentDashboardRoute>
+        </Suspense>
       </body>
     </html>
   );
