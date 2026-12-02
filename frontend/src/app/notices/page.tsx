@@ -227,7 +227,7 @@ export default function NoticesPage() {
       subtitle="Institution communications"
       allowedRoles={READ_ROLES}
     >
-      <main className="acadlyx-content-standard space-y-5 pb-10">
+      <div className="acadlyx-content-standard space-y-5 pb-10">
         <DashboardPageHeader
           title="Notices"
           actions={(
@@ -456,7 +456,7 @@ export default function NoticesPage() {
             ))
           )}
         </section>
-      </main>
+      </div>
     </DashboardShell>
   );
 }
