@@ -42,4 +42,4 @@ CREATE TABLE "institution_budget_events" (
   CONSTRAINT "institution_budget_events_actor_tenant_fkey" FOREIGN KEY ("institutionId","changedById") REFERENCES "users"("institutionId","id") ON DELETE RESTRICT ON UPDATE CASCADE
 );
 CREATE UNIQUE INDEX "institution_budget_events_institution_id_key" ON "institution_budget_events"("institutionId","id");
-CREATE INDEX "institution_budget_events_budget_created_idx" ON "institutionId","budgetId","createdAt";
+CREATE INDEX "institution_budget_events_budget_created_idx" ON "institution_budget_events"("institutionId","budgetId","createdAt");
