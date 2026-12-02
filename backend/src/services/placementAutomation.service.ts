@@ -452,6 +452,34 @@ export async function processPlacementDeadlineReminders(now = new Date()) {
   return { scanned: due.length, created: created.count };
 }
 
-subscribeDomainEvent("*", async (event) => {
+subscribeDomainEvent("placement.schedule.changed", async (event) => {
+  await handlePlacementEvent(event);
+});
+
+subscribeDomainEvent("placement.drive.status_changed", async (event) => {
+  await handlePlacementEvent(event);
+});
+
+subscribeDomainEvent("placement.drive.updated", async (event) => {
+  await handlePlacementEvent(event);
+});
+
+subscribeDomainEvent("placement.application.created", async (event) => {
+  await handlePlacementEvent(event);
+});
+
+subscribeDomainEvent("placement.application.status_changed", async (event) => {
+  await handlePlacementEvent(event);
+});
+
+subscribeDomainEvent("placement.offer.created", async (event) => {
+  await handlePlacementEvent(event);
+});
+
+subscribeDomainEvent("placement.offer.status_changed", async (event) => {
+  await handlePlacementEvent(event);
+});
+
+subscribeDomainEvent("placement.offer.updated", async (event) => {
   await handlePlacementEvent(event);
 });
