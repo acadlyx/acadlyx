@@ -10,6 +10,7 @@ import {
   createPlacementResume,
   getMyPlacementCalendar,
   listPlacementOffers,
+  listPlacementApplicationTimeline,
   placementMetrics,
   placementProfile,
   transitionPlacementOffer,
@@ -232,6 +233,32 @@ test(
       assert.equal(verifiedMetrics.averagePackage, 1200000);
       assert.equal(verifiedMetrics.medianPackage, 1200000);
       assert.equal(verifiedMetrics.highestPackage, 1200000);
+
+      await prisma.placementApplicationEvent.create({
+        data: {
+          institutionId: institution.id,
+          applicationId: application.id,
+          actorId: staff.id,
+          eventType: "INTERNAL_REVIEW",
+          fromStatus: null,
+          toStatus: null,
+          visibility: "INTERNAL",
+          message: "Confidential placement committee note",
+          metadata: { internalScore: 97 },
+        },
+      });
+      const [studentTimeline, staffTimeline] = await Promise.all([
+        listPlacementApplicationTimeline(institution.id, candidateActor, application.id),
+        listPlacementApplicationTimeline(institution.id, staffActor, application.id),
+      ]);
+      assert.ok(studentTimeline.some((event) => event.eventType === "JOINING_VERIFIED"));
+      assert.ok(studentTimeline.some((event) => event.toStatus === "OFFERED"));
+      assert.equal(studentTimeline.some((event) => event.eventType === "INTERNAL_REVIEW"), false,
+        "students cannot access internal recruiter/committee timeline events");
+      assert.equal(studentTimeline.some((event) => "metadata" in event), false,
+        "student timeline omits internal event metadata");
+      assert.ok(staffTimeline.some((event) => event.eventType === "INTERNAL_REVIEW"),
+        "authorised placement staff can inspect internal events");
     } finally {
       await prisma.domainEventOutbox.deleteMany({ where: { institutionId: institution.id } });
       await prisma.institution.delete({ where: { id: institution.id } });
