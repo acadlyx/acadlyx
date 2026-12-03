@@ -17,6 +17,8 @@ const parent = read("src/app/parent/page.tsx");
 
 const hrPage = read("src/app/hr/page.tsx");
 const leaveManagementPage = read("src/app/leave-management/page.tsx");
+const auth = read("src/lib/auth.ts");
+const protectedRouteBoundary = read("src/components/auth/ProtectedRouteBoundary.tsx");
 const dashboardShell = read("src/components/dashboard/DashboardShell.tsx");
 const roleWorkspaceLanding = read("src/components/dashboard/RoleWorkspaceLanding.tsx");
 const dataTransferActions = read("src/components/dashboard/DataTransferActions.tsx");
@@ -85,6 +87,15 @@ assert.match(student, /LoadingState/, "student loading must use the shared loadi
 assert.equal((hrPage.match(/<DataExportActions\\b/g) || []).length, 1, "HR employee management must show only its employee export toolbar");
 assert.match(hrPage, /canManageHr \\? listEligibleUsers\\(\\) : Promise\\.resolve\\(\\[\\]\\)/, "HR read-only access must not require employee-creation lookup permissions");
 assert.match(leaveManagementPage, /user\\?\\.permissions\\.includes\\("leave\\.read"\\)[\\s\\S]{0,120}<DataExportActions type="leave-requests"/, "leave exports must appear in Leave Management, not as a duplicate HR toolbar");
+
+assert.match(auth, /CURRENT_USER_CACHE_KEY/, "same-tab current-user snapshot must persist across full page refreshes");
+assert.match(auth, /export function restoreCachedCurrentUser/, "the auth layer must synchronously restore the per-tab user snapshot");
+assert.match(auth, /persistCurrentUserSnapshot\\(user\\)/, "freshly verified identities must refresh the per-tab snapshot");
+assert.match(auth, /removeCurrentUserSnapshot\\(\\)/, "logout and account changes must clear the cached identity snapshot");
+assert.match(protectedRouteBoundary, /restoreCachedCurrentUser/, "protected routing must restore same-tab identity before its live auth request");
+assert.match(protectedRouteBoundary, /cachedRouteAllowed/, "cached route display must be limited to routes allowed by the last verified snapshot");
+assert.match(protectedRouteBoundary, /getCurrentUser\\(\\)/, "cached route display must still be reconciled with the live authenticated user");
+assert.match(shell, /restoreCachedCurrentUser/, "the persistent dashboard shell must hydrate its identity from the same-tab snapshot");
 
 assert.match(dashboardShell, /moduleLauncherPosition = "after-content"/, "workspace module tiles must default below the workspace overview");
 assert.doesNotMatch(dashboardShell, /before-content/, "workspace module tiles must never render before the overview");
