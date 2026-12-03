@@ -23,7 +23,7 @@ async function installAuthenticatedSession(page, role) {
     email: `${role.toLowerCase()}@browser-test.invalid`,
     idNumber: `TEST-${role}`,
     firstName: "Browser",
-    lastName: role === "CHAIRMAN" ? "Chairman" : "Director",
+    lastName: role === "CHAIRMAN" ? "Chairman" : role === "STUDENT" ? "Student" : "Director",
     roles: [role],
     permissions,
     tenantFeatures: ["fees", "exams", "lms", "attendance", "placements", "admissions", "obe", "cms", "students", "faculty", "timetable", "results", "reports"],
@@ -39,6 +39,33 @@ async function installAuthenticatedSession(page, role) {
     }
     if (path.endsWith("/workspace/context")) {
       await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ success: true, data: { institution: { name: "Browser Test Institution", logoUrl: null }, breadcrumbs: [] } }) });
+      return;
+    }
+    if (path.endsWith("/students/me/dashboard") && role === "STUDENT") {
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          success: true,
+          data: {
+            institution: { name: "Browser Test Institution", logoUrl: null, primaryColor: null, secondaryColor: null },
+            student: { firstName: "Browser", lastName: "Student", email: "student@browser-test.invalid", rollNumber: "MCA-001" },
+            program: { id: "program-1", name: "Master of Computer Applications", code: "MCA", level: "POSTGRADUATE" },
+            academicYear: null,
+            section: null,
+            courseOfferings: [],
+            attendancePercentage: 86,
+            subjectAttendance: [],
+            todaysClasses: [{ time: "10:00 AM", courseCode: "MCA301", courseName: "Cloud Computing", location: "Room 204" }],
+            assignments: [{ id: "assignment-1", courseCode: "MCA301", title: "Cloud lab record", dueLabel: "Today", status: "pending" }],
+            announcements: [{ id: "notice-1", title: "Semester examination notice", postedLabel: "Today" }],
+            upcomingEvents: [],
+            academicHealth: { attendance: 86, assignments: 70, internalMarks: 76, engagement: 80, academicHealth: 78 },
+            academicRisk: "LOW",
+            recommendations: ["Review upcoming coursework"],
+          },
+        }),
+      });
       return;
     }
     if (path.endsWith("/placements/criteria-options")) {
@@ -61,6 +88,36 @@ async function installAuthenticatedSession(page, role) {
     await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ success: true, data: [] }) });
   });
 }
+
+test("Student workspace keeps daily essentials ahead of its module launcher", async ({ page }) => {
+  const pageErrors = [];
+  page.on("pageerror", error => pageErrors.push(error.message));
+  await installAuthenticatedSession(page, "STUDENT");
+
+  await page.goto(baseURL + "/student", { waitUntil: "networkidle" });
+
+  await expect(page.getByRole("heading", { name: "Wishing you a good day." })).toBeVisible();
+  await expect(page.getByText(/Good (morning|afternoon|evening), Browser/)).toBeVisible();
+  await expect(page.getByText("Attendance", { exact: true }).first()).toBeVisible();
+  await expect(page.getByText("86%")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Today's classes", exact: true })).toBeVisible();
+  await expect(page.getByText("Cloud Computing")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Assignments to finish", exact: true })).toBeVisible();
+  await expect(page.getByText("Cloud lab record")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Latest updates", exact: true })).toBeVisible();
+
+  const modulesFollowDailyOverview = await page.locator("#acadlyx-main-content").evaluate(main => {
+    const overview = main.querySelector(".acadlyx-content-dashboard");
+    const modules = main.querySelector('[aria-label="Workspace modules"]');
+    return Boolean(overview && modules && (overview.compareDocumentPosition(modules) & Node.DOCUMENT_POSITION_FOLLOWING));
+  });
+  expect(modulesFollowDailyOverview).toBe(true);
+  await expect(page.locator(".acadlyx-dashboard-sidebar")).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Academic health", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Upcoming exams", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Next actions", exact: true })).toHaveCount(0);
+  expect(pageErrors, "student workspace should not throw browser exceptions").toEqual([]);
+});
 
 test("authenticated Director workspace handles failed metrics, retry, refresh and browser history", async ({ page }) => {
   const pageErrors = [];
