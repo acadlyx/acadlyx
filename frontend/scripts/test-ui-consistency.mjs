@@ -18,6 +18,7 @@ const parent = read("src/app/parent/page.tsx");
 const dashboardShell = read("src/components/dashboard/DashboardShell.tsx");
 const roleWorkspaceLanding = read("src/components/dashboard/RoleWorkspaceLanding.tsx");
 const dataTransferActions = read("src/components/dashboard/DataTransferActions.tsx");
+const workspaceModuleLauncher = read("src/components/dashboard/WorkspaceModuleLauncher.tsx");
 
 const faculty = read("src/app/faculty/page.tsx");
 const intelligence = read("src/app/intelligence/page.tsx");
@@ -83,6 +84,12 @@ assert.doesNotMatch(dashboardShell, /before-content/, "workspace module tiles mu
 assert.match(dashboardShell, /children\}\{isWorkspaceLanding && moduleLauncherPosition === "after-content"/, "workspace modules must render after dashboard content");
 assert.doesNotMatch(roleWorkspaceLanding, /Everything assigned to this workspace|ROLE_NAVIGATION|<Link/, "role workspace landing must not render a second module grid");
 assert.match(roleWorkspaceLanding, /Current workspace activity/, "role workspace landing must preserve its activity snapshot");
+assert.match(workspaceModuleLauncher, /groupModules/, "module launchers must be grouped by their workspace category");
+assert.match(workspaceModuleLauncher, /font-mono text-\[10px\]/, "module links must have a deliberate index treatment");
+assert.match(workspaceModuleLauncher, /border-b border-\[#e5ded3\]/, "module links must use the editorial row treatment");
+assert.doesNotMatch(workspaceModuleLauncher, /min-h-\[148px\]|items-center justify-center gap-4|rounded-xl border border-\[#e5ddd1\]/, "module launchers must not use generic centered icon tiles");
+assert.match(workspaceModuleLauncher, /aria-label="Workspace modules"/, "the module collection must remain accessible");
+
 assert.equal((dataTransferActions.match(/>Export<\/button>/g) || []).length, 1, "workspace data transfer must expose exactly one Export action");
 assert.match(dataTransferActions, /aria-label="Export format"/, "workspace export formats must be selected from one format control");
 
