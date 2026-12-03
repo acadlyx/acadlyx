@@ -64,6 +64,7 @@ export function PersistentDashboardRoute({ children }: { children: ReactNode }) 
       forceShell
       title={pageTitle(pathname)}
       subtitle="ACADLYX • Institutional workspace"
+      moduleLauncherPosition="after-content"
     >
       {children}
     </DashboardShell>
