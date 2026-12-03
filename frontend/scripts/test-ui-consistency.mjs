@@ -15,6 +15,8 @@ const studentNotifications = read("src/components/student/StudentNotificationsPa
 const studentManagement = read("src/components/dashboard/StudentManagement.tsx");
 const parent = read("src/app/parent/page.tsx");
 
+const hrPage = read("src/app/hr/page.tsx");
+const leaveManagementPage = read("src/app/leave-management/page.tsx");
 const dashboardShell = read("src/components/dashboard/DashboardShell.tsx");
 const roleWorkspaceLanding = read("src/components/dashboard/RoleWorkspaceLanding.tsx");
 const dataTransferActions = read("src/components/dashboard/DataTransferActions.tsx");
@@ -79,6 +81,10 @@ for (const [name, source] of [["Phase 1", phase1], ["Phase 2", phase2]]) {
 }
 
 assert.match(student, /LoadingState/, "student loading must use the shared loading component");
+
+assert.equal((hrPage.match(/<DataExportActions\\b/g) || []).length, 1, "HR employee management must show only its employee export toolbar");
+assert.match(hrPage, /canManageHr \\? listEligibleUsers\\(\\) : Promise\\.resolve\\(\\[\\]\\)/, "HR read-only access must not require employee-creation lookup permissions");
+assert.match(leaveManagementPage, /user\\?\\.permissions\\.includes\\("leave\\.read"\\)[\\s\\S]{0,120}<DataExportActions type="leave-requests"/, "leave exports must appear in Leave Management, not as a duplicate HR toolbar");
 
 assert.match(dashboardShell, /moduleLauncherPosition = "after-content"/, "workspace module tiles must default below the workspace overview");
 assert.doesNotMatch(dashboardShell, /before-content/, "workspace module tiles must never render before the overview");
