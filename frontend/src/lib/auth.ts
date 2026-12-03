@@ -9,6 +9,9 @@ const REFRESH_TOKEN_KEY =
 const CURRENT_USER_CACHE_KEY =
   "acadlyx_current_user_cache";
 
+export const STUDENT_DASHBOARD_CACHE_KEY =
+  "acadlyx_student_day_cache_v1";
+
 /*
  * Authentication credentials are intentionally scoped to the current
  * top-level browsing context.
@@ -277,6 +280,14 @@ function removeCurrentUserSnapshot(): void {
   }
 }
 
+function removeStudentDashboardSnapshot(): void {
+  try {
+    getAuthStorage()?.removeItem(STUDENT_DASHBOARD_CACHE_KEY);
+  } catch {
+    // Ignore unavailable session storage.
+  }
+}
+
 /**
  * Restores the last authenticated identity for immediate same-tab rendering.
  * The snapshot is display/navigation state only: protected APIs still validate
@@ -377,6 +388,7 @@ export function setTokens(
   if (!options.preserveUserCache) {
     invalidateUserCache();
     removeCurrentUserSnapshot();
+    removeStudentDashboardSnapshot();
   }
   authCacheScope += 1;
 }
@@ -398,6 +410,7 @@ export function clearTokens(): void {
   );
 
   removeCurrentUserSnapshot();
+  removeStudentDashboardSnapshot();
   invalidateUserCache();
   authCacheScope += 1;
 }
