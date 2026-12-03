@@ -2,20 +2,27 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
+  BackHandler,
+  KeyboardAvoidingView,
   Linking,
   Platform,
   Pressable,
   RefreshControl,
-  SafeAreaView,
   ScrollView,
   StatusBar,
   StyleSheet,
   StyleProp,
   Text,
   TextInput,
+  useWindowDimensions,
   View,
   ViewStyle,
 } from "react-native";
+import {
+  SafeAreaProvider,
+  SafeAreaView,
+  useSafeAreaInsets,
+} from "react-native-safe-area-context";
 import {
   AuthenticationError,
   clearSavedTokens,
@@ -78,6 +85,18 @@ function dateLabel(value: string | null | undefined): string {
 }
 
 export default function App() {
+  return (
+    <SafeAreaProvider>
+      <StudentApp />
+    </SafeAreaProvider>
+  );
+}
+
+function StudentApp() {
+  const insets = useSafeAreaInsets();
+  const { width: windowWidth } = useWindowDimensions();
+  const horizontalPadding = Math.max(12, Math.min(20, Math.round(windowWidth * 0.05)));
+
   const [user, setUser] = useState<AuthUser | null>(null);
   const [booting, setBooting] = useState(true);
   const [authMessage, setAuthMessage] = useState("");
@@ -90,6 +109,44 @@ export default function App() {
   const [workspaceError, setWorkspaceError] = useState("");
   const [loadingWorkspace, setLoadingWorkspace] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
+
+  useEffect(() => {
+    if (Platform.OS !== "android") return;
+
+    const subscription = BackHandler.addEventListener("hardwareBackPress", () => {
+      if (!user) {
+        if (mfaChallenge) {
+          setMfaChallenge("");
+          setAuthMessage("");
+          return true;
+        }
+        return false;
+      }
+
+      if (tab === "more" && morePage !== "menu") {
+        setMorePage("menu");
+        return true;
+      }
+
+      if (tab !== "home") {
+        setTab("home");
+        setMorePage("menu");
+        return true;
+      }
+
+      Alert.alert(
+        "Exit ACADLYX?",
+        "Do you want to close your student workspace?",
+        [
+          { text: "Stay", style: "cancel" },
+          { text: "Exit", style: "destructive", onPress: () => BackHandler.exitApp() },
+        ],
+      );
+      return true;
+    });
+
+    return () => subscription.remove();
+  }, [user, tab, morePage, mfaChallenge]);
 
   useEffect(() => {
     let mounted = true;
@@ -260,10 +317,10 @@ export default function App() {
             />;
 
   return (
-    <SafeAreaView style={styles.safeArea}>
-      <StatusBar barStyle="dark-content" backgroundColor={C.canvas} />
-      <View style={styles.appFrame}>
-        <View style={styles.topBar}>
+    <SafeAreaView edges={["top", "left", "right"]} style={styles.safeArea}>
+      <StatusBar barStyle="dark-content" />
+      <View style={[styles.appFrame, { width: "100%", maxWidth: 760, alignSelf: "center" }]}>
+        <View style={[styles.topBar, { paddingHorizontal: horizontalPadding }]}>
           <View style={styles.brandMark}><Text style={styles.brandLetter}>A</Text></View>
           <View style={styles.brandCopy}>
             <Text style={styles.brandName}>ACADLYX</Text>
@@ -277,14 +334,14 @@ export default function App() {
         <ScrollView
           key={tab + "-" + morePage}
           style={styles.contentScroll}
-          contentContainerStyle={styles.content}
+          contentContainerStyle={[styles.content, { paddingHorizontal: horizontalPadding, paddingBottom: 28 + insets.bottom }]}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refreshAll} tintColor={C.green} colors={[C.green]} />}
           keyboardShouldPersistTaps="handled"
         >
           {screenContent}
         </ScrollView>
 
-        <View style={styles.tabBar}>
+        <View style={[styles.tabBar, { paddingBottom: Math.max(insets.bottom, 6), minHeight: 67 + Math.max(insets.bottom, 6) }]}>
           <TabButton active={tab === "home"} label="Home" glyph="⌂" onPress={() => void handleTab("home")} />
           <TabButton active={tab === "timetable"} label="Classes" glyph="▦" onPress={() => void handleTab("timetable")} />
           <TabButton active={tab === "learning"} label="Learning" glyph="▤" onPress={() => void handleTab("learning")} />
@@ -298,8 +355,8 @@ export default function App() {
 
 function LoadingScreen({ label }: { label: string }) {
   return (
-    <SafeAreaView style={styles.loadingScreen}>
-      <StatusBar barStyle="dark-content" backgroundColor={C.canvas} />
+    <SafeAreaView edges={["top", "right", "bottom", "left"]} style={styles.loadingScreen}>
+      <StatusBar barStyle="dark-content" />
       <View style={styles.loadingBrand}><Text style={styles.loadingBrandLetter}>A</Text></View>
       <Text style={styles.loadingTitle}>ACADLYX</Text>
       <ActivityIndicator color={C.green} style={{ marginTop: 22 }} />
@@ -325,6 +382,8 @@ function LoginScreen({
   const [password, setPassword] = useState("");
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
+  const { width: windowWidth } = useWindowDimensions();
+  const compact = windowWidth < 360;
 
   async function submit() {
     if (!identifier.trim() || !password) return;
@@ -341,9 +400,19 @@ function LoginScreen({
   }
 
   return (
-    <SafeAreaView style={styles.loginSafe}>
-      <StatusBar barStyle="dark-content" backgroundColor={C.canvas} />
-      <ScrollView contentContainerStyle={styles.loginContent} keyboardShouldPersistTaps="handled">
+    <SafeAreaView edges={["top", "right", "bottom", "left"]} style={styles.loginSafe}>
+      <StatusBar barStyle="dark-content" />
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+        <ScrollView
+          contentContainerStyle={[
+            styles.loginContent,
+            {
+              paddingHorizontal: compact ? 16 : Math.min(28, Math.round(windowWidth * 0.07)),
+              paddingVertical: compact ? 18 : 28,
+            },
+          ]}
+          keyboardShouldPersistTaps="handled"
+        >
         <View style={styles.loginBrandRow}>
           <View style={styles.brandMarkLarge}><Text style={styles.brandLetterLarge}>A</Text></View>
           <View>
@@ -376,7 +445,8 @@ function LoginScreen({
           {message ? <Text style={styles.errorText}>{message}</Text> : null}
         </View>
         <Text style={styles.loginFoot}>Student access only. Faculty, parents, staff and administrators continue using the existing web application.</Text>
-      </ScrollView>
+        </ScrollView>
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }
@@ -896,22 +966,22 @@ const styles = StyleSheet.create({
   avatarButton: { width: 36, height: 36, borderRadius: 18, backgroundColor: C.greenSoft, alignItems: "center", justifyContent: "center" },
   avatarText: { color: C.green, fontSize: 15, fontWeight: "800" },
   contentScroll: { flex: 1 },
-  content: { paddingHorizontal: 18, paddingTop: 22, paddingBottom: 28 },
+  content: { flexGrow: 1, paddingHorizontal: 18, paddingTop: 20, paddingBottom: 28 },
   homeIntroRow: { flexDirection: "row", alignItems: "flex-start", justifyContent: "space-between", marginBottom: 20 },
   homeIntroCopy: { flex: 1, paddingRight: 12 },
   eyebrow: { color: C.green, fontSize: 10, fontWeight: "900", letterSpacing: 1.4 },
-  homeTitle: { color: C.ink, fontSize: 29, fontWeight: "800", letterSpacing: -0.8, marginTop: 6 },
-  homeSubtitle: { color: C.muted, fontSize: 13, marginTop: 5 },
+  homeTitle: { color: C.ink, fontSize: 28, fontWeight: "800", letterSpacing: -0.8, marginTop: 6, flexShrink: 1 },
+  homeSubtitle: { color: C.muted, fontSize: 13, marginTop: 5, flexShrink: 1 },
   notificationButton: { width: 42, height: 42, borderRadius: 14, backgroundColor: C.surface, borderWidth: 1, borderColor: C.border, alignItems: "center", justifyContent: "center" },
   notificationGlyph: { color: C.green, fontSize: 26, lineHeight: 29 },
   notificationDot: { position: "absolute", top: 8, right: 8, width: 7, height: 7, borderRadius: 4, backgroundColor: C.red },
   metricsGrid: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", rowGap: 10, marginBottom: 13 },
-  metricCard: { width: "48.3%", minHeight: 115, borderRadius: 17, padding: 15, borderWidth: 1 },
+  metricCard: { width: "48%", minWidth: 0, minHeight: 110, borderRadius: 16, padding: 13, borderWidth: 1 },
   metricGreen: { backgroundColor: C.greenSoft, borderColor: "#D7E5D8" },
   metricAmber: { backgroundColor: C.amberSoft, borderColor: "#F0E2C8" },
   metricNeutral: { backgroundColor: C.surface, borderColor: C.border },
   metricLabel: { color: C.muted, fontSize: 11, fontWeight: "700" },
-  metricValue: { color: C.ink, fontSize: 23, fontWeight: "800", marginTop: 12 },
+  metricValue: { color: C.ink, fontSize: 22, fontWeight: "800", marginTop: 10, flexShrink: 1 },
   metricDetail: { color: C.muted, fontSize: 10, marginTop: 3 },
   card: { backgroundColor: C.surface, borderRadius: 18, borderWidth: 1, borderColor: C.border, padding: 16, marginBottom: 12 },
   attendanceCard: { padding: 18 },
@@ -923,12 +993,12 @@ const styles = StyleSheet.create({
   progressFill: { height: 9, backgroundColor: C.green, borderRadius: 10 },
   smallMuted: { color: C.muted, fontSize: 11 },
   sectionHeading: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 14, marginBottom: 9, paddingHorizontal: 2 },
-  sectionTitle: { color: C.ink, fontSize: 16, fontWeight: "800" },
+  sectionTitle: { color: C.ink, fontSize: 16, fontWeight: "800", flexShrink: 1 },
   sectionAction: { color: C.green, fontSize: 11, fontWeight: "800" },
   classRow: { flexDirection: "row", alignItems: "center", paddingVertical: 11, borderBottomWidth: 1, borderBottomColor: C.border },
   classTimeBox: { width: 78, paddingVertical: 9, paddingHorizontal: 8, backgroundColor: C.greenSoft, borderRadius: 10, marginRight: 12 },
   classTime: { color: C.green, fontSize: 10, fontWeight: "800", textAlign: "center" },
-  listMain: { flex: 1 },
+  listMain: { flex: 1, minWidth: 0 },
   listTitle: { color: C.ink, fontSize: 13, fontWeight: "800" },
   listMeta: { color: C.muted, fontSize: 10, marginTop: 4, lineHeight: 15 },
   listRow: { flexDirection: "row", alignItems: "center", paddingVertical: 13, borderBottomWidth: 1, borderBottomColor: C.border, gap: 10 },
@@ -942,7 +1012,7 @@ const styles = StyleSheet.create({
   statusText: { color: C.ink, fontSize: 9, fontWeight: "800", textTransform: "capitalize" },
   emptyText: { color: C.muted, fontSize: 12, lineHeight: 18, paddingVertical: 8 },
   pageTitleBlock: { marginBottom: 18 },
-  pageTitle: { color: C.ink, fontSize: 26, fontWeight: "900", letterSpacing: -0.6, marginTop: 6 },
+  pageTitle: { color: C.ink, fontSize: 25, fontWeight: "900", letterSpacing: -0.6, marginTop: 6, flexShrink: 1 },
   pageSubtitle: { color: C.muted, fontSize: 12, lineHeight: 18, marginTop: 5 },
   daySelector: { gap: 7, paddingBottom: 14 },
   dayChip: { width: 47, height: 61, borderRadius: 13, backgroundColor: C.surface, borderWidth: 1, borderColor: C.border, alignItems: "center", justifyContent: "center" },
@@ -965,13 +1035,13 @@ const styles = StyleSheet.create({
   markValueBox: { alignItems: "flex-end", minWidth: 70 },
   markValue: { color: C.green, fontSize: 15, fontWeight: "900" },
   feeSummary: { backgroundColor: C.green, borderColor: C.green, padding: 19 },
-  feeBalance: { color: "#FFFFFF", fontSize: 31, fontWeight: "900", marginTop: 9 },
+  feeBalance: { color: "#FFFFFF", fontSize: 28, fontWeight: "900", marginTop: 9, flexShrink: 1 },
   feeStats: { flexDirection: "row", marginTop: 19, paddingTop: 14, borderTopWidth: 1, borderTopColor: "rgba(255,255,255,0.22)" },
   feeStat: { flex: 1 },
   feeStatValue: { color: "#FFFFFF", fontSize: 14, fontWeight: "800" },
   feeRow: { flexDirection: "row", alignItems: "center", paddingVertical: 13, borderBottomWidth: 1, borderBottomColor: C.border, gap: 10 },
   feeSmall: { color: C.muted, fontSize: 10, marginTop: 5 },
-  feeDue: { fontSize: 13, fontWeight: "900" },
+  feeDue: { fontSize: 13, fontWeight: "900", maxWidth: 112, flexShrink: 1, textAlign: "right" },
   feeDueOpen: { color: C.red },
   feeDuePaid: { color: C.green },
   noticeText: { color: C.muted, fontSize: 10, lineHeight: 15, marginTop: 2, paddingHorizontal: 3 },
@@ -985,7 +1055,7 @@ const styles = StyleSheet.create({
   backHeader: { flexDirection: "row", alignItems: "center", marginBottom: 14, gap: 10 },
   backButton: { width: 34, height: 34, borderRadius: 11, backgroundColor: C.surface, borderWidth: 1, borderColor: C.border, alignItems: "center", justifyContent: "center" },
   backGlyph: { color: C.green, fontSize: 25, lineHeight: 27, marginTop: -3 },
-  backTitle: { flex: 1, color: C.ink, fontSize: 18, fontWeight: "900" },
+  backTitle: { flex: 1, minWidth: 0, color: C.ink, fontSize: 18, fontWeight: "900" },
   profileName: { color: C.ink, fontSize: 18, fontWeight: "900" },
   profileField: { paddingVertical: 11, borderBottomWidth: 1, borderBottomColor: C.border },
   profileLabel: { color: C.muted, fontSize: 10, fontWeight: "700" },
@@ -1006,24 +1076,24 @@ const styles = StyleSheet.create({
   loadingTitle: { color: C.ink, fontSize: 15, fontWeight: "900", letterSpacing: 2.5, marginTop: 13 },
   loadingLabel: { color: C.muted, fontSize: 11, marginTop: 12 },
   loginSafe: { flex: 1, backgroundColor: C.canvas },
-  loginContent: { flexGrow: 1, justifyContent: "center", paddingHorizontal: 23, paddingVertical: 34 },
-  loginBrandRow: { flexDirection: "row", alignItems: "center", marginBottom: 52 },
+  loginContent: { flexGrow: 1, justifyContent: "center", paddingHorizontal: 23, paddingVertical: 24 },
+  loginBrandRow: { flexDirection: "row", alignItems: "center", marginBottom: 32 },
   brandMarkLarge: { width: 48, height: 48, borderRadius: 15, backgroundColor: C.green, alignItems: "center", justifyContent: "center", marginRight: 12 },
   brandLetterLarge: { color: "#FFFFFF", fontSize: 25, fontWeight: "900" },
   brandNameLarge: { color: C.ink, fontSize: 17, fontWeight: "900", letterSpacing: 1.9 },
   brandCaptionLarge: { color: C.muted, fontSize: 9, fontWeight: "800", letterSpacing: 1.4, marginTop: 3 },
   loginIntro: { marginBottom: 22 },
   loginEyebrow: { color: C.green, fontSize: 9, fontWeight: "900", letterSpacing: 1.5 },
-  loginTitle: { color: C.ink, fontSize: 31, fontWeight: "900", letterSpacing: -0.8, marginTop: 8 },
+  loginTitle: { color: C.ink, fontSize: 29, fontWeight: "900", letterSpacing: -0.8, marginTop: 8, flexShrink: 1 },
   loginSubtitle: { color: C.muted, fontSize: 12, lineHeight: 19, marginTop: 8, maxWidth: 300 },
-  loginCard: { padding: 19, backgroundColor: C.surface, borderRadius: 20, borderWidth: 1, borderColor: C.border },
+  loginCard: { padding: 16, backgroundColor: C.surface, borderRadius: 20, borderWidth: 1, borderColor: C.border },
   fieldLabel: { color: C.ink, fontSize: 11, fontWeight: "800", marginBottom: 7, marginTop: 11 },
   input: { minHeight: 49, borderWidth: 1, borderColor: C.border, borderRadius: 12, paddingHorizontal: 13, color: C.ink, backgroundColor: "#FCFCFA", fontSize: 13 },
   cancelMfa: { alignItems: "center", paddingVertical: 14 },
   cancelMfaText: { color: C.green, fontSize: 11, fontWeight: "800" },
   loginFoot: { textAlign: "center", color: C.muted, fontSize: 10, lineHeight: 16, marginTop: 20, paddingHorizontal: 12 },
   tabBar: { minHeight: 67, paddingHorizontal: 6, flexDirection: "row", justifyContent: "space-around", alignItems: "center", borderTopWidth: 1, borderTopColor: C.border, backgroundColor: C.surface, paddingBottom: Platform.OS === "ios" ? 3 : 5 },
-  tabButton: { flex: 1, alignItems: "center", justifyContent: "center", paddingTop: 7 },
+  tabButton: { flex: 1, minWidth: 0, alignItems: "center", justifyContent: "center", paddingTop: 7 },
   tabGlyphWrap: { minWidth: 39, height: 29, borderRadius: 11, alignItems: "center", justifyContent: "center", position: "relative" },
   tabGlyphWrapActive: { backgroundColor: C.greenSoft },
   tabGlyph: { color: C.muted, fontSize: 18, fontWeight: "700" },
