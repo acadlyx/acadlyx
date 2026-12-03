@@ -41,7 +41,7 @@ function routeIsAllowedForRole(pathname: string, _role: string | null, roles: st
   return canAccessRoute(pathname, roles, permissions, tenantFeatures);
 }
 
-export function DashboardShell({ title, subtitle, children, allowedRoles, forceShell = false, moduleLauncherPosition = "before-content" }: { title: string; subtitle?: string; children: ReactNode; allowedRoles?: string[]; forceShell?: boolean; moduleLauncherPosition?: "before-content" | "after-content" | "hidden" }) {
+export function DashboardShell({ title, subtitle, children, allowedRoles, forceShell = false, moduleLauncherPosition = "after-content" }: { title: string; subtitle?: string; children: ReactNode; allowedRoles?: string[]; forceShell?: boolean; moduleLauncherPosition?: "before-content" | "after-content" | "hidden" }) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const router = useRouter();
