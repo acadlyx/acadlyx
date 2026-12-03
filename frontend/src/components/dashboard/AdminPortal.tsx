@@ -27,6 +27,7 @@ import { SvgIcon } from "@/components/dashboard/UnifiedDashboardFrame";
 import { DashboardShell } from "@/components/dashboard/DashboardShell";
 import { DashboardCard } from "@/components/dashboard/DashboardCard";
 import { DashboardPageHeader } from "@/components/dashboard/DashboardPageHeader";
+import { WorkspaceModuleLauncher } from "@/components/dashboard/WorkspaceModuleLauncher";
 import { ErrorState, LoadingState } from "@/components/ui/AcadlyxDesignSystem";
 
 const METRICS: [
@@ -190,29 +191,7 @@ export function AdminPortal() {
               </p>
             </DashboardCard>
 
-            <DashboardCard title="Operate by domain">
-              <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-                {navigation.map((item) => (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    className="group flex min-w-0 items-start gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4 transition hover:border-slate-300 hover:bg-slate-100"
-                  >
-                    <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#edf3ee] text-[#315c4a]">
-                      <SvgIcon name={item.icon} className="h-5 w-5" />
-                    </span>
-                    <span className="min-w-0">
-                      <span className="block text-sm font-semibold text-slate-900">
-                        {item.label}
-                      </span>
-                      <span className="mt-1 block text-xs leading-5 text-slate-500">
-                        {item.description}
-                      </span>
-                    </span>
-                  </Link>
-                ))}
-              </div>
-            </DashboardCard>
+            <WorkspaceModuleLauncher navigation={navigation} />
           </>
         ) : null}
       </div>
