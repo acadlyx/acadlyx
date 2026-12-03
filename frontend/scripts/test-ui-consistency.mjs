@@ -89,6 +89,7 @@ assert.match(hrPage, /canManageHr \\? listEligibleUsers\\(\\) : Promise\\.resolv
 assert.match(leaveManagementPage, /user\\?\\.permissions\\.includes\\("leave\\.read"\\)[\\s\\S]{0,120}<DataExportActions type="leave-requests"/, "leave exports must appear in Leave Management, not as a duplicate HR toolbar");
 
 assert.match(auth, /CURRENT_USER_CACHE_KEY/, "same-tab current-user snapshot must persist across full page refreshes");
+assert.match(auth, /preserveUserCache: true/, "access-token rotation must preserve the same user's session snapshot");
 assert.match(auth, /export function restoreCachedCurrentUser/, "the auth layer must synchronously restore the per-tab user snapshot");
 assert.ok(auth.includes("persistCurrentUserSnapshot(user)"), "freshly verified identities must refresh the per-tab snapshot");
 assert.ok(auth.includes("removeCurrentUserSnapshot();"), "logout and account changes must clear the cached identity snapshot");
