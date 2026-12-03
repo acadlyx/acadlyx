@@ -236,4 +236,5 @@ export function RoleWorkspaceLanding({
         ) : null}
       </div>
     </DashboardShell>
+  );
 }
