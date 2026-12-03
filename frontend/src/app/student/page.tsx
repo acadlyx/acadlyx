@@ -2,16 +2,101 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 import { ClassSchedule } from "@/components/dashboard/ClassSchedule";
 import { DashboardPageHeader } from "@/components/dashboard/DashboardPageHeader";
 import { DashboardCard } from "@/components/dashboard/DashboardCard";
 import { DashboardShell } from "@/components/dashboard/DashboardShell";
 import { ErrorState, LoadingState } from "@/components/ui/AcadlyxDesignSystem";
-import { AuthRequiredError, isAuthenticated } from "@/lib/auth";
+import {
+  AuthRequiredError,
+  getCurrentUser,
+  isAuthenticated,
+  restoreCachedCurrentUser,
+  STUDENT_DASHBOARD_CACHE_KEY,
+} from "@/lib/auth";
 import { getMyDashboard } from "@/lib/studentApi";
 import type { StudentDashboardData } from "@/types/dashboard";
+
+const STUDENT_DAY_CACHE_VERSION = 1;
+const STUDENT_DAY_CACHE_TTL_MS = 12 * 60 * 60 * 1000;
+
+type StudentDaySnapshot = {
+  version: typeof STUDENT_DAY_CACHE_VERSION;
+  userId: string;
+  dateKey: string;
+  fetchedAt: number;
+  data: StudentDashboardData;
+};
+
+function localDateKey(date = new Date()): string {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
+function isStudentDashboardData(value: unknown): value is StudentDashboardData {
+  if (!value || typeof value !== "object") return false;
+  const candidate = value as Partial<StudentDashboardData>;
+  return Boolean(
+    candidate.student &&
+    typeof candidate.student.firstName === "string" &&
+    typeof candidate.student.lastName === "string" &&
+    Array.isArray(candidate.todaysClasses) &&
+    Array.isArray(candidate.assignments) &&
+    Array.isArray(candidate.announcements) &&
+    typeof candidate.attendancePercentage === "number"
+  );
+}
+
+function readStudentDaySnapshot(userId: string): StudentDashboardData | null {
+  try {
+    const raw = window.sessionStorage.getItem(STUDENT_DASHBOARD_CACHE_KEY);
+    if (!raw) return null;
+
+    const snapshot = JSON.parse(raw) as Partial<StudentDaySnapshot>;
+    const isFreshEnough =
+      typeof snapshot.fetchedAt === "number" &&
+      Date.now() - snapshot.fetchedAt <= STUDENT_DAY_CACHE_TTL_MS;
+
+    if (
+      snapshot.version !== STUDENT_DAY_CACHE_VERSION ||
+      snapshot.userId !== userId ||
+      snapshot.dateKey !== localDateKey() ||
+      !isFreshEnough ||
+      !isStudentDashboardData(snapshot.data)
+    ) {
+      window.sessionStorage.removeItem(STUDENT_DASHBOARD_CACHE_KEY);
+      return null;
+    }
+
+    return snapshot.data;
+  } catch {
+    try {
+      window.sessionStorage.removeItem(STUDENT_DASHBOARD_CACHE_KEY);
+    } catch {
+      // Ignore unavailable session storage.
+    }
+    return null;
+  }
+}
+
+function persistStudentDaySnapshot(userId: string, data: StudentDashboardData): void {
+  try {
+    const snapshot: StudentDaySnapshot = {
+      version: STUDENT_DAY_CACHE_VERSION,
+      userId,
+      dateKey: localDateKey(),
+      fetchedAt: Date.now(),
+      data,
+    };
+    window.sessionStorage.setItem(STUDENT_DASHBOARD_CACHE_KEY, JSON.stringify(snapshot));
+  } catch {
+    // Dashboard data caching is an enhancement; the live API remains authoritative.
+  }
+}
 
 function greeting() {
   const hour = new Date().getHours();
@@ -26,32 +111,63 @@ export default function StudentDashboardPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  async function load() {
-    setLoading(true);
+  const load = useCallback(async (options: { background?: boolean; isActive?: () => boolean } = {}) => {
+    const background = options.background ?? false;
+    const isActive = options.isActive ?? (() => true);
+
+    if (!isAuthenticated()) {
+      router.replace("/login");
+      return;
+    }
+
+    if (!background) setLoading(true);
     setError("");
 
     try {
-      if (!isAuthenticated()) {
-        router.replace("/login");
-        return;
-      }
+      const [currentUser, dashboard] = await Promise.all([
+        getCurrentUser(),
+        getMyDashboard(),
+      ]);
 
-      setData(await getMyDashboard());
+      if (!isActive()) return;
+      setData(dashboard);
+      persistStudentDaySnapshot(currentUser.id, dashboard);
     } catch (err) {
+      if (!isActive()) return;
       if (err instanceof AuthRequiredError) {
         router.replace("/login");
         return;
       }
 
-      setError(err instanceof Error ? err.message : "Unable to load your workspace.");
+      // When a same-day snapshot is visible, keep it on screen if the
+      // background refresh fails. A cold load still reports the real error.
+      if (!background) {
+        setError(err instanceof Error ? err.message : "Unable to load your workspace.");
+      }
     } finally {
-      setLoading(false);
+      if (isActive()) setLoading(false);
     }
-  }
+  }, [router]);
 
   useEffect(() => {
-    void load();
-  }, []);
+    let active = true;
+    const cachedUser = restoreCachedCurrentUser();
+    const cachedData = cachedUser ? readStudentDaySnapshot(cachedUser.id) : null;
+
+    if (cachedData) {
+      setData(cachedData);
+      setLoading(false);
+    }
+
+    void load({
+      background: Boolean(cachedData),
+      isActive: () => active,
+    });
+
+    return () => {
+      active = false;
+    };
+  }, [load]);
 
   return (
     <DashboardShell
