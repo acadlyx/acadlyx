@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { DashboardShell } from "@/components/dashboard/DashboardShell";
 import DataExportActions from "@/components/dashboard/DataExportActions";
-import { AuthRequiredError, isAuthenticated } from "@/lib/auth";
+import { AuthRequiredError, getCurrentUser, isAuthenticated } from "@/lib/auth";
 import {
   DepartmentOption,
   EMPLOYEE_STATUSES,
@@ -71,6 +71,9 @@ export default function HrPage() {
 
   const load = useCallback(async () => {
     try {
+      const currentUser = await getCurrentUser();
+      const canManageHr = currentUser.permissions.includes("hr.manage");
+      setUserPermissions(currentUser.permissions);
       const [list, deptOptions, eligible] = await Promise.all([
         listEmployees({
           page,
@@ -80,10 +83,8 @@ export default function HrPage() {
           employmentType: employmentTypeFilter || undefined,
         }),
         departments.length ? Promise.resolve(departments) : listDepartmentOptions(),
-        listEligibleUsers(),
+        canManageHr ? listEligibleUsers() : Promise.resolve([]),
       ]);
-      const currentUser = await import("@/lib/auth").then(({ getCurrentUser }) => getCurrentUser());
-      setUserPermissions(currentUser?.permissions ?? []);
       setItems(list.items);
       setSummary(list.summary);
       setTotalPages(list.totalPages);
@@ -186,7 +187,6 @@ export default function HrPage() {
     <DashboardShell title="HR Management" subtitle="Employee records and departments" allowedRoles={["HR"]}>
       <main className="mx-auto w-full max-w-7xl space-y-6 p-4 sm:p-6 lg:p-8">
         <DataExportActions type="employees" filters={{ ...(search.trim() ? { search: search.trim() } : {}), ...(status ? { status } : {}), ...(departmentFilter ? { departmentId: departmentFilter } : {}), ...(employmentTypeFilter ? { employmentType: employmentTypeFilter } : {}) }} compact />
-        <DataExportActions type="leave-requests" compact />
         <section className="flex flex-col gap-5 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8 lg:flex-row lg:items-end lg:justify-between">
           <div>
             
