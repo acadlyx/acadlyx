@@ -14,7 +14,8 @@ import { getAdminNavigation } from "@/lib/adminNavigation";
 import { workspaceGet } from "@/lib/workspaceCache";
 import { getErpWorkspace, getErpWorkspaceSummary } from "@/lib/erpApi";
 import { GlobalSearchBar } from "./GlobalSearchBar";
-import { WorkspaceContextHeader } from "./WorkspaceContextHeader";\nimport { WorkspaceModuleLauncher } from "./WorkspaceModuleLauncher";
+import { WorkspaceContextHeader } from "./WorkspaceContextHeader";
+import { WorkspaceModuleLauncher } from "./WorkspaceModuleLauncher";
 
 const ROLE_ROUTE_OVERRIDES: Record<string, Record<string, string>> = {
   CHAIRMAN: { "/reports": "/chairman/reports", "/examinations": "/chairman/examinations", "/fees": "/chairman/fees", "/fees/structures": "/chairman/fees/structures", "/fees/collections": "/chairman/fees/collections", "/students": "/chairman/students", "/chairman/notices": "/chairman/notices", "/chairman/notifications": "/chairman/notifications", "/chairman/events-gallery": "/chairman/events-gallery" },
@@ -42,6 +43,7 @@ function routeIsAllowedForRole(pathname: string, _role: string | null, roles: st
 
 export function DashboardShell({ title, subtitle, children, allowedRoles, forceShell = false }: { title: string; subtitle?: string; children: ReactNode; allowedRoles?: string[]; forceShell?: boolean }) {
   const pathname = usePathname();
+  const searchParams = useSearchParams();
   const router = useRouter();
   const workspaceShell = useWorkspaceShellContext();
   const embeddedInWorkspaceShell = Boolean(workspaceShell) && !forceShell;
@@ -202,6 +204,7 @@ export function DashboardShell({ title, subtitle, children, allowedRoles, forceS
 
   const roles = user.roles?.length ? user.roles : allowedRoles || [];
   const role = getPrimaryRole(roles);
+  const isWorkspaceLanding = pathname === workspaceHome(roles) && !searchParams.toString();
   async function signOut() { await logout(); router.replace("/login"); }
 
   if (embeddedInWorkspaceShell) return <>{children}</>;
