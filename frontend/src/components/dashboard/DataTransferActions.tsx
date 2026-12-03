@@ -15,6 +15,7 @@ export default function DataTransferActions({ type, compact = false }: { type: D
   const inputRef = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
+  const [exportFormat, setExportFormat] = useState<"xlsx" | "csv" | "docx" | "pdf" | "json">("xlsx");
   const [errors, setErrors] = useState<Array<{ row?: number; message: string }>>([]);
 
   async function waitForJob(jobId: string) {
@@ -53,11 +54,17 @@ export default function DataTransferActions({ type, compact = false }: { type: D
       <button type="button" disabled={busy} onClick={() => inputRef.current?.click()} className="rounded-xl border border-slate-300 bg-slate-100 px-3 py-2 text-xs font-black text-slate-800 hover:border-blue-300 hover:bg-blue-50 disabled:opacity-50">
         {busy ? "Importing…" : `Import ${labels[type]}`}
       </button>
-      <button type="button" disabled={busy} onClick={() => void exportData(type, "xlsx").catch((e) => setMessage(e.message))} className="rounded-xl border border-slate-300 bg-slate-100 px-3 py-2 text-xs font-black text-slate-800 hover:border-blue-300 hover:bg-blue-50 disabled:opacity-50">Export XLSX</button>
-      <button type="button" disabled={busy} onClick={() => void exportData(type, "csv").catch((e) => setMessage(e.message))} className="rounded-xl border border-slate-300 bg-slate-100 px-3 py-2 text-xs font-black text-slate-800 hover:border-blue-300 hover:bg-blue-50 disabled:opacity-50">Export CSV</button>
-      <button type="button" disabled={busy} onClick={() => void exportData(type, "docx").catch((e) => setMessage(e.message))} className="rounded-xl border border-slate-300 bg-slate-100 px-3 py-2 text-xs font-black text-slate-800 hover:border-blue-300 hover:bg-blue-50 disabled:opacity-50">Export DOCX</button>
-      <button type="button" disabled={busy} onClick={() => void exportData(type, "pdf").catch((e) => setMessage(e.message))} className="rounded-xl border border-slate-300 bg-slate-100 px-3 py-2 text-xs font-black text-slate-800 hover:border-blue-300 hover:bg-blue-50 disabled:opacity-50">Export PDF</button>
-      <button type="button" disabled={busy} onClick={() => void exportData(type, "json").catch((e) => setMessage(e.message))} className="rounded-xl border border-slate-300 bg-slate-100 px-3 py-2 text-xs font-black text-slate-800 hover:border-blue-300 hover:bg-blue-50 disabled:opacity-50">Export JSON</button>
+      <label className="flex items-center gap-2 text-xs font-semibold text-slate-600">
+        Format
+        <select aria-label="Export format" value={exportFormat} onChange={(event) => setExportFormat(event.target.value as typeof exportFormat)} disabled={busy} className="rounded-lg border border-slate-300 bg-white px-2 py-2 text-xs font-semibold text-slate-800">
+          <option value="xlsx">Excel (XLSX)</option>
+          <option value="csv">CSV</option>
+          <option value="docx">Word (DOCX)</option>
+          <option value="pdf">PDF</option>
+          <option value="json">JSON</option>
+        </select>
+      </label>
+      <button type="button" disabled={busy} onClick={() => void exportData(type, exportFormat).then(() => setMessage("Export downloaded.")).catch((e) => setMessage(e instanceof Error ? e.message : "Export failed."))} className="rounded-xl border border-slate-300 bg-slate-100 px-3 py-2 text-xs font-black text-slate-800 hover:border-[#315c4a] hover:bg-[#edf3ee] disabled:opacity-50">Export</button>
       <button type="button" disabled={busy} onClick={() => void printExport(type).catch((e) => setMessage(e.message))} className="rounded-xl border border-slate-300 bg-slate-100 px-3 py-2 text-xs font-black text-slate-800 hover:border-blue-300 hover:bg-blue-50 disabled:opacity-50">Print</button>
       {message && <span role="status" className="basis-full text-xs text-slate-600">{message}</span>}
       {errors.length > 0 && <div className="basis-full rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-700"><p className="font-black">Row-level errors</p><ul className="mt-2 max-h-48 space-y-1 overflow-y-auto">{errors.slice(0, 100).map((item, index) => <li key={`${item.row ?? "row"}-${index}`}>Row {item.row ?? "?"}: {item.message}</li>)}</ul>{errors.length > 100 && <p className="mt-2 font-semibold">Showing the first 100 errors.</p>}</div>}
