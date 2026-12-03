@@ -6,7 +6,9 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 
 import {
   AuthRequiredError,
+  getCachedCurrentUser,
   getCurrentUser,
+  restoreCachedCurrentUser,
   type AuthUser,
 } from "@/lib/auth";
 import {
@@ -102,9 +104,29 @@ export function ProtectedRouteBoundary({
       };
     }
 
-    // Never carry a previously authorized route decision into a new path.
-    setState("checking");
-    setValidatedPath(null);
+    // A same-tab session snapshot lets the workspace render immediately
+    // after a hard refresh. It is not the final auth decision: /auth/me is
+    // still revalidated below, and protected API routes enforce permissions.
+    const cachedUser = getCachedCurrentUser() ?? restoreCachedCurrentUser();
+    const cachedRouteAllowed =
+      Boolean(cachedUser) &&
+      pathname !== "/director/operations" &&
+      canAccessRoute(
+        route,
+        cachedUser!.roles,
+        cachedUser!.permissions,
+        cachedUser!.tenantFeatures || [],
+      );
+
+    if (cachedRouteAllowed && cachedUser) {
+      setUser(cachedUser);
+      setState("authenticated");
+      setValidatedPath(pathname);
+    } else {
+      // Never carry a cached allow decision into a route the snapshot denies.
+      setState("checking");
+      setValidatedPath(null);
+    }
 
     getCurrentUser()
       .then((currentUser) => {
