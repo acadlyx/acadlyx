@@ -59,9 +59,9 @@ export function navigationIconKey(item: DashboardNavigationItem) {
   if (/examin|assessment|results?|grades?|marks?/.test(text)) return "exam";
   if (/admission|applicants?|enrol+/.test(text)) return "admissions";
   if (/placement|career|recruit|job opening|offers?|companies/.test(text)) return "placement";
-  if (/human resources|\\bhr\\b|payroll|leave management|employees?/.test(text)) return "hr";
-  if (/technology|\\bit\\b|servers?|integrations?|support tickets?|devices?|infrastructure/.test(text)) return "technology";
-  if (/\\bcms\\b|site content|website|pages? and content/.test(text)) return "cms";
+  if (/human resources|\bhr\b|payroll|leave management|employees?/.test(text)) return "hr";
+  if (/technology|\bit\b|servers?|integrations?|support tickets?|devices?|infrastructure/.test(text)) return "technology";
+  if (/\bcms\b|site content|website|pages? and content/.test(text)) return "cms";
   if (/events?|gallery|clubs?|societies|activities/.test(text)) return "community";
   if (/overview|dashboard|platform/.test(text)) return "dashboard";
   if (/user|people|parent|section|faculty|staff/.test(text)) return "people";

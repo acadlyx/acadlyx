@@ -19,6 +19,7 @@ const dashboardShell = read("src/components/dashboard/DashboardShell.tsx");
 const roleWorkspaceLanding = read("src/components/dashboard/RoleWorkspaceLanding.tsx");
 const dataTransferActions = read("src/components/dashboard/DataTransferActions.tsx");
 const workspaceModuleLauncher = read("src/components/dashboard/WorkspaceModuleLauncher.tsx");
+const workspaceFrame = read("src/components/dashboard/UnifiedDashboardFrame.tsx");
 
 const faculty = read("src/app/faculty/page.tsx");
 const intelligence = read("src/app/intelligence/page.tsx");
@@ -89,6 +90,10 @@ assert.match(workspaceModuleLauncher, /font-mono text-\[10px\]/, "module links m
 assert.match(workspaceModuleLauncher, /border-b border-\[#e5ded3\]/, "module links must use the editorial row treatment");
 assert.doesNotMatch(workspaceModuleLauncher, /min-h-\[148px\]|items-center justify-center gap-4|rounded-xl border border-\[#e5ddd1\]/, "module launchers must not use generic centered icon tiles");
 assert.match(workspaceModuleLauncher, /aria-label="Workspace modules"/, "the module collection must remain accessible");
+for (const icon of ["attendance", "timetable", "library", "reports", "procurement", "communication", "accreditation"]) {
+  assert.match(workspaceFrame, new RegExp(`return "\\${icon}"`), `workspace navigation must use a distinct ${icon} icon`);
+}
+
 
 assert.equal((dataTransferActions.match(/>Export<\/button>/g) || []).length, 1, "workspace data transfer must expose exactly one Export action");
 assert.match(dataTransferActions, /aria-label="Export format"/, "workspace export formats must be selected from one format control");
