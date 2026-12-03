@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import { ClassSchedule } from "@/components/dashboard/ClassSchedule";
+import { DashboardPageHeader } from "@/components/dashboard/DashboardPageHeader";
 import { DashboardCard } from "@/components/dashboard/DashboardCard";
 import { DashboardShell } from "@/components/dashboard/DashboardShell";
 import { ErrorState, LoadingState } from "@/components/ui/AcadlyxDesignSystem";
@@ -94,22 +95,21 @@ function StudentDayOverview({ data }: { data: StudentDashboardData }) {
 
   return (
     <div className="acadlyx-content-dashboard space-y-6">
-      <header className="flex flex-wrap items-end justify-between gap-4 border-b border-slate-200 pb-5">
-        <div className="min-w-0">
-          <p className="text-sm font-semibold text-[#315c4a]">{greeting()}, {student.firstName}</p>
-          <h1 className="mt-1 text-2xl font-semibold tracking-tight text-slate-950 sm:text-3xl">
-            Wishing you a good day.
-          </h1>
-          <p className="mt-2 text-sm text-slate-600">
-            {[program?.name, sectionLabel, student.rollNumber ? `Roll no. ${student.rollNumber}` : null]
-              .filter(Boolean)
-              .join(" · ")}
-          </p>
-        </div>
-        <Link href="/student/profile" className="acadlyx-button acadlyx-button-secondary">
-          My profile
-        </Link>
-      </header>
+      <div className="space-y-3">
+        <DashboardPageHeader
+          title={`${greeting()}, ${student.firstName}. Wishing you a good day.`}
+          actions={
+            <Link href="/student/profile" className="acadlyx-button acadlyx-button-secondary">
+              My profile
+            </Link>
+          }
+        />
+        <p className="text-sm text-slate-600">
+          {[program?.name, sectionLabel, student.rollNumber ? `Roll no. ${student.rollNumber}` : null]
+            .filter(Boolean)
+            .join(" · ")}
+        </p>
+      </div>
 
       <section aria-label="Today's summary" className="grid gap-3 sm:grid-cols-3">
         <SummaryMetric
