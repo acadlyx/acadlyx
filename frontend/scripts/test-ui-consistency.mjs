@@ -86,9 +86,9 @@ assert.match(dashboardShell, /children\}\{isWorkspaceLanding && moduleLauncherPo
 assert.doesNotMatch(roleWorkspaceLanding, /Everything assigned to this workspace|ROLE_NAVIGATION|<Link/, "role workspace landing must not render a second module grid");
 assert.match(roleWorkspaceLanding, /Current workspace activity/, "role workspace landing must preserve its activity snapshot");
 assert.match(workspaceModuleLauncher, /groupModules/, "module launchers must be grouped by their workspace category");
-assert.match(workspaceModuleLauncher, /font-mono text-\[10px\]/, "module links must have a deliberate index treatment");
-assert.match(workspaceModuleLauncher, /border-b border-\[#e5ded3\]/, "module links must use the editorial row treatment");
-assert.doesNotMatch(workspaceModuleLauncher, /min-h-\[148px\]|items-center justify-center gap-4|rounded-xl border border-\[#e5ddd1\]/, "module launchers must not use generic centered icon tiles");
+assert.doesNotMatch(workspaceModuleLauncher, /font-mono text-\[10px\]|ModuleArrow|sequence \+=|\{index\}/, "module cards must not show sequence numbers or arrow indicators");
+assert.match(workspaceModuleLauncher, /rounded-xl border border-\[#e2dbd0\]/, "module launchers must render each module inside a rounded bordered card");
+assert.doesNotMatch(workspaceModuleLauncher, /min-h-\[148px\]|items-center justify-center gap-4|border-b border-\[#e5ded3\]/, "module launchers must not regress to oversized centered tiles or divider-only rows");
 assert.match(workspaceModuleLauncher, /aria-label="Workspace modules"/, "the module collection must remain accessible");
 for (const icon of ["attendance", "timetable", "library", "reports", "procurement", "communication", "accreditation"]) {
   assert.match(workspaceFrame, new RegExp(`return "${icon}"`), `workspace navigation must use a distinct ${icon} icon`);
