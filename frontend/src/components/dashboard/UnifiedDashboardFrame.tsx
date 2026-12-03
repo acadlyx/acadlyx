@@ -37,33 +37,46 @@ const ICONS: Record<string, string> = {
   cms: "M4 4h16v16H4zM7 8h10M7 12h6M7 16h10M16 11l2 2-2 2",
   community: "M12 3 14.4 8.5 20.5 9l-4.5 4 1.2 6-5.2-3-5.2 3 1.2-6-4.5-4 6.1-.5z",
   analytics: "M4 20V11M10 20V4M16 20v-7M22 20H2",
+  attendance: "M8 12.5 10.5 15 16 9.5M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z",
+  timetable: "M4 5h16v15H4zM8 3v4M16 3v4M4 9h16M8 13h3M14 13h2M8 16h3",
+  library: "M4 4.5h4v15H4zM10 4.5h4v15h-4zM16 4.5h4v15h-4zM5.5 7h1M11.5 7h1M17.5 7h1",
+  reports: "M4 19V9M10 19V5M16 19v-8M22 19H2M3 5l5-2 5 3 7-3",
+  procurement: "M4 7.5 12 3l8 4.5v9L12 21l-8-4.5zM4 7.5l8 4.5 8-4.5M12 12v9M8 5.2l8 4.5",
+  communication: "M4 5h16v11H9l-5 4V5ZM8 9h8M8 12h5",
+  accreditation: "M12 3 19 6v5c0 4.6-2.8 8.1-7 10-4.2-1.9-7-5.4-7-10V6zM9 12l2 2 4-4",
 };
 
 export function navigationIconKey(item: DashboardNavigationItem) {
   const text = `${item.label} ${item.icon || ""}`.toLowerCase();
   if (/finance|fees?|payments?|invoice|refund|expense|accounts?/.test(text)) return "finance";
+  if (/attendance|presence|absence|timekeeping/.test(text)) return "attendance";
+  if (/timetable|class schedule|calendar/.test(text)) return "timetable";
+  if (/library|books?|librarian/.test(text)) return "library";
+  if (/procurement|purchase|inventory|stock|assets?/.test(text)) return "procurement";
+  if (/communication|messages?|email|sms|campaign/.test(text)) return "communication";
+  if (/accreditation|compliance|quality assurance|audit/.test(text)) return "accreditation";
+  if (/reports?|analytics|intelligence|insights|performance/.test(text)) return "reports";
   if (/examin|assessment|results?|grades?|marks?/.test(text)) return "exam";
   if (/admission|applicants?|enrol+/.test(text)) return "admissions";
   if (/placement|career|recruit|job opening|offers?|companies/.test(text)) return "placement";
-  if (/human resources|\bhr\b|payroll|leave management|employees?/.test(text)) return "hr";
-  if (/technology|\bit\b|servers?|integrations?|support tickets?|devices?|infrastructure/.test(text)) return "technology";
-  if (/\bcms\b|site content|website|pages? and content/.test(text)) return "cms";
+  if (/human resources|\\bhr\\b|payroll|leave management|employees?/.test(text)) return "hr";
+  if (/technology|\\bit\\b|servers?|integrations?|support tickets?|devices?|infrastructure/.test(text)) return "technology";
+  if (/\\bcms\\b|site content|website|pages? and content/.test(text)) return "cms";
   if (/events?|gallery|clubs?|societies|activities/.test(text)) return "community";
-  if (/analytics|intelligence|insights|performance reports/.test(text)) return "analytics";
   if (/overview|dashboard|platform/.test(text)) return "dashboard";
   if (/user|people|parent|section|faculty|staff/.test(text)) return "people";
   if (/student/.test(text)) return "student";
   if (/department|organization|structure/.test(text)) return "organization";
   if (/program|semester|academic|obe|registration/.test(text)) return "academic";
-  if (/year|calendar|timetable/.test(text)) return "calendar";
-  if (/course|book|library|learning/.test(text)) return "book";
+  if (/year/.test(text)) return "calendar";
+  if (/course|learning/.test(text)) return "book";
   if (/offering|schedule/.test(text)) return "schedule";
   if (/campus|institution|building/.test(text)) return "building";
   if (/notice|announcement/.test(text)) return "notice";
   if (/notification|bell/.test(text)) return "bell";
   if (/import|export|transfer/.test(text)) return "import";
-  if (/document|certificate|report/.test(text)) return "document";
-  if (/security|permission|audit|access/.test(text)) return "shield";
+  if (/document|certificate/.test(text)) return "document";
+  if (/security|permission|access/.test(text)) return "shield";
   if (/setting|operation|maintenance/.test(text)) return "settings";
   return "document";
 }
