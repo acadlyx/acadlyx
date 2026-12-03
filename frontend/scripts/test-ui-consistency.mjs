@@ -91,7 +91,7 @@ assert.match(workspaceModuleLauncher, /border-b border-\[#e5ded3\]/, "module lin
 assert.doesNotMatch(workspaceModuleLauncher, /min-h-\[148px\]|items-center justify-center gap-4|rounded-xl border border-\[#e5ddd1\]/, "module launchers must not use generic centered icon tiles");
 assert.match(workspaceModuleLauncher, /aria-label="Workspace modules"/, "the module collection must remain accessible");
 for (const icon of ["attendance", "timetable", "library", "reports", "procurement", "communication", "accreditation"]) {
-  assert.match(workspaceFrame, new RegExp(`return "\\${icon}"`), `workspace navigation must use a distinct ${icon} icon`);
+  assert.match(workspaceFrame, new RegExp(`return "${icon}"`), `workspace navigation must use a distinct ${icon} icon`);
 }
 
 
