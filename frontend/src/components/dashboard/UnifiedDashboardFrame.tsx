@@ -39,7 +39,7 @@ const ICONS: Record<string, string> = {
   analytics: "M4 20V11M10 20V4M16 20v-7M22 20H2",
 };
 
-function iconKey(item: DashboardNavigationItem) {
+export function navigationIconKey(item: DashboardNavigationItem) {
   const text = `${item.label} ${item.icon || ""}`.toLowerCase();
   if (/finance|fees?|payments?|invoice|refund|expense|accounts?/.test(text)) return "finance";
   if (/examin|assessment|results?|grades?|marks?/.test(text)) return "exam";
@@ -91,13 +91,13 @@ function Brand({ logoUrl, institutionLogoUrl, collapsed }: { logoUrl?: string | 
 function NavigationLink({ item, pathname, collapsed, onNavigate }: { item: DashboardNavigationItem; pathname: string; collapsed: boolean; onNavigate?: () => void }) {
   const active = routeIsActive(pathname, item);
   return <Link href={item.disabled ? pathname : item.href} aria-current={active ? "page" : undefined} aria-disabled={item.disabled || undefined} title={collapsed ? item.label : undefined} onClick={(event) => { if (item.disabled) event.preventDefault(); else onNavigate?.(); }} data-active={active} data-disabled={item.disabled || undefined} className="acadlyx-sidebar-item group flex min-h-11 items-center gap-3 rounded-xl px-2.5 text-sm font-semibold">
-    <span className="acadlyx-sidebar-icon grid h-9 w-9 shrink-0 place-items-center rounded-lg"><SvgIcon name={iconKey(item)} /></span>
+    <span className="acadlyx-sidebar-icon grid h-9 w-9 shrink-0 place-items-center rounded-lg"><SvgIcon name={navigationIconKey(item)} /></span>
     {!collapsed && <span className="min-w-0 flex-1 truncate">{item.label}</span>}
     {!collapsed && item.badge !== undefined && <span className="rounded-full bg-white/10 px-2 py-0.5 text-[10px] font-black text-white">{item.badge}</span>}
   </Link>;
 }
 
-export function UnifiedDashboardFrame({ children, navigation = [], userName, userRole, institutionName, logoUrl, institutionLogoUrl, onSignOut }: { children: ReactNode; navigation?: DashboardNavigationItem[]; title?: string; subtitle?: string; userName?: string; userRole?: string; userEmail?: string; institutionName?: string; logoUrl?: string | null; institutionLogoUrl?: string | null; onSignOut?: () => void | Promise<void> }) {
+export function UnifiedDashboardFrame({ children, navigation = [], userName, userRole, institutionName, logoUrl, institutionLogoUrl, onSignOut, hideNavigation = false }: { children: ReactNode; navigation?: DashboardNavigationItem[]; title?: string; subtitle?: string; userName?: string; userRole?: string; userEmail?: string; institutionName?: string; logoUrl?: string | null; institutionLogoUrl?: string | null; onSignOut?: () => void | Promise<void>; hideNavigation?: boolean }) {
   const pathname = usePathname();
   const router = useRouter();
   const [collapsed, setCollapsed] = useState(false);
@@ -112,7 +112,7 @@ export function UnifiedDashboardFrame({ children, navigation = [], userName, use
     return [...map.entries()];
   }, [navigation]);
   const initials = useMemo(() => { const parts = (userName || "User").trim().split(/\s+/); return `${parts[0]?.[0] || "U"}${parts.length > 1 ? parts[parts.length - 1]?.[0] || "" : ""}`.toUpperCase(); }, [userName]);
-  useEffect(() => { setMobile(false); setMenu(false); }, [pathname]);
+  useEffect(() => { setMobile(false); setMenu(false); }, [pathname, hideNavigation]);
 
   useEffect(() => {
     if (!mobile) return;
@@ -168,10 +168,10 @@ export function UnifiedDashboardFrame({ children, navigation = [], userName, use
   }, [mobile]);
 
   async function signOut() { await onSignOut?.(); router.replace("/login"); }
-  const shellStyle = { "--sidebar-width": collapsed ? "var(--acadlyx-sidebar-width-collapsed)" : "var(--acadlyx-sidebar-width-expanded)" } as CSSProperties;
+  const shellStyle = { "--sidebar-width": hideNavigation ? "0px" : collapsed ? "var(--acadlyx-sidebar-width-collapsed)" : "var(--acadlyx-sidebar-width-expanded)" } as CSSProperties;
 
-  return <div className="acadlyx-dashboard-root min-h-screen" data-sidebar-collapsed={collapsed} style={shellStyle}>
-    <aside className="acadlyx-dashboard-sidebar fixed inset-y-0 left-0 hidden flex-col overflow-hidden border-r p-3 shadow-none lg:flex">
+  return <div className="acadlyx-dashboard-root min-h-screen" data-sidebar-collapsed={collapsed} data-navigation-hidden={hideNavigation} style={shellStyle}>
+    {!hideNavigation && <aside className="acadlyx-dashboard-sidebar fixed inset-y-0 left-0 hidden flex-col overflow-hidden border-r p-3 shadow-none lg:flex">
       <div className="flex h-14 shrink-0 items-center justify-center"><Brand logoUrl={logoUrl} institutionLogoUrl={institutionLogoUrl} collapsed={collapsed} /></div>
       <nav aria-label="Workspace navigation" className="acadlyx-dashboard-navigation mt-5 min-h-0 flex-1 overflow-y-auto space-y-5 pb-3 pr-1">
         {groups.map(([group, items]) => <div key={group}>{!collapsed && <p className="acadlyx-sidebar-group-label mb-2 px-2 text-[9px] font-black uppercase tracking-[0.18em]">{group}</p>}<div className="space-y-1">{items.map((item) => <NavigationLink key={`${item.href}-${item.label}`} item={item} pathname={pathname} collapsed={collapsed} />)}</div></div>)}
@@ -182,7 +182,7 @@ export function UnifiedDashboardFrame({ children, navigation = [], userName, use
     {mobile && <div className="fixed inset-0 z-[500] bg-slate-950/60 lg:hidden" role="presentation" onClick={() => setMobile(false)}><aside id="workspace-mobile-navigation" ref={mobileDrawerRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label="Mobile workspace navigation" className="flex h-[100dvh] w-[min(86vw,300px)] flex-col overflow-hidden border-r border-slate-700 bg-[var(--acadlyx-sidebar-bg)] p-4 text-white shadow-2xl" onClick={(event) => event.stopPropagation()}><div className="flex h-14 shrink-0 items-center justify-between"><Brand logoUrl={logoUrl} institutionLogoUrl={institutionLogoUrl} collapsed={false}/><button type="button" onClick={() => setMobile(false)} aria-label="Close navigation" className="grid min-h-11 min-w-11 place-items-center rounded-lg bg-white/10 text-white hover:bg-white/20"><span className="text-xl leading-none">×</span></button></div><nav className="acadlyx-dashboard-navigation mt-6 min-h-0 flex-1 overflow-y-auto space-y-1 pr-1">{groups.flatMap(([, items]) => items).map((item) => <NavigationLink key={`${item.href}-${item.label}`} item={item} pathname={pathname} collapsed={false} onNavigate={() => setMobile(false)} />)}</nav></aside></div>}
 
     <div className="acadlyx-dashboard-main min-w-0 max-w-full overflow-x-clip transition-[margin] duration-200">
-      <header className="acadlyx-dashboard-header sticky top-0 z-40 min-w-0 border-b shadow-none"><div className="flex min-h-[72px] min-w-0 items-center justify-between gap-2 px-3 sm:gap-3 sm:px-6"><div className="flex min-w-0 items-center gap-3"><button type="button" ref={mobileTriggerRef} onClick={() => setMobile(true)} aria-label="Open navigation" aria-controls="workspace-mobile-navigation" aria-expanded={mobile} className="grid min-h-11 min-w-11 shrink-0 place-items-center rounded-lg border border-[#d8d0c4] bg-[#f5efe4] text-slate-800 hover:bg-[#ebe4d8] lg:hidden"><SvgIcon name="menu" /></button><div className="hidden shrink-0 lg:block"><Brand logoUrl={logoUrl} institutionLogoUrl={institutionLogoUrl} collapsed={false} /></div><div className="min-w-0"><span className="acadlyx-shell-title truncate">ACADLYX</span>{institutionName ? <p className="truncate text-[11px] font-bold text-slate-700" title={institutionName}>{institutionName}</p> : null}</div></div>
+      <header className="acadlyx-dashboard-header sticky top-0 z-40 min-w-0 border-b shadow-none"><div className="flex min-h-[72px] min-w-0 items-center justify-between gap-2 px-3 sm:gap-3 sm:px-6"><div className="flex min-w-0 items-center gap-3">{!hideNavigation && <button type="button" ref={mobileTriggerRef} onClick={() => setMobile(true)} aria-label="Open navigation" aria-controls="workspace-mobile-navigation" aria-expanded={mobile} className="grid min-h-11 min-w-11 shrink-0 place-items-center rounded-lg border border-[#d8d0c4] bg-[#f5efe4] text-slate-800 hover:bg-[#ebe4d8] lg:hidden"><SvgIcon name="menu" /></button>}<div className="hidden shrink-0 lg:block"><Brand logoUrl={logoUrl} institutionLogoUrl={institutionLogoUrl} collapsed={false} /></div><div className="min-w-0"><span className="acadlyx-shell-title truncate">ACADLYX</span>{institutionName ? <p className="truncate text-[11px] font-bold text-slate-700" title={institutionName}>{institutionName}</p> : null}</div></div>
         <div className="relative shrink-0"><button type="button" onClick={() => setMenu((value) => !value)} aria-expanded={menu} aria-haspopup="menu" aria-label="Open profile menu" data-open={menu} className="acadlyx-profile-button flex max-w-[calc(100vw-4.5rem)] items-center gap-2 rounded-xl border border-transparent px-2 py-1.5"><span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#315c4a] text-xs font-semibold text-white ring-2 ring-[#dce7de]">{initials}</span><span className="hidden min-w-0 text-left sm:block"><b className="block max-w-40 truncate text-xs">{userName || "User"}</b><span className="block max-w-40 truncate text-[10px] font-semibold text-slate-600">{userRole || "Account"}</span></span></button>{menu && <div role="menu" className="absolute right-2 top-12 z-[1000] w-[min(15rem,calc(100vw-1.5rem))] rounded-2xl border border-slate-200 bg-white p-2 shadow-2xl"><Link role="menuitem" href="/profile" onClick={() => setMenu(false)} className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-bold text-slate-800 hover:bg-slate-50"><span className="grid h-8 w-8 place-items-center rounded-lg bg-[#edf3ee] text-[#315c4a]"><SvgIcon name="profile" /></span><span><span className="block">My Profile</span><span className="block text-[10px] font-medium text-slate-500">View your complete profile</span></span></Link><div className="my-1 border-t border-slate-100"/><button role="menuitem" type="button" onClick={signOut} className="flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-left text-sm font-bold text-red-600 hover:bg-red-50"><SvgIcon name="logout" />Logout</button></div>}</div>
       </div></header>
       <main className="min-h-[calc(100vh-72px)] min-w-0 max-w-full overflow-x-clip p-3 sm:p-6 lg:p-8">{children}</main>
