@@ -7,7 +7,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { UnifiedDashboardFrame, DashboardNavigationItem } from "./UnifiedDashboardFrame";
 import { useWorkspaceShellContext, WorkspaceShellProvider } from "./WorkspaceShellContext";
 import { InstitutionalCmsProvider } from "./InstitutionalCmsContext";
-import { AuthRequiredError, AuthUser, getCachedCurrentUser, getCurrentUser, logout } from "@/lib/auth";
+import { AuthRequiredError, AuthUser, getCachedCurrentUser, getCurrentUser, logout, restoreCachedCurrentUser } from "@/lib/auth";
 import { getPrimaryRole, normalizeRole } from "@/lib/authority";
 import { canAccessRoute, navigationForUser, ROLE_LABELS, workspaceHome, COMMON_ACCOUNT_NAVIGATION } from "@/lib/navigation";
 import { getAdminNavigation } from "@/lib/adminNavigation";
@@ -63,12 +63,15 @@ export function DashboardShell({ title, subtitle, children, allowedRoles, forceS
   useEffect(() => {
     if (embeddedInWorkspaceShell) return;
     let alive = true;
-    const cached = getCachedCurrentUser();
-    if (cached) setUser(cached);
+    const cached = getCachedCurrentUser() ?? restoreCachedCurrentUser();
+    if (cached) {
+      setUser(cached);
+      // Cached identity paints the shell immediately, but route redirects wait
+      // for the live /auth/me permission and entitlement reconciliation.
+      setRouteAuthReady(false);
+    }
 
-    const reconcile = cached
-      ? getCurrentUser({ background: true })
-      : getCurrentUser();
+    const reconcile = getCurrentUser();
 
     // Workspace context is independent of /auth/me. Start both requests at
     // the same time so the shell doesn't add a serial network/database trip
