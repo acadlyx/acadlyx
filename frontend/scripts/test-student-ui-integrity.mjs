@@ -6,6 +6,7 @@ const read = (path) => readFileSync(resolve(process.cwd(), path), "utf8");
 const sharedHeader = read("src/components/dashboard/DashboardPageHeader.tsx");
 const studentLanding = read("src/app/student/page.tsx");
 const dashboardShell = read("src/components/dashboard/DashboardShell.tsx");
+const persistentDashboardRoute = read("src/components/dashboard/PersistentDashboardRoute.tsx");
 const selfService = read("src/components/student/StudentSelfServiceModule.tsx");
 const examinations = read("src/components/student/StudentExaminationsModule.tsx");
 const expandable = read("src/components/ui/ExpandableList.tsx");
@@ -31,6 +32,7 @@ assert.match(studentLanding, /ClassSchedule/, "student landing should retain tod
 assert.match(studentLanding, /Assignments to finish/, "student landing should retain outstanding assignments");
 assert.doesNotMatch(studentLanding, /Academic health|Upcoming exams|Next actions|RecommendationCard|ProgressCard|Academic Enrollment|Course Registration/, "old student dashboard sections must stay off the landing page");
 assert.match(dashboardShell, /moduleLauncherPosition === "after-content"/, "the shared shell must support putting modules after essential workspace content");
+assert.match(persistentDashboardRoute, /moduleLauncherPosition="after-content"/, "the persistent outer shell must place module tiles after workspace landing content");
 assert.doesNotMatch(sharedHeader, /acadlyx-route-description/, "page headings must not render descriptive subtitles");
 assert.doesNotMatch(sharedHeader, /acadlyx-route-eyebrow/, "page headings must not render eyebrow labels");
 const dashboardFrame = read("src/components/dashboard/UnifiedDashboardFrame.tsx");
