@@ -90,11 +90,11 @@ assert.match(leaveManagementPage, /user\\?\\.permissions\\.includes\\("leave\\.r
 
 assert.match(auth, /CURRENT_USER_CACHE_KEY/, "same-tab current-user snapshot must persist across full page refreshes");
 assert.match(auth, /export function restoreCachedCurrentUser/, "the auth layer must synchronously restore the per-tab user snapshot");
-assert.match(auth, /persistCurrentUserSnapshot\\(user\\)/, "freshly verified identities must refresh the per-tab snapshot");
-assert.match(auth, /removeCurrentUserSnapshot\\(\\)/, "logout and account changes must clear the cached identity snapshot");
+assert.ok(auth.includes("persistCurrentUserSnapshot(user)"), "freshly verified identities must refresh the per-tab snapshot");
+assert.ok(auth.includes("removeCurrentUserSnapshot();"), "logout and account changes must clear the cached identity snapshot");
 assert.match(protectedRouteBoundary, /restoreCachedCurrentUser/, "protected routing must restore same-tab identity before its live auth request");
 assert.match(protectedRouteBoundary, /cachedRouteAllowed/, "cached route display must be limited to routes allowed by the last verified snapshot");
-assert.match(protectedRouteBoundary, /getCurrentUser\\(\\)/, "cached route display must still be reconciled with the live authenticated user");
+assert.ok(protectedRouteBoundary.includes("getCurrentUser()"), "cached route display must still be reconciled with the live authenticated user");
 assert.match(shell, /restoreCachedCurrentUser/, "the persistent dashboard shell must hydrate its identity from the same-tab snapshot");
 
 assert.match(dashboardShell, /moduleLauncherPosition = "after-content"/, "workspace module tiles must default below the workspace overview");
