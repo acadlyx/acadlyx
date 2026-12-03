@@ -1563,6 +1563,7 @@ export const ROLE_PERMISSIONS: Record<
     "users.read",
     "users.create",
     "users.update",
+    "departments.read",
 
     "hr.read",
     "hr.manage",
