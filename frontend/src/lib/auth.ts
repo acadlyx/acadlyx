@@ -904,6 +904,10 @@ async function fetchWithTimeout(
       input,
       {
         ...init,
+        // Authenticated GETs must not revalidate against the browser's
+        // cross-session HTTP cache. API responses are always live and scoped
+        // by the current access token.
+        cache: init?.cache ?? "no-store",
         signal:
           controller.signal,
       }

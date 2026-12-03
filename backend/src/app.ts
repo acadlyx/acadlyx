@@ -23,6 +23,7 @@ import {
 } from "./middleware/requestContext";
 
 import { mutationAudit } from "./middleware/mutationAudit";
+import { applyApiResponseCachePolicy } from "./middleware/apiResponseCachePolicy";
 import { idempotency } from "./middleware/idempotency";
 
 import academicYearRoutes from "./routes/academicYear.routes";
@@ -110,6 +111,9 @@ export function createApp(): Application {
   }
 
   app.disable("x-powered-by");
+
+  const apiPrefix = `/api/${env.apiVersion}`;
+  applyApiResponseCachePolicy(app, apiPrefix);
 
   app.use(
     helmet({
@@ -202,8 +206,6 @@ export function createApp(): Application {
       version: env.apiVersion,
     });
   });
-
-  const apiPrefix = `/api/${env.apiVersion}`;
 
   app.use(`${apiPrefix}/health`, healthRoutes);
   app.use(`${apiPrefix}/auth`, authRoutes);
