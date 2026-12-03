@@ -103,6 +103,7 @@ assert.match(protectedRouteBoundary, /restoreCachedCurrentUser/, "protected rout
 assert.match(protectedRouteBoundary, /cachedRouteAllowed/, "cached route display must be limited to routes allowed by the last verified snapshot");
 assert.ok(protectedRouteBoundary.includes("getCurrentUser()"), "cached route display must still be reconciled with the live authenticated user");
 assert.match(dashboardShell, /restoreCachedCurrentUser/, "the persistent dashboard shell must hydrate its identity from the same-tab snapshot");
+assert.doesNotMatch(dashboardShell, /WorkspaceContextHeader|workspaceContext|breadcrumbs/, "dashboard shells must not render the institution/program/semester directory trail");
 
 assert.match(dashboardShell, /moduleLauncherPosition = "after-content"/, "workspace module tiles must default below the workspace overview");
 assert.doesNotMatch(dashboardShell, /before-content/, "workspace module tiles must never render before the overview");
@@ -110,6 +111,7 @@ assert.match(dashboardShell, /children\}\{isWorkspaceLanding && moduleLauncherPo
 assert.doesNotMatch(roleWorkspaceLanding, /Everything assigned to this workspace|ROLE_NAVIGATION|<Link/, "role workspace landing must not render a second module grid");
 assert.match(roleWorkspaceLanding, /Current workspace activity/, "role workspace landing must preserve its activity snapshot");
 assert.match(workspaceModuleLauncher, /groupModules/, "module launchers must be grouped by their workspace category");
+assert.doesNotMatch(workspaceModuleLauncher, /\{modules\.length\}|group\.modules\.length|padStart\(2, "0"\)/, "workspace module launchers must not display total or per-group module counts");
 assert.doesNotMatch(workspaceModuleLauncher, /font-mono text-\[10px\]|ModuleArrow|sequence \+=|\{index\}/, "module cards must not show sequence numbers or arrow indicators");
 assert.match(workspaceModuleLauncher, /rounded-xl border border-\[#e2dbd0\]/, "module launchers must render each module inside a rounded bordered card");
 assert.doesNotMatch(workspaceModuleLauncher, /min-h-\[148px\]|items-center justify-center gap-4|border-b border-\[#e5ded3\]/, "module launchers must not regress to oversized centered tiles or divider-only rows");

@@ -14,7 +14,6 @@ import { getAdminNavigation } from "@/lib/adminNavigation";
 import { workspaceGet } from "@/lib/workspaceCache";
 import { getErpWorkspace, getErpWorkspaceSummary } from "@/lib/erpApi";
 import { GlobalSearchBar } from "./GlobalSearchBar";
-import { WorkspaceContextHeader } from "./WorkspaceContextHeader";
 import { WorkspaceModuleLauncher } from "./WorkspaceModuleLauncher";
 
 const ROLE_ROUTE_OVERRIDES: Record<string, Record<string, string>> = {
@@ -54,7 +53,6 @@ export function DashboardShell({ title, subtitle, children, allowedRoles, forceS
   // RBAC sync, so route guards wait for one fresh /auth/me reconciliation.
   const [routeAuthReady, setRouteAuthReady] = useState(Boolean(cachedUser));
   const [institutionBrand, setInstitutionBrand] = useState<{ name: string; logoUrl: string | null }>({ name: "", logoUrl: null });
-  const [workspaceContext, setWorkspaceContext] = useState<{ breadcrumbs?: Array<{ type: string; id: string; label: string; href: string }> } | null>(null);
   const [adminDepartments, setAdminDepartments] = useState<Array<{ id: string; name: string; code?: string }>>([]);
   const allowedRolesKey = allowedRoles?.join(",") || "";
 
@@ -75,16 +73,14 @@ export function DashboardShell({ title, subtitle, children, allowedRoles, forceS
 
     // Workspace context is independent of /auth/me. Start both requests at
     // the same time so the shell doesn't add a serial network/database trip
-    // before loading breadcrumbs and institution branding.
+    // before loading institution branding.
     void workspaceGet<{
       data?: {
         institution?: { name?: string; logoUrl?: string | null };
-        breadcrumbs?: Array<{ type: string; id: string; label: string; href: string }>;
       };
     }>("/workspace/context").then((response) => {
       if (!alive) return;
       const institution = response?.data?.institution;
-      setWorkspaceContext({ breadcrumbs: response?.data?.breadcrumbs || [] });
       if (institution) {
         setInstitutionBrand({
           name: institution.name || "",
@@ -213,6 +209,6 @@ export function DashboardShell({ title, subtitle, children, allowedRoles, forceS
   if (embeddedInWorkspaceShell) return <>{children}</>;
 
   return <UnifiedDashboardFrame title={title} subtitle={subtitle} navigation={navigation} hideNavigation={isWorkspaceLanding} userName={`${user.firstName} ${user.lastName}`.trim() || "Workspace"} institutionName={institutionBrand.name} logoUrl="/branding/acadlyx-logo.png" institutionLogoUrl={institutionBrand.logoUrl} userRole={role ? ROLE_LABELS[role] || role.replace(/_/g, " ") : undefined} onSignOut={signOut}>
-    <WorkspaceShellProvider kind="dashboard"><InstitutionalCmsProvider><a href="#acadlyx-main-content" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-lg focus:bg-slate-950 focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-white">Skip to main content</a><main id="acadlyx-main-content" tabIndex={-1} className="acadlyx-workspace-content min-w-0 outline-none"><GlobalSearchBar />{!pathname.startsWith("/accounts") && workspaceContext?.breadcrumbs?.length ? <WorkspaceContextHeader breadcrumbs={workspaceContext.breadcrumbs} /> : null}{children}{isWorkspaceLanding && moduleLauncherPosition === "after-content" ? <WorkspaceModuleLauncher navigation={navigation} /> : null}</main></InstitutionalCmsProvider></WorkspaceShellProvider>
+    <WorkspaceShellProvider kind="dashboard"><InstitutionalCmsProvider><a href="#acadlyx-main-content" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-lg focus:bg-slate-950 focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-white">Skip to main content</a><main id="acadlyx-main-content" tabIndex={-1} className="acadlyx-workspace-content min-w-0 outline-none"><GlobalSearchBar />{children}{isWorkspaceLanding && moduleLauncherPosition === "after-content" ? <WorkspaceModuleLauncher navigation={navigation} /> : null}</main></InstitutionalCmsProvider></WorkspaceShellProvider>
   </UnifiedDashboardFrame>;
 }

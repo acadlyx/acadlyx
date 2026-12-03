@@ -54,9 +54,6 @@ export function WorkspaceModuleLauncher({ navigation }: { navigation: DashboardN
           <h2 className="text-lg font-semibold tracking-tight text-[#282820]">Modules</h2>
           <p className="mt-1 text-xs text-[#746b60]">Open a workspace area</p>
         </div>
-        <p className="text-xs tabular-nums text-[#746b60]">
-          {modules.length} {modules.length === 1 ? "module" : "modules"}
-        </p>
       </div>
 
       <div className="space-y-8">
@@ -67,9 +64,6 @@ export function WorkspaceModuleLauncher({ navigation }: { navigation: DashboardN
                 {group.label}
               </h3>
               <div className="h-px flex-1 bg-[#e4ddd2]" />
-              <span className="shrink-0 text-[11px] tabular-nums text-[#8b8175]">
-                {String(group.modules.length).padStart(2, "0")}
-              </span>
             </div>
 
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
