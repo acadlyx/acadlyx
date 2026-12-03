@@ -70,16 +70,11 @@ test("authenticated Director workspace handles failed metrics, retry, refresh an
   await page.goto(baseURL + "/director", { waitUntil: "networkidle" });
   await expect(page.getByRole("heading", { name: "Director Dashboard", exact: true })).toBeVisible();
 
-  // Exercise the shared mobile workspace drawer and its keyboard lifecycle.
+  // Landing pages expose the module grid without a sidebar or mobile drawer.
   await page.setViewportSize({ width: 390, height: 844 });
-  const mobileMenu = page.getByRole("button", { name: "Open navigation" });
-  await mobileMenu.click();
-  const drawer = page.getByRole("dialog", { name: "Mobile workspace navigation" });
-  await expect(drawer).toBeVisible();
-  expect(await drawer.evaluate(element => element.contains(document.activeElement))).toBe(true);
-  await page.keyboard.press("Escape");
-  await expect(drawer).toHaveCount(0);
-  expect(await page.evaluate(() => document.body.style.overflow)).toBe("");
+  await expect(page.getByRole("region", { name: "Workspace modules" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Open navigation" })).toHaveCount(0);
+  await expect(page.locator(".acadlyx-dashboard-sidebar")).toHaveCount(0);
 
   for (const width of [320, 360, 375, 390, 430, 768, 1024, 1280, 1440, 1920]) {
     await page.setViewportSize({ width, height: 900 });
@@ -98,6 +93,20 @@ test("authenticated Director workspace handles failed metrics, retry, refresh an
   await expect(page.getByText("42")).toBeVisible();
   await expect(page.getByRole("alert").filter({ hasText: "Campus metrics are" })).toHaveCount(0);
 
+  // Entering a module reveals the shared sidebar and mobile drawer.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole("link", { name: "Reports", exact: true }).first().click();
+  await expect(page).toHaveURL(/\/director\/reports$/);
+  const mobileMenu = page.getByRole("button", { name: "Open navigation" });
+  await expect(mobileMenu).toBeVisible();
+  await mobileMenu.click();
+  const drawer = page.getByRole("dialog", { name: "Mobile workspace navigation" });
+  await expect(drawer).toBeVisible();
+  expect(await drawer.evaluate(element => element.contains(document.activeElement))).toBe(true);
+  await page.keyboard.press("Escape");
+  await expect(drawer).toHaveCount(0);
+  expect(await page.evaluate(() => document.body.style.overflow)).toBe("");
+
   // The legacy Operations URL must redirect to the role-specific workspace;
   // the removed Operations page must not return as a duplicate destination.
   await page.goto(baseURL + "/director/operations", { waitUntil: "networkidle" });
@@ -111,6 +120,8 @@ test("authenticated Chairman workspace keeps institution-wide navigation role-ow
   await installAuthenticatedSession(page, "CHAIRMAN");
   await page.goto(baseURL + "/chairman", { waitUntil: "networkidle" });
   await expect(page.getByRole("heading", { name: "Chairman Dashboard", exact: true })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Workspace modules" })).toBeVisible();
+  await expect(page.locator(".acadlyx-dashboard-sidebar")).toHaveCount(0);
   await expect(page.getByRole("link", { name: /Reports/i }).first()).toHaveAttribute("href", "/chairman/reports");
   await expect(page.getByRole("link", { name: /Students/i }).first()).toHaveAttribute("href", "/chairman/students");
   await expect(page.locator('a[href="/chairman/fees"]')).toHaveCount(1);
@@ -159,6 +170,9 @@ test("Dean, Management, Registrar and IT workspaces render across supported view
       await installAuthenticatedSession(page, scenario.role);
       await page.goto(baseURL + scenario.path, { waitUntil: "networkidle" });
       await expect(page.getByRole("heading", { name: scenario.contentHeading, exact: true })).toBeVisible();
+      await expect(page.getByRole("region", { name: "Workspace modules" })).toBeVisible();
+      await expect(page.locator(".acadlyx-dashboard-sidebar")).toHaveCount(0);
+      await expect(page.getByRole("button", { name: "Open navigation" })).toHaveCount(0);
 
       for (const width of [320, 360, 390, 430, 768, 1024, 1440, 1920]) {
         await page.setViewportSize({ width, height: 900 });
@@ -174,8 +188,6 @@ test("Dean, Management, Registrar and IT workspaces render across supported view
 
       if (scenario.role !== "IT") {
         await expect(page.getByText("Not reported").first()).toBeVisible();
-      } else {
-        await expect(page.getByRole("link", { name: "Overview", exact: true }).first()).toBeVisible();
       }
 
       expect(pageErrors, `${scenario.role} workspace runtime exceptions`).toEqual([]);

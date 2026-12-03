@@ -158,6 +158,7 @@ export function AdminWorkspaceShell({
       }
       userRole="Institution Admin"
       onSignOut={signOut}
+      hideNavigation={pathname === "/admin"}
     >
       <WorkspaceShellProvider kind="admin">
         <div className="acadlyx-workspace-content">
