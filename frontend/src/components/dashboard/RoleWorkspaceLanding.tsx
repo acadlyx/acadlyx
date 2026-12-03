@@ -24,7 +24,6 @@ import {
 } from "@/lib/authorization";
 
 import {
-  ROLE_NAVIGATION,
   WORKSPACE_META,
   getPrimaryRole,
 } from "./dashboardNavigation";
@@ -214,8 +213,27 @@ export function RoleWorkspaceLanding({
         ) : null}
 
         {statEntries.length > 0 ? (
-  
+          <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+            <h2 className="mb-4 text-base font-semibold text-slate-900">
+              Current workspace activity
+            </h2>
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+              {statEntries.map(([key, value]) => (
+                <div
+                  key={key}
+                  className="rounded-xl border border-slate-200 bg-slate-50 p-4"
+                >
+                  <p className="text-xs font-semibold text-slate-500">
+                    {key.replaceAll(/([a-z])([A-Z])/g, "$1 $2").replaceAll("_", " ")}
+                  </p>
+                  <p className="mt-2 text-2xl font-semibold tabular-nums text-slate-950">
+                    {Number(value).toLocaleString("en-IN")}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </section>
+        ) : null}
       </div>
     </DashboardShell>
-  );
 }
