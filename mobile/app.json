@@ -9,19 +9,28 @@
     "ios": {
       "bundleIdentifier": "com.acadlyx.student",
       "supportsTablet": true,
-      "config": { "usesNonExemptEncryption": false }
+      "config": {
+        "usesNonExemptEncryption": false
+      }
     },
     "android": {
       "package": "com.acadlyx.student",
-      "adaptiveIcon": { "backgroundColor": "#285B45" },
-      "softwareKeyboardLayoutMode": "pan"
+      "adaptiveIcon": {
+        "backgroundColor": "#285B45"
+      },
+      "softwareKeyboardLayoutMode": "resize"
     },
     "plugins": [
-      ["expo-secure-store", {
-        "configureAndroidBackup": true,
-        "faceIDPermission": "Allow ACADLYX Student to use Face ID to protect your account."
-      }]
+      [
+        "expo-secure-store",
+        {
+          "configureAndroidBackup": true,
+          "faceIDPermission": "Allow ACADLYX Student to use Face ID to protect your account."
+        }
+      ]
     ],
-    "experiments": { "typedRoutes": false }
+    "experiments": {
+      "typedRoutes": false
+    }
   }
 }
