@@ -1,3 +1,6 @@
+/* eslint-disable @typescript-eslint/no-require-imports */
+/* global require, console, process */
+
 const { PrismaClient } = require("@prisma/client");
 const { execFileSync } = require("node:child_process");
 
