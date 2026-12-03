@@ -502,6 +502,7 @@ export async function getCurrentUser(
           cachedUserAt =
             Date.now();
 
+          persistCurrentUserSnapshot(user);
           return user;
         }
       )
