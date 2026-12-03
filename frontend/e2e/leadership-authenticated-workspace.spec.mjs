@@ -95,7 +95,7 @@ test("authenticated Director workspace handles failed metrics, retry, refresh an
 
   // Entering a module reveals the shared sidebar and mobile drawer.
   await page.getByRole("link", { name: "Reports", exact: true }).first().click();
-  await expect(page).toHaveURL(/\\/director\\/reports$/);
+  await expect(page).toHaveURL(/\/director\/reports$/);
   const mobileMenu = page.getByRole("button", { name: "Open navigation" });
   await expect(mobileMenu).toBeVisible();
   await mobileMenu.click();
