@@ -6,6 +6,9 @@ const ACCESS_TOKEN_KEY =
 const REFRESH_TOKEN_KEY =
   "acadlyx_refresh_token";
 
+const CURRENT_USER_CACHE_KEY =
+  "acadlyx_current_user_cache";
+
 /*
  * Authentication credentials are intentionally scoped to the current
  * top-level browsing context.
@@ -255,6 +258,73 @@ function validateUser(
   return user;
 }
 
+function persistCurrentUserSnapshot(user: AuthUser): void {
+  try {
+    getAuthStorage()?.setItem(
+      CURRENT_USER_CACHE_KEY,
+      JSON.stringify({ version: 1, user }),
+    );
+  } catch {
+    // Session caching is an enhancement; authentication still uses the token.
+  }
+}
+
+function removeCurrentUserSnapshot(): void {
+  try {
+    getAuthStorage()?.removeItem(CURRENT_USER_CACHE_KEY);
+  } catch {
+    // Ignore unavailable session storage.
+  }
+}
+
+/**
+ * Restores the last authenticated identity for immediate same-tab rendering.
+ * The snapshot is display/navigation state only: protected APIs still validate
+ * the current access token, and ProtectedRouteBoundary revalidates /auth/me.
+ */
+export function restoreCachedCurrentUser(): AuthUser | null {
+  if (cachedUser) return cachedUser;
+
+  if (!getAccessToken()) {
+    removeCurrentUserSnapshot();
+    return null;
+  }
+
+  try {
+    const raw = getAuthStorage()?.getItem(CURRENT_USER_CACHE_KEY);
+    if (!raw) return null;
+
+    const snapshot = JSON.parse(raw) as {
+      version?: number;
+      user?: AuthUser;
+    };
+
+    if (snapshot?.version !== 1 || !snapshot.user) {
+      removeCurrentUserSnapshot();
+      return null;
+    }
+
+    const user = validateUser(snapshot.user);
+    if (
+      typeof user.id !== "string" ||
+      typeof user.email !== "string" ||
+      typeof user.firstName !== "string" ||
+      typeof user.lastName !== "string"
+    ) {
+      removeCurrentUserSnapshot();
+      return null;
+    }
+
+    cachedUser = user;
+    // Force the next getCurrentUser() call to revalidate against /auth/me.
+    cachedUserAt = 0;
+    return cachedUser;
+  } catch {
+    removeCurrentUserSnapshot();
+    return null;
+  }
+}
+
 export function getAccessToken():
   string | null {
   if (!isBrowser()) {
@@ -278,7 +348,8 @@ export function getRefreshToken():
 }
 
 export function setTokens(
-  tokens: AuthTokens
+  tokens: AuthTokens,
+  options: { preserveUserCache?: boolean } = {},
 ): void {
   if (!isBrowser()) {
     return;
@@ -303,7 +374,10 @@ export function setTokens(
     tokens.refreshToken
   );
 
-  invalidateUserCache();
+  if (!options.preserveUserCache) {
+    invalidateUserCache();
+    removeCurrentUserSnapshot();
+  }
   authCacheScope += 1;
 }
 
@@ -323,6 +397,7 @@ export function clearTokens(): void {
     REFRESH_TOKEN_KEY
   );
 
+  removeCurrentUserSnapshot();
   invalidateUserCache();
   authCacheScope += 1;
 }
@@ -556,6 +631,7 @@ export async function login(
   cachedUserAt =
     Date.now();
 
+  persistCurrentUserSnapshot(cachedUser);
   return {
     mfaRequired:
       false,
@@ -629,6 +705,7 @@ export async function completeMfaLogin(
   cachedUserAt =
     Date.now();
 
+  persistCurrentUserSnapshot(cachedUser);
   return cachedUser;
 }
 
@@ -721,7 +798,8 @@ async function tryRefresh():
             }>;
 
         setTokens(
-          body.data.tokens
+          body.data.tokens,
+          { preserveUserCache: true },
         );
 
         return true;
