@@ -4,6 +4,8 @@ import { resolve } from "node:path";
 
 const read = (path) => readFileSync(resolve(process.cwd(), path), "utf8");
 const sharedHeader = read("src/components/dashboard/DashboardPageHeader.tsx");
+const studentLanding = read("src/app/student/page.tsx");
+const dashboardShell = read("src/components/dashboard/DashboardShell.tsx");
 const selfService = read("src/components/student/StudentSelfServiceModule.tsx");
 const examinations = read("src/components/student/StudentExaminationsModule.tsx");
 const expandable = read("src/components/ui/ExpandableList.tsx");
@@ -22,6 +24,13 @@ const departmentValidator = read("../backend/src/validators/department.validator
 
 assert.match(sharedHeader, /acadlyx-route-header/, "shared page headings should use the open editorial header layout");
 assert.match(sharedHeader, /acadlyx-route-title/, "shared page titles should use the semantic route title token");
+assert.match(studentLanding, /moduleLauncherPosition="after-content"/, "student daily essentials must appear before the module launcher");
+assert.match(studentLanding, /Wishing you a good day\\./, "student landing should retain a personal daily greeting");
+assert.match(studentLanding, /attendancePercentage/, "student landing should retain attendance at a glance");
+assert.match(studentLanding, /ClassSchedule/, "student landing should retain today's class schedule");
+assert.match(studentLanding, /Assignments to finish/, "student landing should retain outstanding assignments");
+assert.doesNotMatch(studentLanding, /Academic health|Upcoming exams|Next actions|RecommendationCard|ProgressCard|Academic Enrollment|Course Registration/, "old student dashboard sections must stay off the landing page");
+assert.match(dashboardShell, /moduleLauncherPosition === "after-content"/, "the shared shell must support putting modules after essential workspace content");
 assert.doesNotMatch(sharedHeader, /acadlyx-route-description/, "page headings must not render descriptive subtitles");
 assert.doesNotMatch(sharedHeader, /acadlyx-route-eyebrow/, "page headings must not render eyebrow labels");
 const dashboardFrame = read("src/components/dashboard/UnifiedDashboardFrame.tsx");
