@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { DashboardShell } from "@/components/dashboard/DashboardShell";
+import DataExportActions from "@/components/dashboard/DataExportActions";
 import {
   AuthRequiredError,
   AuthUser,
@@ -202,6 +203,7 @@ export default function LeaveManagementPage() {
       allowedRoles={["FACULTY", "HR"]}
     >
       <main className="mx-auto w-full max-w-7xl space-y-6 p-4 sm:p-6 lg:p-8">
+        {user?.permissions.includes("leave.read") ? <DataExportActions type="leave-requests" compact /> : null}
         {canApply && balances.length > 0 && (
           <section className="grid grid-cols-2 gap-4 lg:grid-cols-4">
             {balances.map((balance) => (
