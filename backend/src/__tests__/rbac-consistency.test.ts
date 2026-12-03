@@ -109,6 +109,16 @@ test("critical examination, result and user-lifecycle permissions are assigned i
   assert.equal(has("INSTITUTION_ADMIN", "users.delete"), true);
 });
 
+test("HR can read department options needed for employee records without department write authority", () => {
+  const permissions = new Set<PermissionKey>(ROLE_PERMISSIONS.HR ?? []);
+  assert.equal(permissions.has("hr.read"), true);
+  assert.equal(permissions.has("hr.manage"), true);
+  assert.equal(permissions.has("departments.read"), true);
+  assert.equal(permissions.has("departments.create"), false);
+  assert.equal(permissions.has("departments.update"), false);
+  assert.equal(permissions.has("departments.delete"), false);
+});
+
 test("institution administration does not receive examination write authority by default", () => {
   const permissions = new Set<PermissionKey>(ROLE_PERMISSIONS.INSTITUTION_ADMIN ?? []);
 
