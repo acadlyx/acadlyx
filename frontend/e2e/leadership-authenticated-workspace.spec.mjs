@@ -94,6 +94,7 @@ test("authenticated Director workspace handles failed metrics, retry, refresh an
   await expect(page.getByRole("alert").filter({ hasText: "Campus metrics are" })).toHaveCount(0);
 
   // Entering a module reveals the shared sidebar and mobile drawer.
+  await page.setViewportSize({ width: 390, height: 844 });
   await page.getByRole("link", { name: "Reports", exact: true }).first().click();
   await expect(page).toHaveURL(/\/director\/reports$/);
   const mobileMenu = page.getByRole("button", { name: "Open navigation" });
