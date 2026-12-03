@@ -84,9 +84,9 @@ for (const [name, source] of [["Phase 1", phase1], ["Phase 2", phase2]]) {
 
 assert.match(student, /LoadingState/, "student loading must use the shared loading component");
 
-assert.equal((hrPage.match(/<DataExportActions\\b/g) || []).length, 1, "HR employee management must show only its employee export toolbar");
-assert.match(hrPage, /canManageHr \\? listEligibleUsers\\(\\) : Promise\\.resolve\\(\\[\\]\\)/, "HR read-only access must not require employee-creation lookup permissions");
-assert.match(leaveManagementPage, /user\\?\\.permissions\\.includes\\("leave\\.read"\\)[\\s\\S]{0,120}<DataExportActions type="leave-requests"/, "leave exports must appear in Leave Management, not as a duplicate HR toolbar");
+assert.equal((hrPage.match(/<DataExportActions\b/g) || []).length, 1, "HR employee management must show only its employee export toolbar");
+assert.ok(hrPage.includes("canManageHr ? listEligibleUsers() : Promise.resolve([])"), "HR read-only access must not require employee-creation lookup permissions");
+assert.ok(leaveManagementPage.includes('user?.permissions.includes("leave.read") ? <DataExportActions type="leave-requests" compact /> : null'), "leave exports must appear in Leave Management, not as a duplicate HR toolbar");
 
 assert.match(auth, /CURRENT_USER_CACHE_KEY/, "same-tab current-user snapshot must persist across full page refreshes");
 assert.match(auth, /preserveUserCache: true/, "access-token rotation must preserve the same user's session snapshot");
