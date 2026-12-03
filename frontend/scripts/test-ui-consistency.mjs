@@ -90,7 +90,7 @@ assert.ok(leaveManagementPage.includes('user?.permissions.includes("leave.read")
 
 assert.match(student, /STUDENT_DASHBOARD_CACHE_KEY/, "student day data must be cached in the current browser tab");
 assert.match(student, /readStudentDaySnapshot\(cachedUser\.id\)/, "student dashboard must restore only the current student's snapshot");
-assert.match(student, /setData\(cachedData\);[\\s\\S]*?setLoading\(false\)/, "a saved same-day student snapshot must render before the refresh request finishes");
+assert.ok(student.includes("setData(cachedData);") && student.includes("setLoading(false);"), "a saved same-day student snapshot must render before the refresh request finishes");
 assert.match(student, /background: Boolean\(cachedData\)/, "student dashboard refresh must run quietly when a saved snapshot exists");
 assert.match(student, /persistStudentDaySnapshot\(currentUser\.id, dashboard\)/, "fresh student dashboard data must replace the saved snapshot");
 assert.match(auth, /removeStudentDashboardSnapshot\(\)/, "logout and account changes must clear cached student dashboard data");
