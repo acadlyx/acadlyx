@@ -41,7 +41,7 @@ function routeIsAllowedForRole(pathname: string, _role: string | null, roles: st
   return canAccessRoute(pathname, roles, permissions, tenantFeatures);
 }
 
-export function DashboardShell({ title, subtitle, children, allowedRoles, forceShell = false, moduleLauncherPosition = "after-content" }: { title: string; subtitle?: string; children: ReactNode; allowedRoles?: string[]; forceShell?: boolean; moduleLauncherPosition?: "before-content" | "after-content" | "hidden" }) {
+export function DashboardShell({ title, subtitle, children, allowedRoles, forceShell = false, moduleLauncherPosition = "after-content" }: { title: string; subtitle?: string; children: ReactNode; allowedRoles?: string[]; forceShell?: boolean; moduleLauncherPosition?: "after-content" | "hidden" }) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const router = useRouter();
@@ -210,6 +210,6 @@ export function DashboardShell({ title, subtitle, children, allowedRoles, forceS
   if (embeddedInWorkspaceShell) return <>{children}</>;
 
   return <UnifiedDashboardFrame title={title} subtitle={subtitle} navigation={navigation} hideNavigation={isWorkspaceLanding} userName={`${user.firstName} ${user.lastName}`.trim() || "Workspace"} institutionName={institutionBrand.name} logoUrl="/branding/acadlyx-logo.png" institutionLogoUrl={institutionBrand.logoUrl} userRole={role ? ROLE_LABELS[role] || role.replace(/_/g, " ") : undefined} onSignOut={signOut}>
-    <WorkspaceShellProvider kind="dashboard"><InstitutionalCmsProvider><a href="#acadlyx-main-content" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-lg focus:bg-slate-950 focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-white">Skip to main content</a><main id="acadlyx-main-content" tabIndex={-1} className="acadlyx-workspace-content min-w-0 outline-none"><GlobalSearchBar />{!pathname.startsWith("/accounts") && workspaceContext?.breadcrumbs?.length ? <WorkspaceContextHeader breadcrumbs={workspaceContext.breadcrumbs} /> : null}{isWorkspaceLanding && moduleLauncherPosition === "before-content" ? <WorkspaceModuleLauncher navigation={navigation} /> : null}{children}{isWorkspaceLanding && moduleLauncherPosition === "after-content" ? <WorkspaceModuleLauncher navigation={navigation} /> : null}</main></InstitutionalCmsProvider></WorkspaceShellProvider>
+    <WorkspaceShellProvider kind="dashboard"><InstitutionalCmsProvider><a href="#acadlyx-main-content" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-lg focus:bg-slate-950 focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-white">Skip to main content</a><main id="acadlyx-main-content" tabIndex={-1} className="acadlyx-workspace-content min-w-0 outline-none"><GlobalSearchBar />{!pathname.startsWith("/accounts") && workspaceContext?.breadcrumbs?.length ? <WorkspaceContextHeader breadcrumbs={workspaceContext.breadcrumbs} /> : null}{children}{isWorkspaceLanding && moduleLauncherPosition === "after-content" ? <WorkspaceModuleLauncher navigation={navigation} /> : null}</main></InstitutionalCmsProvider></WorkspaceShellProvider>
   </UnifiedDashboardFrame>;
 }
