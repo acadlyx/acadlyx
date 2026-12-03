@@ -25,7 +25,7 @@ const departmentValidator = read("../backend/src/validators/department.validator
 assert.match(sharedHeader, /acadlyx-route-header/, "shared page headings should use the open editorial header layout");
 assert.match(sharedHeader, /acadlyx-route-title/, "shared page titles should use the semantic route title token");
 assert.match(studentLanding, /moduleLauncherPosition="after-content"/, "student daily essentials must appear before the module launcher");
-assert.match(studentLanding, /Wishing you a good day\\./, "student landing should retain a personal daily greeting");
+assert.match(studentLanding, /Wishing you a good day\./, "student landing should retain a personal daily greeting");
 assert.match(studentLanding, /attendancePercentage/, "student landing should retain attendance at a glance");
 assert.match(studentLanding, /ClassSchedule/, "student landing should retain today's class schedule");
 assert.match(studentLanding, /Assignments to finish/, "student landing should retain outstanding assignments");
