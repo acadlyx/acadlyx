@@ -14,6 +14,11 @@ const studentCalendar = read("src/app/student/calendar/page.tsx");
 const studentNotifications = read("src/components/student/StudentNotificationsPage.tsx");
 const studentManagement = read("src/components/dashboard/StudentManagement.tsx");
 const parent = read("src/app/parent/page.tsx");
+
+const dashboardShell = read("src/components/dashboard/DashboardShell.tsx");
+const roleWorkspaceLanding = read("src/components/dashboard/RoleWorkspaceLanding.tsx");
+const dataTransferActions = read("src/components/dashboard/DataTransferActions.tsx");
+
 const faculty = read("src/app/faculty/page.tsx");
 const intelligence = read("src/app/intelligence/page.tsx");
 const adminModule = read("src/components/admin/AdminModulePage.tsx");
@@ -72,6 +77,15 @@ for (const [name, source] of [["Phase 1", phase1], ["Phase 2", phase2]]) {
 }
 
 assert.match(student, /LoadingState/, "student loading must use the shared loading component");
+
+assert.match(dashboardShell, /moduleLauncherPosition = "after-content"/, "workspace module tiles must default below the workspace overview");
+assert.doesNotMatch(dashboardShell, /before-content/, "workspace module tiles must never render before the overview");
+assert.match(dashboardShell, /children\}\{isWorkspaceLanding && moduleLauncherPosition === "after-content"/, "workspace modules must render after dashboard content");
+assert.doesNotMatch(roleWorkspaceLanding, /Everything assigned to this workspace|ROLE_NAVIGATION|<Link/, "role workspace landing must not render a second module grid");
+assert.match(roleWorkspaceLanding, /Current workspace activity/, "role workspace landing must preserve its activity snapshot");
+assert.equal((dataTransferActions.match(/>Export<\/button>/g) || []).length, 1, "workspace data transfer must expose exactly one Export action");
+assert.match(dataTransferActions, /aria-label="Export format"/, "workspace export formats must be selected from one format control");
+
 assert.match(student, /DashboardPageHeader/, "student dashboard must use the shared route title");
 assert.doesNotMatch(student, /<h1\b|rounded-2xl border border-slate-200 bg-white p-6 shadow-sm/, "student dashboard must not wrap its route title in a bespoke hero card");
 assert.match(admissions, /DashboardPageHeader/, "Admissions must use the shared route title");
