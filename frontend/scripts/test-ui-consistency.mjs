@@ -96,7 +96,7 @@ assert.ok(auth.includes("removeCurrentUserSnapshot();"), "logout and account cha
 assert.match(protectedRouteBoundary, /restoreCachedCurrentUser/, "protected routing must restore same-tab identity before its live auth request");
 assert.match(protectedRouteBoundary, /cachedRouteAllowed/, "cached route display must be limited to routes allowed by the last verified snapshot");
 assert.ok(protectedRouteBoundary.includes("getCurrentUser()"), "cached route display must still be reconciled with the live authenticated user");
-assert.match(shell, /restoreCachedCurrentUser/, "the persistent dashboard shell must hydrate its identity from the same-tab snapshot");
+assert.match(dashboardShell, /restoreCachedCurrentUser/, "the persistent dashboard shell must hydrate its identity from the same-tab snapshot");
 
 assert.match(dashboardShell, /moduleLauncherPosition = "after-content"/, "workspace module tiles must default below the workspace overview");
 assert.doesNotMatch(dashboardShell, /before-content/, "workspace module tiles must never render before the overview");
