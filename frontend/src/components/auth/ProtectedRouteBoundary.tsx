@@ -199,10 +199,12 @@ export function ProtectedRouteBoundary({
   }
 
   /*
-   * The key security invariant:
-   * no protected child component is mounted while authentication or
-   * authorization is unresolved. Therefore its useEffect hooks cannot
-   * start dashboard/API work during the auth decision.
+   * A previously verified same-tab snapshot may mount its last-authorized
+   * route immediately to avoid a hard-refresh loading gate. That snapshot is
+   * only a stale-while-revalidate display hint: /auth/me is checked on every
+   * hard refresh, and every protected API request is independently authorized
+   * by the backend. An expired session or changed permission removes this
+   * optimistic render and redirects before the route remains available.
    */
   if (
     state === "checking" ||
